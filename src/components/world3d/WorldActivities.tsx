@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import { TRACK_RADIUS } from "./RaceTrack";
+import { createBannerTexture, createGroundLabelTexture } from "./signTextures";
 
 export interface ActivityCollider {
   pos: [number, number, number];
@@ -26,12 +26,26 @@ export const ACTIVITY_TRIGGERS = {
   computerLab: { pos: [24, 0, -24] as [number, number, number], radius: 4.5 },
   bonfire: { pos: [-22, 0, -22] as [number, number, number], radius: 4.5 },
   house: { pos: [-24, 0, 24] as [number, number, number], radius: 4.5 },
+  explodePad: { pos: [19.5, 0, 18.5] as [number, number, number], radius: 2.3 },
+  rebuildPad: { pos: [19.5, 0, 24.5] as [number, number, number], radius: 2.1 },
+  resetPinsPad: { pos: [14.5, 0, -19.5] as [number, number, number], radius: 2.1 },
+};
+
+export const GOAL_BOX = {
+  xMin: -31.8,
+  xMax: -29.2,
+  zCenter: 22.5,
+  zHalf: 2.5,
 };
 
 export const ACTIVITY_COLLIDERS: ActivityCollider[] = [
-  { pos: [31, 2.2, -31], halfExtents: [4.8, 2.2, 3.6] },   // Computer Lab
-  { pos: [-31, 2.2, 31], halfExtents: [4.8, 2.2, 3.8] },   // Chill House
-  { pos: [-25, 0.5, -25], halfExtents: [0.9, 0.5, 0.9] },  // Bonfire pit
+  { pos: [31, 2.2, -31], halfExtents: [4.8, 2.2, 3.6] },    // Computer Lab
+  { pos: [-34, 2.2, 33], halfExtents: [4.8, 2.2, 3.8] },    // Chill House (moved slightly SW to make room for pitch!)
+  { pos: [-25, 0.5, -25], halfExtents: [0.9, 0.5, 0.9] },   // Bonfire pit
+  { pos: [-29.6, 1.3, 20.0], halfExtents: [0.22, 1.3, 0.22] }, // Goalpost left post
+  { pos: [-29.6, 1.3, 25.0], halfExtents: [0.22, 1.3, 0.22] }, // Goalpost right post
+  { pos: [-31.0, 1.3, 22.5], halfExtents: [0.22, 1.3, 2.6] },  // Goalpost back net wall
+  { pos: [-9.5, 1.4, 8.5], halfExtents: [2.1, 1.4, 0.4] },  // Behind-the-Build plaque
 ];
 
 function AnimatedBonfire({ position }: { position: [number, number, number] }) {
@@ -90,11 +104,57 @@ export function WorldActivities({
   isNight,
   raceActive,
   currentCheckpoint,
+  explodeFlash = false,
+  goalsScored = 0,
 }: {
   isNight: boolean;
   raceActive: boolean;
   currentCheckpoint: number;
+  explodeFlash?: boolean;
+  goalsScored?: number;
 }) {
+  const textures = useMemo(() => {
+    return {
+      labSign: createBannerTexture({
+        width: 512,
+        height: 128,
+        accent: "#22d3ee",
+        border: "#22d3ee",
+        eyebrow: "NE // MINI-GAMES",
+        title: "CODING & TYPING LAB",
+      }),
+      villaSign: createBannerTexture({
+        width: 512,
+        height: 128,
+        accent: "#f59e0b",
+        border: "#f59e0b",
+        eyebrow: "SW // RELAX ZONE",
+        title: "GAURAV'S CHILL VILLA",
+      }),
+      bowlingLabel: createGroundLabelTexture("10-PIN BOWLING", "#f59e0b"),
+      resetPinsPad: createGroundLabelTexture("RESET PINS", "#fbbf24"),
+      explodePad: createGroundLabelTexture("EXPLODE !", "#ef4444"),
+      rebuildPad: createGroundLabelTexture("REBUILD", "#0ea5e9"),
+      whisperLabel: createGroundLabelTexture("WHISPERS CAMP", "#f97316"),
+      behindScene: createBannerTexture({
+        eyebrow: "BEHIND THE BUILD",
+        title: "RAPIER3D STACK",
+        lines: ["Three.js R3F + Rapier WASM", "0-80 km/h + Procedural Synth"],
+        footer: "BRUNO FOLIO-2025 INSPIRED",
+        accent: "#22d3ee",
+        border: "#22d3ee",
+      }),
+      pitchSign: createBannerTexture({
+        width: 512,
+        height: 128,
+        accent: "#10b981",
+        border: "#10b981",
+        eyebrow: "SW PLAYGROUND",
+        title: `SOCCER PITCH (${goalsScored} GOALS)`,
+      }),
+    };
+  }, [goalsScored]);
+
   return (
     <>
       {/* 1. NE COMPUTER LAB [31, 0, -31] */}
@@ -119,12 +179,19 @@ export function WorldActivities({
           <boxGeometry args={[10.0, 0.32, 7.6]} />
           <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={0.35} />
         </mesh>
-        <Html position={[0, 5.4, 3.3]} center distanceFactor={26}>
-          <div className="pointer-events-none px-3 py-1 rounded-lg bg-slate-950/90 border border-cyan-400 text-center whitespace-nowrap">
-            <div className="text-[9px] font-mono font-black tracking-widest text-cyan-400">CODING LAB</div>
-            <div className="text-[10px] font-mono font-bold text-white">TYPING &amp; QUIZ</div>
-          </div>
-        </Html>
+        <mesh position={[0, 5.4, 3.2]} castShadow>
+          <boxGeometry args={[6.4, 1.6, 0.28]} />
+          <meshStandardMaterial color="#0f172a" />
+        </mesh>
+        <mesh position={[0, 5.4, 3.36]}>
+          <planeGeometry args={[6.1, 1.4]} />
+          <meshStandardMaterial
+            map={textures.labSign}
+            emissive="#ffffff"
+            emissiveMap={textures.labSign}
+            emissiveIntensity={isNight ? 0.85 : 0.35}
+          />
+        </mesh>
       </group>
       <group position={[24, 0.03, -24]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
@@ -133,7 +200,7 @@ export function WorldActivities({
         </mesh>
       </group>
 
-      {/* 2. NW LAKESIDE BONFIRE [-25, 0, -25] + COZY LAKE [-33, 0, -29] */}
+      {/* 2. NW LAKESIDE BONFIRE & WHISPERS CAMP [-25, 0, -25] */}
       <group position={[-33, 0, -29]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]} receiveShadow>
           <circleGeometry args={[8.5, 40]} />
@@ -149,60 +216,189 @@ export function WorldActivities({
         </mesh>
       </group>
       <AnimatedBonfire position={[-25, 0, -25]} />
+      {/* Whisper lantern stones around lake camp */}
+      {[
+        [-22.5, -26.5],
+        [-27.5, -23.0],
+        [-26.5, -27.5],
+      ].map(([wx, wz], idx) => (
+        <group key={`whisper-${idx}`} position={[wx, 0, wz]}>
+          <mesh position={[0, 0.25, 0]} castShadow>
+            <cylinderGeometry args={[0.2, 0.26, 0.5, 8]} />
+            <meshStandardMaterial color="#334155" />
+          </mesh>
+          <mesh position={[0, 0.62, 0]}>
+            <octahedronGeometry args={[0.2, 0]} />
+            <meshStandardMaterial color="#fb923c" emissive="#f97316" emissiveIntensity={1.2} />
+          </mesh>
+        </group>
+      ))}
       <group position={[-22, 0.03, -22]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[2.8, 3.3, 36]} />
           <meshBasicMaterial color="#f97316" transparent opacity={0.85} />
         </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, Math.PI / 4]} position={[0, 0.006, 0]}>
+          <planeGeometry args={[4.4, 1.1]} />
+          <meshBasicMaterial map={textures.whisperLabel} transparent />
+        </mesh>
       </group>
 
-      {/* 3. SW CHILL HOUSE [-31, 0, 31] */}
-      <group position={[-31, 0, 31]}>
+      {/* 3. SW CHILL VILLA [-34, 0, 33] */}
+      <group position={[-34, 0, 33]}>
         <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
-          <boxGeometry args={[10.2, 0.36, 8.2]} />
+          <boxGeometry args={[9.6, 0.36, 7.6]} />
           <meshStandardMaterial color="#f6eee3" roughness={0.8} />
         </mesh>
         <mesh position={[0, 2.0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[9.2, 3.4, 7.2]} />
+          <boxGeometry args={[8.8, 3.4, 6.8]} />
           <meshStandardMaterial color="#fef3c7" roughness={0.7} />
         </mesh>
         <mesh position={[0, 4.5, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-          <coneGeometry args={[7.2, 2.0, 4]} />
+          <coneGeometry args={[6.8, 2.0, 4]} />
           <meshStandardMaterial color="#b91c1c" roughness={0.75} />
         </mesh>
-        <mesh position={[2.2, 2.0, -3.65]}>
-          <boxGeometry args={[2.2, 1.5, 0.1]} />
+        <mesh position={[2.0, 2.0, -3.45]}>
+          <boxGeometry args={[2.1, 1.5, 0.1]} />
           <meshStandardMaterial color="#fde047" emissive="#f59e0b" emissiveIntensity={isNight ? 1.1 : 0.35} />
         </mesh>
-        <mesh position={[-2.2, 2.0, -3.65]}>
-          <boxGeometry args={[2.2, 1.5, 0.1]} />
+        <mesh position={[-2.0, 2.0, -3.45]}>
+          <boxGeometry args={[2.1, 1.5, 0.1]} />
           <meshStandardMaterial color="#fde047" emissive="#f59e0b" emissiveIntensity={isNight ? 1.1 : 0.35} />
         </mesh>
-        <Html position={[0, 6.0, -3.2]} center distanceFactor={26}>
-          <div className="pointer-events-none px-3 py-1 rounded-lg bg-slate-950/90 border border-amber-400 text-center whitespace-nowrap">
-            <div className="text-[9px] font-mono font-black tracking-widest text-amber-400">CHILL VILLA</div>
-            <div className="text-[10px] font-mono font-bold text-white">GAURAV&apos;S HOUSE</div>
-          </div>
-        </Html>
+        <mesh position={[0, 5.8, -3.2]} rotation={[0, Math.PI, 0]} castShadow>
+          <boxGeometry args={[6.4, 1.6, 0.28]} />
+          <meshStandardMaterial color="#0f172a" />
+        </mesh>
+        <mesh position={[0, 5.8, -3.36]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[6.1, 1.4]} />
+          <meshStandardMaterial
+            map={textures.villaSign}
+            emissive="#ffffff"
+            emissiveMap={textures.villaSign}
+            emissiveIntensity={isNight ? 0.85 : 0.35}
+          />
+        </mesh>
       </group>
       <group position={[-24, 0.03, 24]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[2.8, 3.3, 36]} />
+          <ringGeometry args={[2.6, 3.1, 36]} />
           <meshBasicMaterial color="#f59e0b" transparent opacity={0.85} />
         </mesh>
       </group>
 
-      {/* 3B. NE 10-PIN BOWLING ALLEY [18, 0, -24] */}
+      {/* 3A. SW MINI FOOTBALL PITCH & GOALPOST [-24, 0, 22.5] */}
+      <group position={[-23, 0.015, 22.5]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[14.5, 9.6]} />
+          <meshStandardMaterial color="#15803d" roughness={0.88} />
+        </mesh>
+        {/* Crisp pitch chalk border & halfway line */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
+          <planeGeometry args={[0.16, 9.2]} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.85} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
+          <ringGeometry args={[1.6, 1.76, 32]} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.85} />
+        </mesh>
+      </group>
+      {/* Goalpost Structure [-29.6, 0, 22.5] */}
+      <group position={[-29.6, 0, 22.5]}>
+        <mesh position={[0, 1.3, -2.5]} castShadow>
+          <cylinderGeometry args={[0.12, 0.14, 2.6, 10]} />
+          <meshStandardMaterial color="#ffffff" metalness={0.4} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 1.3, 2.5]} castShadow>
+          <cylinderGeometry args={[0.12, 0.14, 2.6, 10]} />
+          <meshStandardMaterial color="#ffffff" metalness={0.4} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 2.6, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.12, 0.12, 5.2, 10]} />
+          <meshStandardMaterial color="#ffffff" metalness={0.4} roughness={0.3} />
+        </mesh>
+        {/* Back net */}
+        <mesh position={[-1.4, 1.3, 0]}>
+          <boxGeometry args={[0.12, 2.6, 5.0]} />
+          <meshStandardMaterial color="#cbd5e1" wireframe transparent opacity={0.75} />
+        </mesh>
+        <mesh position={[0, 3.6, 0]} rotation={[0, Math.PI / 2, 0]} castShadow>
+          <boxGeometry args={[4.8, 1.2, 0.24]} />
+          <meshStandardMaterial color="#0f172a" />
+        </mesh>
+        <mesh position={[0.13, 3.6, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <planeGeometry args={[4.5, 1.05]} />
+          <meshStandardMaterial map={textures.pitchSign} emissive="#ffffff" emissiveMap={textures.pitchSign} emissiveIntensity={0.35} />
+        </mesh>
+      </group>
+
+      {/* 3B. NE 10-PIN BOWLING ALLEY [18, 0, -24] + RESET PAD [14.5, 0, -19.5] */}
       <group position={[18, 0.016, -24]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[5.8, 14]} />
           <meshStandardMaterial color="#d97706" roughness={0.35} metalness={0.1} />
         </mesh>
-        <Html position={[0, 3.0, -4.0]} center distanceFactor={24}>
-          <div className="pointer-events-none px-2.5 py-1 rounded bg-slate-950/90 border border-amber-400 text-[9px] font-mono font-bold text-amber-300 whitespace-nowrap">
-            10-PIN BOWLING
-          </div>
-        </Html>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 4.5]}>
+          <planeGeometry args={[5.0, 1.25]} />
+          <meshBasicMaterial map={textures.bowlingLabel} transparent />
+        </mesh>
+      </group>
+      <group position={[14.5, 0.03, -19.5]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.6, 1.95, 28]} />
+          <meshBasicMaterial color="#fbbf24" transparent opacity={0.9} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]}>
+          <planeGeometry args={[3.4, 0.85]} />
+          <meshBasicMaterial map={textures.resetPinsPad} transparent />
+        </mesh>
+      </group>
+
+      {/* 3C. SE EXPLODE & REBUILD PRESSURE PLATES [19.5, 0, 18.5] & [19.5, 0, 24.5] */}
+      <group position={[19.5, 0.04, 18.5]}>
+        <mesh castShadow receiveShadow>
+          <cylinderGeometry args={[2.1, 2.3, 0.14, 24]} />
+          <meshStandardMaterial
+            color="#ef4444"
+            emissive="#ef4444"
+            emissiveIntensity={explodeFlash ? 1.8 : 0.45}
+          />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.09, 0]}>
+          <planeGeometry args={[3.8, 0.95]} />
+          <meshBasicMaterial map={textures.explodePad} transparent />
+        </mesh>
+      </group>
+      <group position={[19.5, 0.04, 24.5]}>
+        <mesh castShadow receiveShadow>
+          <cylinderGeometry args={[1.8, 2.0, 0.14, 24]} />
+          <meshStandardMaterial color="#0284c7" emissive="#0ea5e9" emissiveIntensity={0.4} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.09, 0]}>
+          <planeGeometry args={[3.4, 0.85]} />
+          <meshBasicMaterial map={textures.rebuildPad} transparent />
+        </mesh>
+      </group>
+
+      {/* 3D. BEHIND THE BUILD STACK MONOLITH [-9.5, 0, 8.5] */}
+      <group position={[-9.5, 0, 8.5]} rotation={[0, 0.72, 0]}>
+        <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[4.4, 0.4, 1.0]} />
+          <meshStandardMaterial color="#1e293b" />
+        </mesh>
+        <mesh position={[0, 1.65, 0]} castShadow>
+          <boxGeometry args={[4.1, 2.5, 0.32]} />
+          <meshStandardMaterial color="#0f172a" metalness={0.5} />
+        </mesh>
+        <mesh position={[0, 1.65, 0.18]}>
+          <planeGeometry args={[3.8, 2.25]} />
+          <meshStandardMaterial
+            map={textures.behindScene}
+            emissive="#ffffff"
+            emissiveMap={textures.behindScene}
+            emissiveIntensity={isNight ? 0.75 : 0.3}
+          />
+        </mesh>
       </group>
 
       {/* 4. 8-GATE RACE CIRCUIT CHECKPOINTS (R = 55m) */}

@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import { WORLD_ZONES } from "./worldData";
+import { createGroundLabelTexture } from "./signTextures";
 
 export interface SceneryBoxCollider {
   pos: [number, number, number];
@@ -17,39 +17,42 @@ interface ShippingContainerSpec {
   color: string;
 }
 
-// Guarantees zero trees/grass overlap any road, Race Track (R = 50..60m), ramps, lake, or building
+// Guarantees zero trees/grass overlap any road, Race Track (R = 50..60m), ramps, pitch, demolition yard, or buildings
 export function isClearParkSpot(x: number, z: number): boolean {
   if (Math.abs(x) < 6.0 || Math.abs(z) < 6.0) return false; // Main cross avenues
   const r = Math.hypot(x, z);
-  if (r < 12.5) return false; // Central plaza
-  if (r > 47 && r < 63) return false; // Outer Grand Prix Race Track (R = 50..60m)
+  if (r < 12.5) return false; // Central plaza + Behind-the-Build plaque
+  if (r > 47 && r < 65) return false; // Outer Grand Prix Race Track + Trackside Speed Trap/Billboard
   // 4 diagonal connector paths inside inner park
   if (r > 10 && r < 46 && Math.abs(Math.abs(x) - Math.abs(z)) < 4.5) return false;
   // Stunt ramps
   if (Math.abs(x - 12) < 5 && Math.abs(z + 32) < 7) return false;
   if (Math.abs(x + 12) < 5 && Math.abs(z + 32) < 7) return false;
-  if (Math.abs(x - 15) < 7 && Math.abs(z - 20) < 5) return false;
-  if (Math.abs(x + 20) < 5 && Math.abs(z - 16) < 7) return false;
+  if (Math.abs(x - 15) < 7 && Math.abs(z - 12) < 4.5) return false;
+  if (Math.abs(x + 16) < 5 && Math.abs(z - 14) < 6) return false;
   // Lake & Bonfire zone
   if (Math.hypot(x + 33, z + 29) < 12.5 || Math.hypot(x + 25, z + 25) < 7.0) return false;
-  // Computer Lab, Bowling Alley, House, Cargo yard, Zone buildings
+  // Computer Lab & Bowling Alley
   if (x > 13 && x < 40 && z < -15 && z > -40) return false;
-  if (x < -15 && x > -40 && z > 13 && z < 40) return false;
-  if (x > 18 && x < 38 && z > 18 && z < 38) return false;
-  if (Math.abs(x) > 25 && Math.abs(x) < 43 && Math.abs(z) < 10) return false;
-  if (Math.abs(z) > 25 && Math.abs(z) < 43 && Math.abs(x) < 10) return false;
+  // SW Mini Football Pitch + Chill Villa + Goalpost
+  if (x < -14 && x > -42 && z > 15 && z < 40) return false;
+  // SE Cargo & Demolition Yard
+  if (x > 16 && x < 39 && z > 16 && z < 38) return false;
+  // Zone Buildings & Exhibition Slabs (East & West galleries)
+  if (Math.abs(x) > 25 && Math.abs(x) < 44 && Math.abs(z) < 15) return false;
+  if (Math.abs(z) > 25 && Math.abs(z) < 44 && Math.abs(x) < 10) return false;
   if (Math.abs(x) > 66 || Math.abs(z) > 66) return false;
   return true;
 }
 
 export const PARK_TREES: { pos: [number, number]; scale: number }[] = [
-  [-12, -18], [22, -11], [-20, -11], [-12, 18], [22, 12], [-10, 26],
-  [-38, -14], [40, -16], [40, 16], [-40, 16],
+  [-12, -18], [22, -14], [-20, -14], [-11, 22], [18, -40],
+  [-38, -17], [40, -17], [40, 17], [-42, 16],
   [-16, -40], [16, -40], [-16, 40], [16, 40],
   [-42, -39], [42, -24], [42, 24], [-42, 39],
   [26, -42], [-26, -42], [26, 42], [-26, 42],
-  [-63, -24], [63, -24], [-63, 24], [63, 24],
-  [-28, -62], [28, -62], [-28, 62], [28, 62],
+  [-65, -24], [65, -24], [-65, 24], [65, 24],
+  [-28, -66], [34, -66], [-28, 66], [28, 66],
   [-56, -54], [56, -54], [-56, 54], [56, 54],
 ]
   .filter((t) => isClearParkSpot(t[0], t[1]))
@@ -59,22 +62,22 @@ export const PARK_TREES: { pos: [number, number]; scale: number }[] = [
   }));
 
 const CONTAINERS: ShippingContainerSpec[] = [
-  // SE Cargo Yard [27, 0, 27]
-  { pos: [24.5, 1.15, 30.5], rotY: 0, color: "#dc2626" },
-  { pos: [30.5, 1.15, 30.5], rotY: 0, color: "#0284c7" },
-  { pos: [27.5, 3.45, 30.5], rotY: 0, color: "#d97706" },
-  { pos: [31.5, 1.15, 22.5], rotY: Math.PI / 2, color: "#0f766e" },
+  // SE Cargo & Demolition Yard borders [27..33, 31]
+  { pos: [27.5, 1.15, 32.0], rotY: 0, color: "#dc2626" },
+  { pos: [33.5, 1.15, 32.0], rotY: 0, color: "#0284c7" },
+  { pos: [30.5, 3.45, 32.0], rotY: 0, color: "#d97706" },
+  { pos: [34.0, 1.15, 24.5], rotY: Math.PI / 2, color: "#0f766e" },
   { pos: [35.5, 1.15, -26.5], rotY: 0, color: "#1d4ed8" },
 ];
 
 const WAYFINDING_SIGNS: { pos: [number, number, number]; rotY: number; text: string; color: string }[] = [
-  { pos: [-5.2, 0, -14.5], rotY: 0.22, text: "ABOUT & RACE TRACK ↑", color: "#0ea5e9" },
-  { pos: [14.5, 0, -5.2], rotY: -1.35, text: "PROJECTS LAB →", color: "#6366f1" },
-  { pos: [-14.5, 0, 5.2], rotY: 1.8, text: "← EXPERIENCE HALL", color: "#10b981" },
-  { pos: [5.2, 0, 14.5], rotY: 2.9, text: "CONTACT HUB ↓", color: "#f43f5e" },
-  { pos: [10.5, 0, -10.5], rotY: -0.78, text: "↗ LAB & BOWLING", color: "#06b6d4" },
-  { pos: [-10.5, 0, -10.5], rotY: 0.78, text: "↖ LAKE & BONFIRE", color: "#f97316" },
-  { pos: [-10.5, 0, 10.5], rotY: 2.35, text: "↙ CHILL HOUSE", color: "#f59e0b" },
+  { pos: [-5.2, 0, -15.0], rotY: 0.22, text: "ABOUT & TRACK ↑", color: "#0ea5e9" },
+  { pos: [15.0, 0, -5.2], rotY: -1.35, text: "PROJECTS →", color: "#6366f1" },
+  { pos: [-15.0, 0, 5.2], rotY: 1.8, text: "← EXPERIENCE", color: "#10b981" },
+  { pos: [5.2, 0, 15.0], rotY: 2.9, text: "CONTACT HUB ↓", color: "#f43f5e" },
+  { pos: [10.5, 0, -10.5], rotY: -0.78, text: "LAB & BOWLING", color: "#06b6d4" },
+  { pos: [-10.5, 0, -10.5], rotY: 0.78, text: "WHISPER LAKE", color: "#f97316" },
+  { pos: [-10.5, 0, 10.5], rotY: 2.35, text: "SOCCER & VILLA", color: "#f59e0b" },
 ];
 
 const HORIZON_HILLS: { pos: [number, number, number]; r: number; h: number; color: string }[] = [
@@ -101,8 +104,8 @@ export const SCENERY_COLLIDERS: SceneryBoxCollider[] = [
     };
   }),
   ...WAYFINDING_SIGNS.map((s) => ({
-    pos: [s.pos[0], 1.4, s.pos[2]] as [number, number, number],
-    halfExtents: [0.22, 1.4, 0.22] as [number, number, number],
+    pos: [s.pos[0], 1.3, s.pos[2]] as [number, number, number],
+    halfExtents: [0.22, 1.3, 0.22] as [number, number, number],
   })),
 ];
 
@@ -137,7 +140,6 @@ function createFloorSignTexture(title: string, subtitle: string, isNight: boolea
 
   ctx.clearRect(0, 0, 1024, 256);
 
-  // Subtle painted surface backdrop matching Bruno's crisp ground lettering
   ctx.fillStyle = isNight ? "rgba(15, 23, 42, 0.55)" : "rgba(255, 247, 237, 0.22)";
   ctx.beginPath();
   ctx.roundRect(24, 24, 976, 208, 28);
@@ -252,6 +254,11 @@ export function WorldScenery({ isNight }: { isNight: boolean }) {
     });
     return map;
   }, []);
+
+  const signTextures = useMemo(
+    () => WAYFINDING_SIGNS.map((s) => createGroundLabelTexture(s.text, s.color)),
+    []
+  );
 
   const heroFloorTex = useMemo(
     () => createFloorSignTexture("GAURAV NAWALE", "SYSTEMS ARCHITECT • CERTIOWN FOUNDER", isNight),
@@ -372,30 +379,31 @@ export function WorldScenery({ isNight }: { isNight: boolean }) {
         );
       })}
 
+      {/* 3D Diegetic Painted Steel Directional Signs */}
       {WAYFINDING_SIGNS.map((sign, i) => (
         <group key={`sign-${i}`} position={sign.pos} rotation={[0, sign.rotY, 0]}>
-          <mesh position={[0, 1.35, 0]} castShadow>
-            <cylinderGeometry args={[0.09, 0.11, 2.7, 8]} />
-            <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.3} />
+          <mesh position={[0, 1.25, 0]} castShadow>
+            <cylinderGeometry args={[0.09, 0.11, 2.5, 8]} />
+            <meshStandardMaterial color="#475569" metalness={0.7} roughness={0.3} />
           </mesh>
-          <mesh position={[0, 2.5, 0]} castShadow>
-            <boxGeometry args={[3.2, 0.72, 0.12]} />
+          <mesh position={[0, 2.25, 0]} castShadow>
+            <boxGeometry args={[3.4, 0.9, 0.14]} />
             <meshStandardMaterial color="#0f172a" roughness={0.4} />
           </mesh>
-          <Html position={[0, 2.5, 0.09]} center distanceFactor={20}>
-            <div
-              className="pointer-events-none px-2 py-0.5 rounded bg-slate-950/90 border text-[9px] font-mono font-black tracking-wider whitespace-nowrap"
-              style={{ borderColor: sign.color, color: sign.color }}
-            >
-              {sign.text}
-            </div>
-          </Html>
+          <mesh position={[0, 2.25, 0.08]}>
+            <planeGeometry args={[3.2, 0.8]} />
+            <meshStandardMaterial map={signTextures[i]} emissive="#ffffff" emissiveMap={signTextures[i]} emissiveIntensity={0.35} />
+          </mesh>
+          <mesh position={[0, 2.25, -0.08]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[3.2, 0.8]} />
+            <meshStandardMaterial map={signTextures[i]} emissive="#ffffff" emissiveMap={signTextures[i]} emissiveIntensity={0.35} />
+          </mesh>
         </group>
       ))}
 
-      {/* SE Cargo Yard [27, 0, 27] */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[27, 0.01, 27]} receiveShadow>
-        <planeGeometry args={[17, 17]} />
+      {/* SE Cargo & Demolition Yard Pad [27, 0, 25] */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[27, 0.01, 25]} receiveShadow>
+        <planeGeometry args={[20, 20]} />
         <meshStandardMaterial color="#334155" roughness={0.9} />
       </mesh>
       {CONTAINERS.map((c, i) => (
@@ -408,18 +416,6 @@ export function WorldScenery({ isNight }: { isNight: boolean }) {
           />
         </mesh>
       ))}
-
-      {/* SW Stunt & Slalom Park [-22, 0, 22] */}
-      <group position={[-22, 0.01, 22]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[13, 13]} />
-          <meshStandardMaterial color="#1e293b" roughness={0.88} />
-        </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-          <ringGeometry args={[5.2, 5.7, 36]} />
-          <meshBasicMaterial color="#f59e0b" transparent opacity={0.6} />
-        </mesh>
-      </group>
     </>
   );
 }

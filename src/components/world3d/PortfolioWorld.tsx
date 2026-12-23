@@ -23,7 +23,7 @@ import {
   OctagonAlert,
   Flag,
   Terminal,
-  Box,
+  Flame,
   Camera,
   Megaphone,
   X,
@@ -45,6 +45,7 @@ import { PARK_TREES, SCENERY_COLLIDERS, WorldScenery } from "./WorldScenery";
 import {
   ACTIVITY_COLLIDERS,
   ACTIVITY_TRIGGERS,
+  GOAL_BOX,
   RACE_CHECKPOINTS,
   WorldActivities,
 } from "./WorldActivities";
@@ -67,8 +68,9 @@ export interface ControlState {
 
 interface DynamicPropSpec {
   id: string;
-  type: "crate" | "cone" | "pin" | "letter";
+  type: "crate" | "cone" | "pin" | "letter" | "domino" | "bomb" | "barrel";
   position: [number, number, number];
+  rotY?: number;
   color: string;
   label?: string;
 }
@@ -78,8 +80,9 @@ interface TeleportSpec {
   yaw?: number;
 }
 
-const WORLD_HALF = 70; // Compact 140m x 140m interactive diorama island!
+const WORLD_HALF = 70; // Compact 140m x 140m Bruno-inspired interactive diorama!
 const SPAWN_POS: [number, number, number] = [0, 1.0, 9.5];
+const SOCCER_START: [number, number, number] = [-21.5, 0.9, 22.5];
 
 const COLLECTIBLE_ORBS: { id: string; position: [number, number, number] }[] = [
   { id: "orb-1", position: [0, 1.3, -18] },
@@ -116,18 +119,41 @@ const LETTER_BLOCKS: DynamicPropSpec[] = [
   { id: "let-6", type: "letter", position: [4.5, 0.6, -13.5], color: "#f59e0b", label: "V" },
 ];
 
+// 6-Piece Topple Domino Trail running cleanly along SE green pocket
+const DOMINO_BLOCKS: DynamicPropSpec[] = Array.from({ length: 6 }, (_, i) => ({
+  id: `dom-${i + 1}`,
+  type: "domino" as const,
+  position: [8.2 + i * 1.15, 0.9, 10.2 + i * 1.15] as [number, number, number],
+  rotY: -Math.PI / 4,
+  color: i % 2 === 0 ? "#38bdf8" : "#f8fafc",
+}));
+
+// SE Demolition Brick Wall + Explosive Red Barrels [25, 0, 22]
+const DEMOLITION_PROPS: DynamicPropSpec[] = [
+  { id: "bomb-1", type: "bomb", position: [23.8, 0.55, 22.0], color: "#f59e0b" },
+  { id: "bomb-2", type: "bomb", position: [25.0, 0.55, 22.0], color: "#22d3ee" },
+  { id: "bomb-3", type: "bomb", position: [26.2, 0.55, 22.0], color: "#f59e0b" },
+  { id: "bomb-4", type: "bomb", position: [24.4, 1.65, 22.0], color: "#6366f1" },
+  { id: "bomb-5", type: "bomb", position: [25.6, 1.65, 22.0], color: "#f43f5e" },
+  { id: "bomb-6", type: "bomb", position: [25.0, 2.75, 22.0], color: "#facc15" },
+  { id: "bomb-7", type: "bomb", position: [24.4, 0.55, 23.6], color: "#22d3ee" },
+  { id: "bomb-8", type: "bomb", position: [25.6, 0.55, 23.6], color: "#f59e0b" },
+  { id: "barrel-1", type: "barrel", position: [22.8, 0.6, 20.6], color: "#ef4444" },
+  { id: "barrel-2", type: "barrel", position: [25.0, 0.6, 20.4], color: "#ef4444" },
+  { id: "barrel-3", type: "barrel", position: [27.2, 0.6, 20.8], color: "#ef4444" },
+];
+
 const DYNAMIC_PROPS: DynamicPropSpec[] = [
   ...BOWLING_PINS,
   ...LETTER_BLOCKS,
+  ...DOMINO_BLOCKS,
+  ...DEMOLITION_PROPS,
   { id: "c1", type: "crate", position: [9.0, 0.55, -17.5], color: "#22d3ee" },
   { id: "c2", type: "crate", position: [10.1, 0.55, -17.5], color: "#6366f1" },
   { id: "c3", type: "crate", position: [9.55, 1.65, -17.5], color: "#22d3ee" },
-  { id: "c4", type: "crate", position: [-9.0, 0.55, 16.5], color: "#f43f5e" },
-  { id: "c5", type: "crate", position: [-10.1, 0.55, 16.5], color: "#22d3ee" },
-  { id: "c6", type: "crate", position: [-9.55, 1.65, 16.5], color: "#f43f5e" },
-  { id: "c7", type: "crate", position: [22.0, 0.55, 22.0], color: "#f59e0b" },
-  { id: "c8", type: "crate", position: [23.1, 0.55, 22.0], color: "#22d3ee" },
-  { id: "c9", type: "crate", position: [22.55, 1.65, 22.0], color: "#f43f5e" },
+  { id: "c4", type: "crate", position: [-9.0, 0.55, 15.5], color: "#f43f5e" },
+  { id: "c5", type: "crate", position: [-10.1, 0.55, 15.5], color: "#22d3ee" },
+  { id: "c6", type: "crate", position: [-9.55, 1.65, 15.5], color: "#f43f5e" },
   { id: "k1", type: "cone", position: [-3.5, 0.45, -16.5], color: "#f97316" },
   { id: "k2", type: "cone", position: [3.5, 0.45, -16.5], color: "#f97316" },
   { id: "k3", type: "cone", position: [-3.5, 0.45, 16.5], color: "#f97316" },
@@ -136,13 +162,10 @@ const DYNAMIC_PROPS: DynamicPropSpec[] = [
   { id: "k6", type: "cone", position: [16.5, 0.45, 3.5], color: "#f97316" },
   { id: "k7", type: "cone", position: [-16.5, 0.45, -3.5], color: "#f97316" },
   { id: "k8", type: "cone", position: [-16.5, 0.45, 3.5], color: "#f97316" },
-  { id: "k9", type: "cone", position: [-19.0, 0.45, 22.0], color: "#f97316" },
-  { id: "k10", type: "cone", position: [-21.5, 0.45, 24.5], color: "#f97316" },
-  { id: "k11", type: "cone", position: [-24.0, 0.45, 27.0], color: "#f97316" },
 ];
 
 const TOTAL_SMASHABLE = DYNAMIC_PROPS.filter(
-  (p) => p.type === "crate" || p.type === "pin" || p.type === "letter"
+  (p) => p.type === "crate" || p.type === "pin" || p.type === "letter" || p.type === "bomb" || p.type === "domino"
 ).length;
 
 const BOULDERS: { pos: [number, number]; radius: number }[] = [
@@ -161,7 +184,7 @@ const STREET_LAMPS: [number, number][] = [
   [-15, 4.6], [-44, -4.6],
 ];
 
-// Flush-entry ramps (leading edge rests cleanly at y = 0.0)
+// Flush-entry ramps (leading edge rests cleanly at y = 0.0, kept clear of SW pitch)
 const RAMPS: {
   pos: [number, number, number];
   rot: [number, number, number];
@@ -170,15 +193,15 @@ const RAMPS: {
 }[] = [
   { pos: [12, 0.44, -32], rot: [0.13, 0, 0], size: [5.5, 0.34, 9.5], color: "#0ea5e9" },
   { pos: [-12, 0.44, -32], rot: [0.13, 0, 0], size: [5.5, 0.34, 9.5], color: "#6366f1" },
-  { pos: [15, 0.44, 20], rot: [0, 0, -0.13], size: [9.5, 0.34, 5.5], color: "#10b981" },
-  { pos: [-20, 0.44, 16], rot: [0.13, 0, 0], size: [6.0, 0.34, 9.5], color: "#f59e0b" },
+  { pos: [15, 0.44, 12], rot: [0, 0, -0.13], size: [8.5, 0.34, 5.2], color: "#10b981" },
+  { pos: [-16, 0.44, 12], rot: [0.13, 0, 0], size: [5.2, 0.34, 8.0], color: "#f59e0b" },
 ];
 
 const WHEEL_COORDS: [number, number, number][] = [
-  [-0.64, -0.11, -0.96], // 0: FL
-  [0.64, -0.11, -0.96],  // 1: FR
-  [-0.64, -0.11, 0.96],  // 2: RL
-  [0.64, -0.11, 0.96],   // 3: RR
+  [-0.64, -0.11, -0.96],
+  [0.64, -0.11, -0.96],
+  [-0.64, -0.11, 0.96],
+  [0.64, -0.11, 0.96],
 ];
 
 const X_AXIS = new THREE.Vector3(1, 0, 0);
@@ -235,6 +258,9 @@ function RapierPhysicsScene({
   onTeleportHandled,
   resetSignal,
   resetBlocksSignal,
+  explodeSignal,
+  onTriggerExplosion,
+  onTriggerRebuild,
   onZoneChange,
   onActivityChange,
   onSpeedChange,
@@ -242,11 +268,19 @@ function RapierPhysicsScene({
   onPositionChange,
   onBlocksSmashedChange,
   onPinsDownChange,
+  onGoalScored,
+  onTrapSpeed,
   collectedOrbs,
   onCollectOrb,
   raceActive,
   currentCheckpoint,
   onCheckpointHit,
+  leaderboard,
+  bestWpm,
+  bestTrapSpeed,
+  trapFlash,
+  explodeFlash,
+  goalsScored,
   isNight,
   paintHex,
   cameraMode,
@@ -256,6 +290,9 @@ function RapierPhysicsScene({
   onTeleportHandled: () => void;
   resetSignal: number;
   resetBlocksSignal: number;
+  explodeSignal: number;
+  onTriggerExplosion: () => void;
+  onTriggerRebuild: () => void;
   onZoneChange: (zone: WorldZone | null) => void;
   onActivityChange: (act: "computerLab" | "bonfire" | "house" | null) => void;
   onSpeedChange: (speed: number) => void;
@@ -263,11 +300,19 @@ function RapierPhysicsScene({
   onPositionChange: (pos: [number, number]) => void;
   onBlocksSmashedChange: (count: number) => void;
   onPinsDownChange: (count: number) => void;
+  onGoalScored: () => void;
+  onTrapSpeed: (kmh: number) => void;
   collectedOrbs: Set<string>;
   onCollectOrb: (id: string) => void;
   raceActive: boolean;
   currentCheckpoint: number;
   onCheckpointHit: (cpId: number) => void;
+  leaderboard: LeaderboardEntry[];
+  bestWpm: number;
+  bestTrapSpeed: number;
+  trapFlash: boolean;
+  explodeFlash: boolean;
+  goalsScored: number;
   isNight: boolean;
   paintHex: string;
   cameraMode: CameraMode;
@@ -276,11 +321,12 @@ function RapierPhysicsScene({
   const chassisGroupRef = useRef<THREE.Group>(null);
   const wheelRefs = useRef<(THREE.Group | null)[]>([]);
   const propMeshRefs = useRef<Record<string, THREE.Mesh | null>>({});
+  const soccerMeshRef = useRef<THREE.Mesh>(null);
   const orbMeshRefs = useRef<Record<string, THREE.Mesh | null>>({});
   const dustMeshRef = useRef<THREE.InstancedMesh>(null);
   const dustPool = useMemo(
     () =>
-      Array.from({ length: 28 }, () => ({
+      Array.from({ length: 36 }, () => ({
         pos: new THREE.Vector3(0, -10, 0),
         vel: new THREE.Vector3(),
         life: 0,
@@ -301,6 +347,11 @@ function RapierPhysicsScene({
   const boostPadTimerRef = useRef(0);
   const prevVelRef = useRef(new THREE.Vector3());
   const lastHitTimeRef = useRef(0);
+  const explodeCooldownRef = useRef(0);
+  const rebuildCooldownRef = useRef(0);
+  const resetPinsCooldownRef = useRef(0);
+  const trapCooldownRef = useRef(0);
+  const goalResetTimerRef = useRef(0);
 
   const [isBoosting, setIsBoosting] = useState(false);
   const [isBraking, setIsBraking] = useState(false);
@@ -323,6 +374,7 @@ function RapierPhysicsScene({
       "#6366f1": createCrateTexture("#6366f1"),
       "#f43f5e": createCrateTexture("#f43f5e"),
       "#f59e0b": createCrateTexture("#f59e0b"),
+      "#facc15": createCrateTexture("#facc15"),
     }),
     []
   );
@@ -338,7 +390,6 @@ function RapierPhysicsScene({
     const world = new RAPIER.World({ x: 0, y: -20, z: 0 });
     world.timestep = FIXED_DT;
 
-    // Ground collider (zero chassis friction so wheels carry rolling traction cleanly)
     world.createCollider(
       RAPIER.ColliderDesc.cuboid(140, 2, 140)
         .setTranslation(0, -2, 0)
@@ -346,7 +397,6 @@ function RapierPhysicsScene({
         .setRestitution(0.05)
     );
 
-    // Arena boundary walls (WORLD_HALF = 70)
     const wallSpecs: { pos: [number, number, number]; size: [number, number, number] }[] = [
       { pos: [0, 1.2, -WORLD_HALF], size: [WORLD_HALF, 1.2, 0.8] },
       { pos: [0, 1.2, WORLD_HALF], size: [WORLD_HALF, 1.2, 0.8] },
@@ -359,7 +409,6 @@ function RapierPhysicsScene({
       );
     });
 
-    // 4 Corner plaza bollards (leaves straight avenue through center (0,0) unobstructed!)
     [
       [-6.0, -6.0],
       [6.0, -6.0],
@@ -371,7 +420,6 @@ function RapierPhysicsScene({
       );
     });
 
-    // Buildings, scenery, activity districts, track grandstands & garages
     [...BUILDING_COLLIDERS, ...SCENERY_COLLIDERS, ...ACTIVITY_COLLIDERS, ...TRACK_COLLIDERS].forEach(
       (bc) => {
         world.createCollider(
@@ -384,7 +432,6 @@ function RapierPhysicsScene({
       }
     );
 
-    // Flush-entry stunt ramps
     const tmpEuler = new THREE.Euler();
     const tmpQuat = new THREE.Quaternion();
     RAMPS.forEach((r) => {
@@ -420,7 +467,7 @@ function RapierPhysicsScene({
       );
     });
 
-    // Dynamic Car Chassis RigidBody + Collider
+    // Vehicle RigidBody + RayCastVehicleController
     const chassisBody = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(...SPAWN_POS)
@@ -457,22 +504,43 @@ function RapierPhysicsScene({
       vehicle.setWheelSideFrictionStiffness(idx, 1.4);
     });
 
+    // Bouncy Rapier3D Soccer Ball
+    const soccerBody = world.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(...SOCCER_START)
+        .setLinearDamping(0.32)
+        .setAngularDamping(0.4)
+        .setCanSleep(false)
+    );
+    world.createCollider(
+      RAPIER.ColliderDesc.ball(0.85).setDensity(1.5).setRestitution(0.82).setFriction(0.35),
+      soccerBody
+    );
+
     // Knockable dynamic props
     const propBodies: Record<string, RAPIER.RigidBody> = {};
+    const qRot = new THREE.Quaternion();
     DYNAMIC_PROPS.forEach((p) => {
-      const rb = world.createRigidBody(
-        RAPIER.RigidBodyDesc.dynamic()
-          .setTranslation(...p.position)
-          .setLinearDamping(0.25)
-          .setAngularDamping(0.35)
-      );
+      const rbDesc = RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(...p.position)
+        .setLinearDamping(0.25)
+        .setAngularDamping(0.35);
+      if (p.rotY) {
+        qRot.setFromAxisAngle(Y_AXIS, p.rotY);
+        rbDesc.setRotation({ x: qRot.x, y: qRot.y, z: qRot.z, w: qRot.w });
+      }
+      const rb = world.createRigidBody(rbDesc);
       const colDesc =
-        p.type === "crate"
-          ? RAPIER.ColliderDesc.cuboid(0.5, 0.5, 0.5).setDensity(14)
+        p.type === "crate" || p.type === "bomb"
+          ? RAPIER.ColliderDesc.cuboid(0.5, 0.5, 0.5).setDensity(p.type === "bomb" ? 9 : 14)
           : p.type === "letter"
           ? RAPIER.ColliderDesc.cuboid(0.58, 0.58, 0.58).setDensity(8)
+          : p.type === "domino"
+          ? RAPIER.ColliderDesc.cuboid(0.15, 0.9, 0.48).setDensity(6)
           : p.type === "pin"
           ? RAPIER.ColliderDesc.cylinder(0.6, 0.2).setDensity(4)
+          : p.type === "barrel"
+          ? RAPIER.ColliderDesc.cylinder(0.56, 0.4).setDensity(7)
           : RAPIER.ColliderDesc.cylinder(0.45, 0.32).setDensity(5);
       world.createCollider(colDesc.setFriction(0.45).setRestitution(0.15), rb);
       propBodies[p.id] = rb;
@@ -480,7 +548,7 @@ function RapierPhysicsScene({
 
     const filterChassis = (collider: RAPIER.Collider) => collider.handle !== chassisCollider.handle;
 
-    return { world, vehicle, chassisBody, filterChassis, propBodies };
+    return { world, vehicle, chassisBody, soccerBody, filterChassis, propBodies };
   }, []);
 
   useEffect(() => {
@@ -488,10 +556,75 @@ function RapierPhysicsScene({
       try {
         physics.world.free();
       } catch {
-        // Ignore double-free during strict mode teardown
+        // Ignore strict mode teardown
       }
     };
   }, [physics]);
+
+  const yawQuatTmp = useMemo(() => new THREE.Quaternion(), []);
+
+  const resetPropsByType = (types: DynamicPropSpec["type"][]) => {
+    const { propBodies } = physics;
+    DYNAMIC_PROPS.filter((p) => types.includes(p.type)).forEach((p) => {
+      const b = propBodies[p.id];
+      if (!b) return;
+      b.setTranslation({ x: p.position[0], y: p.position[1], z: p.position[2] }, true);
+      b.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      b.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      if (p.rotY) {
+        yawQuatTmp.setFromAxisAngle(Y_AXIS, p.rotY);
+        b.setRotation({ x: yawQuatTmp.x, y: yawQuatTmp.y, z: yawQuatTmp.z, w: yawQuatTmp.w }, true);
+      } else {
+        b.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+      }
+    });
+  };
+
+  const applyRadialBlast = () => {
+    const { propBodies } = physics;
+    const epicX = 25.0;
+    const epicZ = 22.0;
+    DYNAMIC_PROPS.forEach((p) => {
+      if (p.type === "bomb" || p.type === "barrel" || p.type === "crate" || p.type === "domino") {
+        const b = propBodies[p.id];
+        if (!b) return;
+        const t = b.translation();
+        const dist = Math.hypot(t.x - epicX, t.z - epicZ);
+        if (dist < 14 || p.type === "bomb" || p.type === "barrel") {
+          const dx = t.x - epicX || (Math.random() - 0.5);
+          const dz = t.z - epicZ || (Math.random() - 0.5);
+          const len = Math.max(0.6, Math.hypot(dx, dz));
+          const power = p.type === "barrel" ? 36 : 28;
+          b.wakeUp();
+          b.applyImpulse(
+            {
+              x: (dx / len) * power + (Math.random() - 0.5) * 10,
+              y: power * 0.95 + Math.random() * 14,
+              z: (dz / len) * power + (Math.random() - 0.5) * 10,
+            },
+            true
+          );
+          b.applyTorqueImpulse(
+            {
+              x: (Math.random() - 0.5) * 20,
+              y: (Math.random() - 0.5) * 20,
+              z: (Math.random() - 0.5) * 20,
+            },
+            true
+          );
+        }
+      }
+    });
+
+    // Spawn burst particles around SE Demolition epicenter
+    for (let k = 0; k < 20; k++) {
+      const p = dustPool[dustIndexRef.current % dustPool.length];
+      dustIndexRef.current++;
+      p.pos.set(epicX + (Math.random() - 0.5) * 3, 1.2, epicZ + (Math.random() - 0.5) * 3);
+      p.vel.set((Math.random() - 0.5) * 16, 8 + Math.random() * 10, (Math.random() - 0.5) * 16);
+      p.life = 1.4;
+    }
+  };
 
   useEffect(() => {
     if (resetSignal === 0) return;
@@ -505,18 +638,20 @@ function RapierPhysicsScene({
 
   useEffect(() => {
     if (resetBlocksSignal === 0) return;
-    const { propBodies } = physics;
-    DYNAMIC_PROPS.forEach((p) => {
-      const b = propBodies[p.id];
-      if (!b) return;
-      b.setTranslation({ x: p.position[0], y: p.position[1], z: p.position[2] }, true);
-      b.setLinvel({ x: 0, y: 0, z: 0 }, true);
-      b.setAngvel({ x: 0, y: 0, z: 0 }, true);
-      b.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
-    });
-  }, [resetBlocksSignal, physics]);
+    resetPropsByType(["crate", "cone", "pin", "letter", "domino", "bomb", "barrel"]);
+    const { soccerBody } = physics;
+    soccerBody.setTranslation({ x: SOCCER_START[0], y: SOCCER_START[1], z: SOCCER_START[2] }, true);
+    soccerBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    soccerBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetBlocksSignal]);
 
-  const yawQuatTmp = useMemo(() => new THREE.Quaternion(), []);
+  useEffect(() => {
+    if (explodeSignal === 0) return;
+    applyRadialBlast();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [explodeSignal]);
+
   useEffect(() => {
     if (!teleportTarget) return;
     const { chassisBody } = physics;
@@ -548,13 +683,17 @@ function RapierPhysicsScene({
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    const { world, vehicle, chassisBody, filterChassis, propBodies } = physics;
+    const { world, vehicle, chassisBody, soccerBody, filterChassis, propBodies } = physics;
     const ctrl = controlsRef.current;
+
+    if (explodeCooldownRef.current > 0) explodeCooldownRef.current -= dt;
+    if (rebuildCooldownRef.current > 0) rebuildCooldownRef.current -= dt;
+    if (resetPinsCooldownRef.current > 0) resetPinsCooldownRef.current -= dt;
+    if (trapCooldownRef.current > 0) trapCooldownRef.current -= dt;
 
     const rot = chassisBody.rotation();
     chassisQuat.set(rot.x, rot.y, rot.z, rot.w);
 
-    // Auto-flip recovery if rolled over
     localUpVec.set(0, 1, 0).applyQuaternion(chassisQuat);
     if (localUpVec.y < 0.2) {
       const p = chassisBody.translation();
@@ -568,9 +707,7 @@ function RapierPhysicsScene({
     if (boostPadTimerRef.current > 0) boostPadTimerRef.current -= dt;
     for (const bp of BOOST_PADS) {
       if (Math.hypot(pos.x - bp.pos[0], pos.z - bp.pos[2]) < 3.4) {
-        if (boostPadTimerRef.current <= 0) {
-          soundEngine.playBoostPad();
-        }
+        if (boostPadTimerRef.current <= 0) soundEngine.playBoostPad();
         boostPadTimerRef.current = 1.5;
       }
     }
@@ -580,7 +717,6 @@ function RapierPhysicsScene({
     const linVel = chassisBody.linvel();
     velVec.set(linVel.x, linVel.y, linVel.z);
 
-    // Collision / heavy-landing audio trigger from sudden velocity impulse
     const speedDelta = prevVelRef.current.distanceTo(velVec);
     const nowMs = performance.now();
     if (speedDelta > 3.2 && nowMs - lastHitTimeRef.current > 180) {
@@ -599,10 +735,9 @@ function RapierPhysicsScene({
     vehicle.setWheelSteering(0, currentSteerRef.current);
     vehicle.setWheelSteering(1, currentSteerRef.current);
 
-    // Rapier3D calibrated curve: engineForce = -960 -> 0..80 km/h in ~5.0 seconds
     const isBoost = ctrl.boost || padBoostActive;
     const maxEngine = isBoost ? -1350 : -960;
-    const speedLimit = isBoost ? 26.4 : 22.22; // 80 km/h standard, 95 km/h boost
+    const speedLimit = isBoost ? 26.4 : 22.22;
     let brakeForce = 0;
     let engineForce = 0;
     let nextGear: "D" | "R" | "N" | "BRK" = "N";
@@ -660,7 +795,6 @@ function RapierPhysicsScene({
       onGearChange(nextGear);
     }
 
-    // Fixed-timestep 1/60 physics substeps for consistent speed across 60Hz/120Hz displays
     accumulatorRef.current = Math.min(accumulatorRef.current + dt, FIXED_DT * 4);
     while (accumulatorRef.current >= FIXED_DT) {
       vehicle.updateVehicle(FIXED_DT, undefined, undefined, filterChassis);
@@ -696,6 +830,69 @@ function RapierPhysicsScene({
       wheelGroup.quaternion.copy(chassisQuat).multiply(qSteer).multiply(qSpin);
     }
 
+    // Update Soccer Ball Mesh & Check Goal Sensor
+    const sp = soccerBody.translation();
+    const sr = soccerBody.rotation();
+    if (soccerMeshRef.current) {
+      soccerMeshRef.current.position.set(sp.x, sp.y, sp.z);
+      soccerMeshRef.current.quaternion.set(sr.x, sr.y, sr.z, sr.w);
+    }
+    if (goalResetTimerRef.current > 0) {
+      goalResetTimerRef.current -= dt;
+      if (goalResetTimerRef.current <= 0) {
+        soccerBody.setTranslation({ x: SOCCER_START[0], y: 1.2, z: SOCCER_START[2] }, true);
+        soccerBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        soccerBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      }
+    } else if (
+      sp.x < GOAL_BOX.xMax &&
+      sp.x > GOAL_BOX.xMin &&
+      Math.abs(sp.z - GOAL_BOX.zCenter) < GOAL_BOX.zHalf
+    ) {
+      goalResetTimerRef.current = 1.6;
+      soundEngine.playGoal();
+      onGoalScored();
+    }
+
+    // Pressure Plates: SE EXPLODE!, SE REBUILD, NE RESET PINS, East SPEED TRAP
+    if (
+      explodeCooldownRef.current <= 0 &&
+      Math.hypot(finalPos.x - ACTIVITY_TRIGGERS.explodePad.pos[0], finalPos.z - ACTIVITY_TRIGGERS.explodePad.pos[2]) <
+        ACTIVITY_TRIGGERS.explodePad.radius
+    ) {
+      explodeCooldownRef.current = 1.5;
+      onTriggerExplosion();
+    }
+    if (
+      rebuildCooldownRef.current <= 0 &&
+      Math.hypot(finalPos.x - ACTIVITY_TRIGGERS.rebuildPad.pos[0], finalPos.z - ACTIVITY_TRIGGERS.rebuildPad.pos[2]) <
+        ACTIVITY_TRIGGERS.rebuildPad.radius
+    ) {
+      rebuildCooldownRef.current = 1.5;
+      soundEngine.playZoneDiscover();
+      onTriggerRebuild();
+    }
+    if (
+      resetPinsCooldownRef.current <= 0 &&
+      Math.hypot(finalPos.x - ACTIVITY_TRIGGERS.resetPinsPad.pos[0], finalPos.z - ACTIVITY_TRIGGERS.resetPinsPad.pos[2]) <
+        ACTIVITY_TRIGGERS.resetPinsPad.radius
+    ) {
+      resetPinsCooldownRef.current = 1.5;
+      soundEngine.playOrb();
+      resetPropsByType(["pin"]);
+    }
+    if (
+      trapCooldownRef.current <= 0 &&
+      kmh > 10 &&
+      finalPos.x > 49 &&
+      finalPos.x < 61 &&
+      Math.abs(finalPos.z + 4) < 3.6
+    ) {
+      trapCooldownRef.current = 2.0;
+      soundEngine.playSpeedTrap();
+      onTrapSpeed(kmh);
+    }
+
     let smashedCount = 0;
     let pinsDownCount = 0;
     for (const prop of DYNAMIC_PROPS) {
@@ -707,8 +904,14 @@ function RapierPhysicsScene({
         mesh.position.set(bp.x, bp.y, bp.z);
         mesh.quaternion.set(br.x, br.y, br.z, br.w);
         const moved = Math.hypot(bp.x - prop.position[0], bp.z - prop.position[2]);
-        if (prop.type === "crate" || prop.type === "letter" || prop.type === "pin") {
-          if (moved > 0.7 || bp.y < prop.position[1] - 0.3) {
+        if (
+          prop.type === "crate" ||
+          prop.type === "letter" ||
+          prop.type === "pin" ||
+          prop.type === "bomb" ||
+          prop.type === "domino"
+        ) {
+          if (moved > 0.65 || bp.y < prop.position[1] - 0.3) {
             smashedCount++;
             if (prop.type === "pin") pinsDownCount++;
           }
@@ -768,9 +971,9 @@ function RapierPhysicsScene({
       for (let i = 0; i < dustPool.length; i++) {
         const p = dustPool[i];
         if (p.life > 0) {
-          p.life -= dt * 2.4;
+          p.life -= dt * 2.2;
           p.pos.addScaledVector(p.vel, dt);
-          const s = Math.max(0.01, p.life * (isBoost ? 0.34 : 0.22));
+          const s = Math.max(0.01, p.life * (isBoost ? 0.36 : 0.24));
           dummyObj.position.copy(p.pos);
           dummyObj.scale.set(s, s, s);
         } else {
@@ -783,7 +986,6 @@ function RapierPhysicsScene({
       dustMeshRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // Bruno-inspired Isometric Miniature Diorama Camera (default) + Chase & Action
     if (cameraMode === "iso") {
       cameraTargetPos.set(finalPos.x + 14.5, finalPos.y + 15.0, finalPos.z + 14.5);
       camera.position.lerp(cameraTargetPos, 0.09);
@@ -846,10 +1048,8 @@ function RapierPhysicsScene({
     }
 
     let act: "computerLab" | "bonfire" | "house" | null = null;
-    for (const [key, cfg] of Object.entries(ACTIVITY_TRIGGERS) as [
-      "computerLab" | "bonfire" | "house",
-      { pos: [number, number, number]; radius: number }
-    ][]) {
+    for (const key of ["computerLab", "bonfire", "house"] as const) {
+      const cfg = ACTIVITY_TRIGGERS[key];
       if (Math.hypot(finalPos.x - cfg.pos[0], finalPos.z - cfg.pos[2]) < cfg.radius) {
         act = key;
         break;
@@ -924,18 +1124,11 @@ function RapierPhysicsScene({
         </>
       )}
 
-      {/* Bruno-Style Warm Sun-Baked Terrain (260m x 260m visual island) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
         <planeGeometry args={[260, 260]} />
-        <meshStandardMaterial
-          map={terrainTex}
-          bumpMap={terrainTex}
-          bumpScale={0.04}
-          roughness={0.94}
-        />
+        <meshStandardMaterial map={terrainTex} bumpMap={terrainTex} bumpScale={0.04} roughness={0.94} />
       </mesh>
 
-      {/* Main Cross Avenues connecting Center Plaza directly to Buildings & Track (R=54m) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0, 0]} receiveShadow>
         <planeGeometry args={[8.0, 108]} />
         <meshStandardMaterial map={asphaltTex} bumpMap={asphaltTex} bumpScale={0.025} roughness={0.86} />
@@ -945,10 +1138,14 @@ function RapierPhysicsScene({
         <meshStandardMaterial map={asphaltCrossTex} bumpMap={asphaltCrossTex} bumpScale={0.025} roughness={0.86} />
       </mesh>
 
-      {/* Dedicated Outer Grand Prix Circuit (R = 50..60m) */}
-      <RaceTrack isNight={isNight} />
+      <RaceTrack
+        isNight={isNight}
+        leaderboard={leaderboard}
+        bestWpm={bestWpm}
+        bestTrapSpeed={bestTrapSpeed}
+        trapFlash={trapFlash}
+      />
 
-      {/* Tiled Central Plaza Intersection (Open drive-through with 4 corner bollards) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} receiveShadow>
         <circleGeometry args={[10, 48]} />
         <meshStandardMaterial map={plazaTex} bumpMap={plazaTex} bumpScale={0.025} roughness={0.8} />
@@ -989,7 +1186,6 @@ function RapierPhysicsScene({
         </mesh>
       ))}
 
-      {/* Concrete Arena Guardrails (WORLD_HALF = 70m) */}
       {[
         { pos: [0, 0.6, -WORLD_HALF] as [number, number, number], args: [WORLD_HALF * 2, 1.2, 1.4] as [number, number, number] },
         { pos: [0, 0.6, WORLD_HALF] as [number, number, number], args: [WORLD_HALF * 2, 1.2, 1.4] as [number, number, number] },
@@ -1010,12 +1206,7 @@ function RapierPhysicsScene({
       ))}
 
       {BOULDERS.map((rock, i) => (
-        <mesh
-          key={`rock-${i}`}
-          position={[rock.pos[0], rock.radius * 0.55, rock.pos[1]]}
-          castShadow
-          receiveShadow
-        >
+        <mesh key={`rock-${i}`} position={[rock.pos[0], rock.radius * 0.55, rock.pos[1]]} castShadow receiveShadow>
           <dodecahedronGeometry args={[rock.radius, 0]} />
           <meshStandardMaterial color="#64748b" roughness={0.9} metalness={0.1} />
         </mesh>
@@ -1046,7 +1237,15 @@ function RapierPhysicsScene({
         isNight={isNight}
         raceActive={raceActive}
         currentCheckpoint={currentCheckpoint}
+        explodeFlash={explodeFlash}
+        goalsScored={goalsScored}
       />
+
+      {/* Physics Soccer Ball */}
+      <mesh ref={soccerMeshRef} position={SOCCER_START} castShadow receiveShadow>
+        <dodecahedronGeometry args={[0.85, 1]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.35} metalness={0.1} wireframe={false} />
+      </mesh>
 
       {DYNAMIC_PROPS.map((p) => (
         <mesh
@@ -1055,10 +1254,11 @@ function RapierPhysicsScene({
             propMeshRefs.current[p.id] = el;
           }}
           position={p.position}
+          rotation={[0, p.rotY ?? 0, 0]}
           castShadow
           receiveShadow
         >
-          {p.type === "crate" ? (
+          {p.type === "crate" || p.type === "bomb" ? (
             <>
               <boxGeometry args={[1.0, 1.0, 1.0]} />
               <meshStandardMaterial
@@ -1066,6 +1266,16 @@ function RapierPhysicsScene({
                 roughness={0.5}
                 metalness={0.2}
               />
+            </>
+          ) : p.type === "domino" ? (
+            <>
+              <boxGeometry args={[0.3, 1.8, 0.96]} />
+              <meshStandardMaterial color={p.color} roughness={0.35} metalness={0.15} />
+            </>
+          ) : p.type === "barrel" ? (
+            <>
+              <cylinderGeometry args={[0.4, 0.4, 1.12, 14]} />
+              <meshStandardMaterial color="#ef4444" roughness={0.4} metalness={0.35} />
             </>
           ) : p.type === "letter" ? (
             <>
@@ -1086,9 +1296,9 @@ function RapierPhysicsScene({
         </mesh>
       ))}
 
-      <instancedMesh ref={dustMeshRef} args={[undefined, undefined, 28]}>
+      <instancedMesh ref={dustMeshRef} args={[undefined, undefined, 36]}>
         <dodecahedronGeometry args={[1, 0]} />
-        <meshBasicMaterial color={isNight ? "#38bdf8" : "#f5e6d3"} transparent opacity={0.45} />
+        <meshBasicMaterial color={isNight ? "#38bdf8" : "#f5e6d3"} transparent opacity={0.55} />
       </instancedMesh>
 
       <SportsCarChassis
@@ -1098,30 +1308,10 @@ function RapierPhysicsScene({
         isNight={isNight}
         paintHex={paintHex}
       />
-      <WheelMesh
-        side="left"
-        ref={(el) => {
-          wheelRefs.current[0] = el;
-        }}
-      />
-      <WheelMesh
-        side="right"
-        ref={(el) => {
-          wheelRefs.current[1] = el;
-        }}
-      />
-      <WheelMesh
-        side="left"
-        ref={(el) => {
-          wheelRefs.current[2] = el;
-        }}
-      />
-      <WheelMesh
-        side="right"
-        ref={(el) => {
-          wheelRefs.current[3] = el;
-        }}
-      />
+      <WheelMesh side="left" ref={(el) => { wheelRefs.current[0] = el; }} />
+      <WheelMesh side="right" ref={(el) => { wheelRefs.current[1] = el; }} />
+      <WheelMesh side="left" ref={(el) => { wheelRefs.current[2] = el; }} />
+      <WheelMesh side="right" ref={(el) => { wheelRefs.current[3] = el; }} />
     </>
   );
 }
@@ -1150,17 +1340,28 @@ export default function PortfolioWorld() {
   const [collectedOrbs, setCollectedOrbs] = useState<Set<string>>(() => new Set());
   const [blocksSmashed, setBlocksSmashed] = useState(0);
   const [pinsDown, setPinsDown] = useState(0);
+  const [goalsScored, setGoalsScored] = useState(0);
+  const [bestTrapSpeed, setBestTrapSpeed] = useState(0);
+  const [trapFlash, setTrapFlash] = useState(false);
+  const [explodeFlash, setExplodeFlash] = useState(false);
+  const [worldBanner, setWorldBanner] = useState<string | null>(null);
   const [bestWpm, setBestWpm] = useState(0);
   const [speed, setSpeed] = useState(0);
   const [gear, setGear] = useState<"D" | "R" | "N" | "BRK">("N");
   const [roverPos, setRoverPos] = useState<[number, number]>([SPAWN_POS[0], SPAWN_POS[2]]);
   const [resetSignal, setResetSignal] = useState(0);
   const [resetBlocksSignal, setResetBlocksSignal] = useState(0);
+  const [explodeSignal, setExplodeSignal] = useState(0);
   const [teleportTarget, setTeleportTarget] = useState<TeleportSpec | null>(null);
   const [isNight, setIsNight] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [carColor, setCarColor] = useState<string>(CAR_COLORS[1].hex);
   const [cameraMode, setCameraMode] = useState<CameraMode>("iso");
+
+  const showTempBanner = (text: string) => {
+    setWorldBanner(text);
+    setTimeout(() => setWorldBanner((curr) => (curr === text ? null : curr)), 2400);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -1210,6 +1411,32 @@ export default function PortfolioWorld() {
     }, 50);
     return () => clearInterval(id);
   }, [raceActive, raceStartMs]);
+
+  const triggerExplosion = () => {
+    setExplodeSignal((n) => n + 1);
+    setExplodeFlash(true);
+    soundEngine.playExplosion();
+    showTempBanner("BOOM! DEMOLITION DETONATED!");
+    setTimeout(() => setExplodeFlash(false), 600);
+  };
+
+  const handleTrapSpeed = (kmh: number) => {
+    setTrapFlash(true);
+    setBestTrapSpeed((prev) => {
+      const next = Math.max(prev, kmh);
+      showTempBanner(`RADAR SPEED TRAP: ${kmh} KM/H${kmh > prev ? " (NEW RECORD!)" : ""}`);
+      return next;
+    });
+    setTimeout(() => setTrapFlash(false), 800);
+  };
+
+  const handleGoalScored = () => {
+    setGoalsScored((g) => {
+      const next = g + 1;
+      showTempBanner(`GOOOAAAL! (${next} SCORED)`);
+      return next;
+    });
+  };
 
   const handleZoneChange = (zone: WorldZone | null) => {
     setActiveZone(zone);
@@ -1317,6 +1544,7 @@ export default function PortfolioWorld() {
       if (e.key === "Shift" || e.code === "ShiftLeft" || e.code === "ShiftRight") controlsRef.current.boost = true;
       if (e.code === "KeyR" || k === "r") setResetSignal((n) => n + 1);
       if (e.code === "KeyC" || k === "c") cycleCamera();
+      if ((e.code === "KeyX" || k === "x") && !e.repeat) triggerExplosion();
       if ((e.code === "KeyH" || k === "h") && !e.repeat) soundEngine.playHorn();
     };
 
@@ -1342,6 +1570,7 @@ export default function PortfolioWorld() {
       document.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [labModalOpen, leaderboardOpen]);
 
   const setControl = (key: keyof ControlState, value: boolean) => {
@@ -1349,14 +1578,13 @@ export default function PortfolioWorld() {
   };
 
   const toMiniMapPct = (val: number) => Math.max(5, Math.min(95, ((val + WORLD_HALF) / (WORLD_HALF * 2)) * 100));
-  const allSynced = discoveredZones.size === WORLD_ZONES.length && collectedOrbs.size === COLLECTIBLE_ORBS.length;
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-[#1a100a] select-none">
       {!rapierReady ? (
         <div className="w-full h-full flex flex-col items-center justify-center gap-3 font-mono text-amber-200">
           <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs tracking-[0.25em] uppercase">Booting Rapier3D Physics Engine...</p>
+          <p className="text-xs tracking-[0.25em] uppercase">Booting Rapier3D World...</p>
         </div>
       ) : (
         <Canvas
@@ -1372,6 +1600,12 @@ export default function PortfolioWorld() {
               onTeleportHandled={() => setTeleportTarget(null)}
               resetSignal={resetSignal}
               resetBlocksSignal={resetBlocksSignal}
+              explodeSignal={explodeSignal}
+              onTriggerExplosion={triggerExplosion}
+              onTriggerRebuild={() => {
+                setResetBlocksSignal((n) => n + 1);
+                showTempBanner("REBUILT PROPS & PINS");
+              }}
               onZoneChange={handleZoneChange}
               onActivityChange={handleActivityChange}
               onSpeedChange={setSpeed}
@@ -1379,11 +1613,19 @@ export default function PortfolioWorld() {
               onPositionChange={setRoverPos}
               onBlocksSmashedChange={setBlocksSmashed}
               onPinsDownChange={setPinsDown}
+              onGoalScored={handleGoalScored}
+              onTrapSpeed={handleTrapSpeed}
               collectedOrbs={collectedOrbs}
               onCollectOrb={handleCollectOrb}
               raceActive={raceActive}
               currentCheckpoint={currentCheckpoint}
               onCheckpointHit={handleCheckpointHit}
+              leaderboard={leaderboard}
+              bestWpm={bestWpm}
+              bestTrapSpeed={bestTrapSpeed}
+              trapFlash={trapFlash}
+              explodeFlash={explodeFlash}
+              goalsScored={goalsScored}
               isNight={isNight}
               paintHex={carColor}
               cameraMode={cameraMode}
@@ -1392,8 +1634,15 @@ export default function PortfolioWorld() {
         </Canvas>
       )}
 
-      {/* Top Minimalist Diorama HUD */}
-      <div className="pointer-events-none fixed top-0 left-0 right-0 z-20 p-3 md:p-5 flex flex-wrap items-center justify-between gap-2.5">
+      {/* Celebratory Toast Banner (Goal / Explode / Speed Trap) */}
+      {worldBanner && (
+        <div className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-30 px-5 py-2 rounded-full bg-slate-950/90 border border-amber-400 text-xs font-mono font-black tracking-widest text-amber-300 shadow-2xl animate-bounce">
+          {worldBanner}
+        </div>
+      )}
+
+      {/* Streamlined Top HUD */}
+      <div className="pointer-events-none fixed top-0 left-0 right-0 z-20 p-3 md:p-5 flex flex-wrap items-center justify-between gap-2">
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           <Link
             href="/"
@@ -1416,26 +1665,14 @@ export default function PortfolioWorld() {
             </span>
             <span className="w-16">{speed} KM/H</span>
           </div>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-amber-400 backdrop-blur-md">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-amber-400 backdrop-blur-md">
             <Trophy size={13} />
             <span>
-              ORBS {collectedOrbs.size}/{COLLECTIBLE_ORBS.length} • PINS {pinsDown}/10
-              {pinsDown === 10 ? " STRIKE!" : ""}
-              {allSynced ? " • 100%!" : ""}
+              ORBS {collectedOrbs.size}/{COLLECTIBLE_ORBS.length} • PINS {pinsDown}/10 • GOALS {goalsScored}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setResetBlocksSignal((n) => n + 1)}
-            title="Reset Pins & Blocks"
-            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-orange-300 hover:border-orange-400 backdrop-blur-md"
-          >
-            <Box size={13} />
-            <span>{blocksSmashed}/{TOTAL_SMASHABLE}</span>
-          </button>
         </div>
 
-        {/* Mini-Games, Zones, Paint & Toggles */}
         <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -1454,21 +1691,30 @@ export default function PortfolioWorld() {
 
           <button
             type="button"
-            onClick={() => setLabModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border border-cyan-500/60 bg-slate-950/80 text-cyan-300 hover:bg-cyan-500/20 backdrop-blur-md"
+            onClick={triggerExplosion}
+            title="Detonate Demolition Yard (X)"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border border-rose-500/60 bg-slate-950/80 text-rose-400 hover:bg-rose-500/20 backdrop-blur-md"
           >
-            <Terminal size={12} /> Coding Lab
+            <Flame size={12} /> Explode
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setLabModalOpen(true)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border border-cyan-500/60 bg-slate-950/80 text-cyan-300 hover:bg-cyan-500/20 backdrop-blur-md"
+          >
+            <Terminal size={12} /> Lab
           </button>
 
           <button
             type="button"
             onClick={() => setLeaderboardOpen(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border border-slate-700 bg-slate-950/80 text-slate-200 hover:border-amber-400 backdrop-blur-md"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border border-slate-700 bg-slate-950/80 text-slate-200 hover:border-amber-400 backdrop-blur-md"
           >
             <Trophy size={12} className="text-amber-400" /> Ranks
           </button>
 
-          <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 backdrop-blur-md">
+          <div className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 backdrop-blur-md">
             {CAR_COLORS.map((c) => (
               <button
                 key={c.id}
@@ -1575,16 +1821,23 @@ export default function PortfolioWorld() {
           <button
             type="button"
             onClick={() => setTeleportTarget({ pos: [-20, 1.3, -20] })}
-            title="Lakeside Bonfire Camp"
+            title="Whisper Lake Camp"
             className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-400"
             style={{ left: `${toMiniMapPct(-25)}%`, top: `${toMiniMapPct(-25)}%` }}
           />
           <button
             type="button"
-            onClick={() => setTeleportTarget({ pos: [-22, 1.3, 22] })}
-            title="Chill House"
-            className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-amber-400"
-            style={{ left: `${toMiniMapPct(-31)}%`, top: `${toMiniMapPct(31)}%` }}
+            onClick={() => setTeleportTarget({ pos: [-17, 1.3, 22.5] })}
+            title="SW Soccer Pitch & Villa"
+            className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-emerald-400"
+            style={{ left: `${toMiniMapPct(-23)}%`, top: `${toMiniMapPct(22.5)}%` }}
+          />
+          <button
+            type="button"
+            onClick={() => setTeleportTarget({ pos: [19.5, 1.3, 18.5] })}
+            title="SE Demolition & Explode Yard"
+            className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-500"
+            style={{ left: `${toMiniMapPct(25)}%`, top: `${toMiniMapPct(22)}%` }}
           />
           {WORLD_ZONES.map((z) => (
             <button
@@ -1723,7 +1976,7 @@ export default function PortfolioWorld() {
               </div>
 
               <div className="flex items-center justify-between pt-2 text-xs text-slate-400">
-                <span>Typing Record: <strong className="text-cyan-300">{bestWpm} WPM</strong></span>
+                <span>Trap Peak: <strong className="text-cyan-300">{bestTrapSpeed} KM/H</strong></span>
                 <button
                   type="button"
                   onClick={() => {
@@ -1746,11 +1999,13 @@ export default function PortfolioWorld() {
           <span>•</span>
           <span><strong className="text-rose-400">Space</strong> Brake</span>
           <span>•</span>
+          <span><strong className="text-rose-400">X</strong> Explode</span>
+          <span>•</span>
           <span><strong className="text-amber-400">H</strong> Horn</span>
           <span>•</span>
           <span><strong className="text-cyan-400">C</strong> Cam</span>
           <span>•</span>
-          <span>Rapier3D</span>
+          <span>Smash {blocksSmashed}/{TOTAL_SMASHABLE}</span>
         </div>
       )}
 

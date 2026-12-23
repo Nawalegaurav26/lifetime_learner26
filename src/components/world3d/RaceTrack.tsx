@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import * as THREE from "three";
+import { createLeaderboardBoardTexture, createSpeedTrapBoardTexture } from "./signTextures";
 
 export interface TrackColliderSpec {
   pos: [number, number, number];
@@ -23,6 +24,9 @@ export const BOOST_PADS: { pos: [number, number, number]; rotY: number }[] = [
 export const TRACK_COLLIDERS: TrackColliderSpec[] = [
   { pos: [14, 2.2, -65], halfExtents: [7.5, 2.2, 3.0] },
   { pos: [-14, 2.0, -65], halfExtents: [6.0, 2.0, 2.6] },
+  { pos: [0, 3.0, -64.5], halfExtents: [5.8, 3.0, 0.6] }, // Giant Leaderboard Billboard
+  { pos: [26, 0.9, -64], halfExtents: [3.4, 0.9, 1.3] },  // Winner Podium
+  { pos: [62.5, 2.0, -4], halfExtents: [0.8, 2.0, 1.8] }, // Speed Trap Radar Pylon
 ];
 
 function createCheckeredTexture(): THREE.CanvasTexture {
@@ -42,8 +46,28 @@ function createCheckeredTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export function RaceTrack({ isNight }: { isNight: boolean }) {
+export function RaceTrack({
+  isNight,
+  leaderboard = [],
+  bestWpm = 0,
+  bestTrapSpeed = 0,
+  trapFlash = false,
+}: {
+  isNight: boolean;
+  leaderboard?: { name: string; scoreLabel: string }[];
+  bestWpm?: number;
+  bestTrapSpeed?: number;
+  trapFlash?: boolean;
+}) {
   const checkeredTex = useMemo(() => createCheckeredTexture(), []);
+  const leaderboardTex = useMemo(
+    () => createLeaderboardBoardTexture(leaderboard, bestWpm),
+    [leaderboard, bestWpm]
+  );
+  const speedTrapTex = useMemo(
+    () => createSpeedTrapBoardTexture(bestTrapSpeed, trapFlash),
+    [bestTrapSpeed, trapFlash]
+  );
 
   const curbSegments = useMemo(() => {
     const segs: { x: number; z: number; angle: number; isRed: boolean }[] = [];
@@ -109,6 +133,74 @@ export function RaceTrack({ isNight }: { isNight: boolean }) {
           </mesh>
         </group>
       ))}
+
+      {/* Giant Physical 3D Trackside Leaderboard Billboard [0, 0, -64.5] */}
+      <group position={[0, 0, -64.5]}>
+        <mesh position={[-4.2, 2.1, 0]} castShadow>
+          <cylinderGeometry args={[0.22, 0.28, 4.2, 10]} />
+          <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.3} />
+        </mesh>
+        <mesh position={[4.2, 2.1, 0]} castShadow>
+          <cylinderGeometry args={[0.22, 0.28, 4.2, 10]} />
+          <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 4.6, 0]} castShadow>
+          <boxGeometry args={[11.4, 5.4, 0.55]} />
+          <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 4.6, 0.29]}>
+          <planeGeometry args={[10.8, 4.9]} />
+          <meshStandardMaterial
+            map={leaderboardTex}
+            emissive="#ffffff"
+            emissiveMap={leaderboardTex}
+            emissiveIntensity={isNight ? 0.85 : 0.35}
+            roughness={0.4}
+          />
+        </mesh>
+      </group>
+
+      {/* 1st / 2nd / 3rd Winner's Podium [26, 0, -64] */}
+      <group position={[26, 0, -64]}>
+        <mesh position={[0, 0.75, 0]} castShadow receiveShadow>
+          <boxGeometry args={[2.2, 1.5, 2.2]} />
+          <meshStandardMaterial color="#f59e0b" roughness={0.4} metalness={0.3} />
+        </mesh>
+        <mesh position={[-2.2, 0.5, 0]} castShadow receiveShadow>
+          <boxGeometry args={[2.2, 1.0, 2.2]} />
+          <meshStandardMaterial color="#cbd5e1" roughness={0.45} metalness={0.35} />
+        </mesh>
+        <mesh position={[2.2, 0.35, 0]} castShadow receiveShadow>
+          <boxGeometry args={[2.2, 0.7, 2.2]} />
+          <meshStandardMaterial color="#b45309" roughness={0.5} metalness={0.25} />
+        </mesh>
+        {/* Golden Trophy */}
+        <mesh position={[0, 2.0, 0]} castShadow>
+          <cylinderGeometry args={[0.42, 0.18, 0.9, 14]} />
+          <meshStandardMaterial color="#facc15" metalness={0.85} roughness={0.18} />
+        </mesh>
+      </group>
+
+      {/* Trackside Speed Trap Radar Pylon [62.5, 0, -4] */}
+      <group position={[62.5, 0, -4]} rotation={[0, -Math.PI / 2, 0]}>
+        <mesh position={[0, 1.3, 0]} castShadow>
+          <cylinderGeometry args={[0.16, 0.22, 2.6, 10]} />
+          <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 3.0, 0]} castShadow>
+          <boxGeometry args={[3.6, 1.9, 0.36]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.45} />
+        </mesh>
+        <mesh position={[0, 3.0, 0.19]}>
+          <planeGeometry args={[3.3, 1.65]} />
+          <meshStandardMaterial
+            map={speedTrapTex}
+            emissive="#ffffff"
+            emissiveMap={speedTrapTex}
+            emissiveIntensity={trapFlash ? 1.15 : isNight ? 0.8 : 0.4}
+          />
+        </mesh>
+      </group>
 
       {/* Grandstand Bleachers [14, 0, -65] */}
       <group position={[14, 0, -65]}>

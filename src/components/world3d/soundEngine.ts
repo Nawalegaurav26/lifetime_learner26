@@ -177,6 +177,43 @@ class WorldSoundEngine {
     this.playTone(190, 0.15, "sawtooth", 0.05, 0.75);
   }
 
+  public playExplosion() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Deep sub-bass boom
+    this.playTone(120, 0.48, "sawtooth", 0.16, 0.28);
+    // Filtered debris blast noise
+    const bufSize = Math.floor(ctx.sampleRate * 0.55);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) ch[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(950, now);
+    filter.frequency.exponentialRampToValueAtTime(110, now + 0.52);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+  }
+
+  public playGoal() {
+    [523, 659, 784, 1046, 1318].forEach((f, idx) => {
+      setTimeout(() => this.playTone(f, 0.18, "triangle", 0.09, 1.08), idx * 75);
+    });
+  }
+
+  public playSpeedTrap() {
+    this.playTone(980, 0.09, "sine", 0.08, 1.15);
+    setTimeout(() => this.playTone(1320, 0.12, "sine", 0.08, 1.1), 90);
+  }
+
   public dispose() {
     try {
       this.engineOsc?.stop();

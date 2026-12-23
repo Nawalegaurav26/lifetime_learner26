@@ -13,7 +13,7 @@ export interface LeaderboardEntry {
 const TYPING_PROMPTS = [
   "celery -A certiown.worker worker --loglevel=info --concurrency=4",
   "docker compose up --build -d nginx flask_app redis_broker",
-  "const vehicle = new CANNON.RaycastVehicle({ chassisBody });",
+  "const vehicle = world.createVehicleController(chassisBody);",
   "git checkout -b feature/3d-portfolio && npm run build",
   "SELECT id, recipient, verified_at FROM certificates WHERE status = 'VALID';",
 ];
@@ -329,6 +329,16 @@ export function ComputerLabModal({
   );
 }
 
+interface WhisperNote {
+  author: string;
+  message: string;
+}
+
+const DEFAULT_WHISPERS: WhisperNote[] = [
+  { author: "Gaurav", message: "Hit the red EXPLODE pad in the SE yard or blast down the East straight past the speed trap!" },
+  { author: "Visitor", message: "Smashed the GAURAV letters and scored 2 goals on the SW pitch!" },
+];
+
 export function CampfireOrHouseCard({
   mode,
   onToggleNight,
@@ -338,27 +348,89 @@ export function CampfireOrHouseCard({
   onToggleNight: () => void;
   isNight: boolean;
 }) {
+  const [whispers, setWhispers] = useState<WhisperNote[]>(() => {
+    if (typeof window === "undefined") return DEFAULT_WHISPERS;
+    try {
+      const saved = localStorage.getItem("gaurav-3d-whispers-v1");
+      return saved ? (JSON.parse(saved) as WhisperNote[]) : DEFAULT_WHISPERS;
+    } catch {
+      return DEFAULT_WHISPERS;
+    }
+  });
+  const [noteInput, setNoteInput] = useState("");
+
+  const addWhisper = () => {
+    const trimmed = noteInput.trim();
+    if (!trimmed) return;
+    const next = [{ author: "Driver", message: trimmed }, ...whispers].slice(0, 6);
+    setWhispers(next);
+    setNoteInput("");
+    soundEngine.playOrb();
+    try {
+      localStorage.setItem("gaurav-3d-whispers-v1", JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   return (
-    <div className="fixed bottom-24 md:bottom-6 left-4 right-4 md:left-6 md:right-auto md:w-[400px] z-20 p-5 rounded-2xl bg-slate-950/92 border border-orange-400/50 backdrop-blur-xl shadow-2xl font-mono">
-      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-orange-400 mb-2">
-        {mode === "bonfire" ? <Flame size={14} /> : <Home size={14} />}
-        {mode === "bonfire" ? "LAKESIDE BONFIRE CAMP" : "CHILL HOUSE & GARAGE"}
+    <div className="fixed bottom-24 md:bottom-6 left-4 right-4 md:left-6 md:right-auto md:w-[410px] z-20 p-5 rounded-2xl bg-slate-950/92 border border-orange-400/50 backdrop-blur-xl shadow-2xl font-mono">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-orange-400">
+          {mode === "bonfire" ? <Flame size={14} /> : <Home size={14} />}
+          {mode === "bonfire" ? "WHISPERS BONFIRE CAMP" : "CHILL VILLA & GARAGE"}
+        </div>
+        <button
+          type="button"
+          onClick={onToggleNight}
+          className="px-2.5 py-1 rounded-md bg-orange-500/20 border border-orange-400/60 text-[10px] font-bold text-orange-300 hover:bg-orange-500/30 transition-colors"
+        >
+          {isNight ? "Day Mode" : "Night Mode"}
+        </button>
       </div>
-      <h3 className="text-lg font-bold text-white mb-2">
-        {mode === "bonfire" ? "Take a Breather by the Lake" : "Welcome to the Creator Villa"}
+      <h3 className="text-base font-bold text-white mb-1.5">
+        {mode === "bonfire" ? "Leave a Campfire Whisper" : "Welcome to the Creator Villa"}
       </h3>
-      <p className="text-xs text-slate-300 leading-relaxed mb-4">
-        {mode === "bonfire"
-          ? "Watch the flickering bonfire on the shore, try Cyber-Night mode for glowing lake reflections, or jump back on the ring road for a time-trial lap."
-          : "Explore the rest of the 300m island: test your WPM in the NE Computer Lab, smash crates in the SE Cargo Yard, or race the 8-gate Ring Road circuit."}
-      </p>
-      <button
-        type="button"
-        onClick={onToggleNight}
-        className="px-4 py-2 rounded-lg bg-orange-500/20 border border-orange-400/60 text-xs font-bold text-orange-300 hover:bg-orange-500/30 transition-colors"
-      >
-        {isNight ? "Switch to Warm Daylight" : "Switch to Cozy Night Mode"}
-      </button>
+      {mode === "bonfire" ? (
+        <div className="space-y-3">
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            Plant a note by the lake lantern (inspired by Bruno&apos;s Whisper camp).
+          </p>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={noteInput}
+              onChange={(e) => setNoteInput(e.target.value)}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if (e.key === "Enter") addWhisper();
+              }}
+              placeholder="Write a quick message..."
+              maxLength={90}
+              className="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+            />
+            <button
+              type="button"
+              onClick={addWhisper}
+              className="px-3 py-1.5 rounded-lg bg-orange-500 text-slate-950 text-xs font-bold hover:bg-orange-400"
+            >
+              Post
+            </button>
+          </div>
+          <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
+            {whispers.map((w, i) => (
+              <div key={i} className="p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-[11px]">
+                <span className="text-orange-300 font-bold">{w.author}: </span>
+                <span className="text-slate-300">{w.message}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p className="text-xs text-slate-300 leading-relaxed">
+          Drive the SW Football Pitch right next door to score goals, smash the domino trail, trigger the SE EXPLODE pad, or clock top speed on the East straight!
+        </p>
+      )}
     </div>
   );
 }

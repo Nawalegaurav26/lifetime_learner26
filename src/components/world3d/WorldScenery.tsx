@@ -219,8 +219,42 @@ export function WorldScenery({ isNight }: { isNight: boolean }) {
     return map;
   }, []);
 
+  const cloudsRef = useRef<THREE.Group>(null);
+  useFrame((_, delta) => {
+    if (cloudsRef.current) {
+      cloudsRef.current.rotation.y += delta * 0.012;
+    }
+  });
+
   return (
     <>
+      {/* Drifting Stylized Sky Clouds */}
+      <group ref={cloudsRef}>
+        {[
+          [-65, 52, -75],
+          [55, 58, -50],
+          [85, 50, 65],
+          [-75, 55, 70],
+          [0, 62, -110],
+          [-110, 54, 0],
+        ].map(([cx, cy, cz], idx) => (
+          <group key={`cloud-${idx}`} position={[cx, cy, cz]}>
+            <mesh>
+              <dodecahedronGeometry args={[6.5, 1]} />
+              <meshStandardMaterial color={isNight ? "#1e293b" : "#f8fafc"} roughness={0.95} transparent opacity={0.85} />
+            </mesh>
+            <mesh position={[5.2, -1.0, 1.2]}>
+              <dodecahedronGeometry args={[4.5, 1]} />
+              <meshStandardMaterial color={isNight ? "#1e293b" : "#f1f5f9"} roughness={0.95} transparent opacity={0.85} />
+            </mesh>
+            <mesh position={[-5.0, -0.8, -1.0]}>
+              <dodecahedronGeometry args={[4.8, 1]} />
+              <meshStandardMaterial color={isNight ? "#1e293b" : "#f8fafc"} roughness={0.95} transparent opacity={0.85} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
       {/* 1,600 Swaying Grass Tufts */}
       <SwayingGrassField isNight={isNight} />
 

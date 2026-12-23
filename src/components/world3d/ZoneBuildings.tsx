@@ -56,11 +56,17 @@ function AboutStudioBuilding({ zone, isNight }: { zone: WorldZone; isNight: bool
           clearcoat={1}
         />
       </mesh>
-      {/* Roof Overhang */}
+      {/* Roof Overhang & Rooftop Solar/HVAC Details */}
       <mesh position={[0, 6.1, 0.6]} castShadow>
         <boxGeometry args={[19.2, 0.45, 11.4]} />
         <meshStandardMaterial color="#0f172a" roughness={0.4} metalness={0.5} />
       </mesh>
+      {[-4.5, 0, 4.5].map((sx, idx) => (
+        <mesh key={idx} position={[sx, 6.5, 0.2]} rotation={[0.25, 0, 0]} castShadow>
+          <boxGeometry args={[3.4, 0.12, 2.6]} />
+          <meshStandardMaterial color="#1d4ed8" metalness={0.7} roughness={0.2} />
+        </mesh>
+      ))}
       {/* Entrance Bollards */}
       {[-7.5, 7.5].map((bx, i) => (
         <mesh key={i} position={[bx, 1.0, 5.5]} castShadow>
@@ -102,14 +108,14 @@ function EngineeringLabBuilding({ zone, isNight }: { zone: WorldZone; isNight: b
           />
         </mesh>
       ))}
-      {/* Rooftop Cooling / Server Units */}
-      <mesh position={[0, 6.8, -4]} castShadow>
+      {/* Rooftop Cooling / Server Units & Helipad */}
+      <mesh position={[0, 6.8, -4.5]} castShadow>
         <boxGeometry args={[5.5, 1.0, 5.5]} />
         <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.4} />
       </mesh>
-      <mesh position={[0, 6.8, 4]} castShadow>
-        <boxGeometry args={[5.5, 1.0, 5.5]} />
-        <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.4} />
+      <mesh position={[0, 6.32, 4.2]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[3.2, 3.8, 32]} />
+        <meshBasicMaterial color="#facc15" />
       </mesh>
       {[-8.5, 8.5].map((bz, i) => (
         <mesh key={i} position={[-5.5, 1.0, bz]} castShadow>

@@ -208,10 +208,14 @@ export function WorldActivities({
           <boxGeometry args={[13.2, 4.6, 10.2]} />
           <meshStandardMaterial color="#fef3c7" roughness={0.7} />
         </mesh>
-        {/* Pitched Terracotta Roof */}
+        {/* Pitched Terracotta Roof + Chimney */}
         <mesh position={[0, 6.2, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
           <coneGeometry args={[10.4, 2.8, 4]} />
           <meshStandardMaterial color="#b91c1c" roughness={0.75} />
+        </mesh>
+        <mesh position={[3.6, 6.6, 2.2]} castShadow>
+          <boxGeometry args={[1.1, 2.4, 1.1]} />
+          <meshStandardMaterial color="#78350f" roughness={0.85} />
         </mesh>
         {/* Warm Glowing Windows & Front Door */}
         <mesh position={[3.2, 2.7, -5.15]}>
@@ -238,6 +242,27 @@ export function WorldActivities({
           <ringGeometry args={[4.8, 5.4, 40]} />
           <meshBasicMaterial color="#f59e0b" transparent opacity={0.85} />
         </mesh>
+      </group>
+
+      {/* 3B. NE 10-PIN BOWLING ALLEY [44, 0, -44] */}
+      <group position={[44, 0.016, -44]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[7.5, 22]} />
+          <meshStandardMaterial color="#d97706" roughness={0.35} metalness={0.1} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-3.9, 0.01, 0]}>
+          <planeGeometry args={[0.4, 22]} />
+          <meshStandardMaterial color="#1e293b" />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.9, 0.01, 0]}>
+          <planeGeometry args={[0.4, 22]} />
+          <meshStandardMaterial color="#1e293b" />
+        </mesh>
+        <Html position={[0, 4.2, -5.5]} center distanceFactor={28}>
+          <div className="pointer-events-none px-3 py-1 rounded-lg bg-slate-950/90 border border-amber-400 text-[10px] font-mono font-bold text-amber-300 whitespace-nowrap">
+            10-PIN BOWLING ALLEY
+          </div>
+        </Html>
       </group>
 
       {/* 4. RING ROAD TIME-TRIAL RACE CHECKPOINTS */}

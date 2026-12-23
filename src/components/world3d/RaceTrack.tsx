@@ -8,23 +8,21 @@ export interface TrackColliderSpec {
   halfExtents: [number, number, number];
 }
 
-// Huge Dedicated Outer Grand Prix Circuit: R = 152m to 166m (~1,000m lap!), completely separate from buildings & play parks!
-export const TRACK_RADIUS = 159;
-export const TRACK_INNER = 152;
-export const TRACK_OUTER = 166;
+// Compact Outer Race Circuit: R = 50m to 60m (~345m lap), clean separation outside the +-38m campus!
+export const TRACK_RADIUS = 55;
+export const TRACK_INNER = 50;
+export const TRACK_OUTER = 60;
 
-// 4 Nitro Boost Pads placed along the R = 159m Grand Prix Circuit
 export const BOOST_PADS: { pos: [number, number, number]; rotY: number }[] = [
-  { pos: [159, 0.025, 0], rotY: 0 },
-  { pos: [-159, 0.025, 0], rotY: Math.PI },
-  { pos: [0, 0.025, 159], rotY: -Math.PI / 2 },
-  { pos: [112.4, 0.025, -112.4], rotY: Math.PI / 4 },
+  { pos: [55, 0.025, 0], rotY: 0 },
+  { pos: [-55, 0.025, 0], rotY: Math.PI },
+  { pos: [0, 0.025, 55], rotY: -Math.PI / 2 },
+  { pos: [38.9, 0.025, -38.9], rotY: Math.PI / 4 },
 ];
 
-// Grandstand Bleachers & Pit Stop Garage outside the Start/Finish straight (R = 176m)
 export const TRACK_COLLIDERS: TrackColliderSpec[] = [
-  { pos: [26, 3.0, -176], halfExtents: [10.0, 3.0, 4.2] },
-  { pos: [-26, 2.5, -176], halfExtents: [8.0, 2.5, 3.5] },
+  { pos: [14, 2.2, -65], halfExtents: [7.5, 2.2, 3.0] },
+  { pos: [-14, 2.0, -65], halfExtents: [6.0, 2.0, 2.6] },
 ];
 
 function createCheckeredTexture(): THREE.CanvasTexture {
@@ -47,124 +45,101 @@ function createCheckeredTexture(): THREE.CanvasTexture {
 export function RaceTrack({ isNight }: { isNight: boolean }) {
   const checkeredTex = useMemo(() => createCheckeredTexture(), []);
 
-  // 84 FIA red/white curb segments along inner & outer edges of the R = 152..166m circuit
   const curbSegments = useMemo(() => {
     const segs: { x: number; z: number; angle: number; isRed: boolean }[] = [];
-    const count = 84;
+    const count = 48;
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2;
-      segs.push({ x: Math.cos(a) * (TRACK_INNER + 0.35), z: Math.sin(a) * (TRACK_INNER + 0.35), angle: -a, isRed: i % 2 === 0 });
-      segs.push({ x: Math.cos(a) * (TRACK_OUTER - 0.35), z: Math.sin(a) * (TRACK_OUTER - 0.35), angle: -a, isRed: i % 2 === 0 });
+      segs.push({ x: Math.cos(a) * (TRACK_INNER + 0.3), z: Math.sin(a) * (TRACK_INNER + 0.3), angle: -a, isRed: i % 2 === 0 });
+      segs.push({ x: Math.cos(a) * (TRACK_OUTER - 0.3), z: Math.sin(a) * (TRACK_OUTER - 0.3), angle: -a, isRed: i % 2 === 0 });
     }
     return segs;
   }, []);
 
   return (
     <>
-      {/* Main Grand Prix Circuit Asphalt (152m to 166m) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} receiveShadow>
-        <ringGeometry args={[TRACK_INNER, TRACK_OUTER, 128]} />
-        <meshStandardMaterial color="#232730" roughness={0.85} metalness={0.05} />
+        <ringGeometry args={[TRACK_INNER, TRACK_OUTER, 96]} />
+        <meshStandardMaterial color="#2a2f3d" roughness={0.86} metalness={0.05} />
       </mesh>
 
-      {/* Track Center Racing Line */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 0]}>
-        <ringGeometry args={[TRACK_RADIUS - 0.18, TRACK_RADIUS + 0.18, 128]} />
+        <ringGeometry args={[TRACK_RADIUS - 0.14, TRACK_RADIUS + 0.14, 96]} />
         <meshBasicMaterial color="#fbbf24" transparent opacity={0.55} />
       </mesh>
 
-      {/* Connector Pit Roads linking N/S/E/W Avenues (112m) directly onto the Grand Prix Circuit (153m) */}
+      {/* Connector Pit Roads from Campus (+-38m) out to Track (R=50m) */}
       {[
-        { pos: [0, 0.009, -135] as [number, number, number], size: [10.5, 42] as [number, number] },
-        { pos: [0, 0.009, 135] as [number, number, number], size: [10.5, 42] as [number, number] },
-        { pos: [135, 0.009, 0] as [number, number, number], size: [42, 10.5] as [number, number] },
-        { pos: [-135, 0.009, 0] as [number, number, number], size: [42, 10.5] as [number, number] },
+        { pos: [0, 0.009, -46] as [number, number, number], size: [7.5, 14] as [number, number] },
+        { pos: [0, 0.009, 46] as [number, number, number], size: [7.5, 14] as [number, number] },
+        { pos: [46, 0.009, 0] as [number, number, number], size: [14, 7.5] as [number, number] },
+        { pos: [-46, 0.009, 0] as [number, number, number], size: [14, 7.5] as [number, number] },
       ].map((conn, idx) => (
         <mesh key={`conn-${idx}`} rotation={[-Math.PI / 2, 0, 0]} position={conn.pos} receiveShadow>
           <planeGeometry args={conn.size} />
-          <meshStandardMaterial color="#2b303a" roughness={0.88} />
+          <meshStandardMaterial color="#2d3343" roughness={0.88} />
         </mesh>
       ))}
 
-      {/* Red & White FIA Curbs */}
       {curbSegments.map((c, idx) => (
-        <mesh
-          key={`curb-${idx}`}
-          position={[c.x, 0.03, c.z]}
-          rotation={[0, c.angle, 0]}
-          receiveShadow
-        >
-          <boxGeometry args={[0.7, 0.06, 8.8]} />
-          <meshStandardMaterial color={c.isRed ? "#dc2626" : "#f8fafc"} roughness={0.7} />
+        <mesh key={`curb-${idx}`} position={[c.x, 0.03, c.z]} rotation={[0, c.angle, 0]} receiveShadow>
+          <boxGeometry args={[0.55, 0.06, 5.2]} />
+          <meshStandardMaterial color={c.isRed ? "#ef4444" : "#f8fafc"} roughness={0.7} />
         </mesh>
       ))}
 
-      {/* Checkered Start / Finish Line [0, 0, -159] */}
       <mesh position={[0, 0.022, -TRACK_RADIUS]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}>
-        <planeGeometry args={[13.2, 3.2]} />
+        <planeGeometry args={[9.4, 2.4]} />
         <meshBasicMaterial map={checkeredTex} />
       </mesh>
 
-      {/* Nitro Boost Pads */}
       {BOOST_PADS.map((bp, i) => (
         <group key={`boost-${i}`} position={bp.pos} rotation={[0, bp.rotY, 0]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[3.8, 5.8]} />
+            <planeGeometry args={[3.2, 4.6]} />
             <meshBasicMaterial color="#0284c7" transparent opacity={0.45} />
           </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, -1.2]}>
-            <coneGeometry args={[1.2, 1.6, 3]} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, -0.9]}>
+            <coneGeometry args={[1.0, 1.3, 3]} />
             <meshBasicMaterial color="#38bdf8" />
           </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 1.2]}>
-            <coneGeometry args={[1.2, 1.6, 3]} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0.9]}>
+            <coneGeometry args={[1.0, 1.3, 3]} />
             <meshBasicMaterial color="#22d3ee" />
           </mesh>
         </group>
       ))}
 
-      {/* Grandstand Bleachers [26, 0, -176] */}
-      <group position={[26, 0, -176]}>
-        <mesh position={[0, 0.7, 1.8]} castShadow receiveShadow>
-          <boxGeometry args={[19.5, 1.4, 2.6]} />
+      {/* Grandstand Bleachers [14, 0, -65] */}
+      <group position={[14, 0, -65]}>
+        <mesh position={[0, 0.6, 1.2]} castShadow receiveShadow>
+          <boxGeometry args={[14.5, 1.2, 1.8]} />
+          <meshStandardMaterial color="#f6eee3" roughness={0.75} />
+        </mesh>
+        <mesh position={[0, 1.6, 0]} castShadow receiveShadow>
+          <boxGeometry args={[14.5, 1.8, 1.8]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.75} />
         </mesh>
-        <mesh position={[0, 1.9, 0]} castShadow receiveShadow>
-          <boxGeometry args={[19.5, 2.2, 2.6]} />
+        <mesh position={[0, 2.6, -1.2]} castShadow receiveShadow>
+          <boxGeometry args={[14.5, 2.2, 1.8]} />
           <meshStandardMaterial color="#cbd5e1" roughness={0.75} />
         </mesh>
-        <mesh position={[0, 3.2, -1.8]} castShadow receiveShadow>
-          <boxGeometry args={[19.5, 2.6, 2.6]} />
-          <meshStandardMaterial color="#94a3b8" roughness={0.75} />
-        </mesh>
-        <mesh position={[0, 5.6, 0]} rotation={[0.14, 0, 0]} castShadow>
-          <boxGeometry args={[20.2, 0.35, 8.6]} />
+        <mesh position={[0, 4.2, 0]} rotation={[0.14, 0, 0]} castShadow>
+          <boxGeometry args={[15.0, 0.28, 6.0]} />
           <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.4} />
         </mesh>
-        {[-6, -2, 2, 6].map((sx, idx) => (
-          <mesh key={idx} position={[sx, 3.1, 0]}>
-            <boxGeometry args={[3.2, 0.25, 2.2]} />
-            <meshStandardMaterial color={idx % 2 === 0 ? "#ef4444" : "#0ea5e9"} />
-          </mesh>
-        ))}
       </group>
 
-      {/* Pit Stop Garage [-26, 0, -176] */}
-      <group position={[-26, 0, -176]}>
-        <mesh position={[0, 2.5, 0]} castShadow receiveShadow>
-          <boxGeometry args={[15.5, 5.0, 6.5]} />
+      {/* Pit Stop Garage [-14, 0, -65] */}
+      <group position={[-14, 0, -65]}>
+        <mesh position={[0, 2.0, 0]} castShadow receiveShadow>
+          <boxGeometry args={[11.6, 4.0, 5.0]} />
           <meshStandardMaterial color="#1e293b" roughness={0.55} metalness={0.35} />
         </mesh>
-        <mesh position={[0, 5.1, 0]} castShadow>
-          <boxGeometry args={[16.2, 0.45, 7.2]} />
+        <mesh position={[0, 4.1, 0]} castShadow>
+          <boxGeometry args={[12.2, 0.38, 5.4]} />
           <meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={isNight ? 0.5 : 0.15} />
         </mesh>
-        {[-4.5, 0, 4.5].map((gx, i) => (
-          <mesh key={i} position={[gx, 1.8, 3.3]}>
-            <boxGeometry args={[3.2, 3.4, 0.12]} />
-            <meshStandardMaterial color="#020617" roughness={0.2} metalness={0.6} />
-          </mesh>
-        ))}
       </group>
     </>
   );

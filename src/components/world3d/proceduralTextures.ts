@@ -35,27 +35,27 @@ export function createWarmTerrainTexture(isNight: boolean): THREE.CanvasTexture 
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
 
-  // Bruno-inspired warm sun-baked sand/meadow vs calm night meadow
-  ctx.fillStyle = isNight ? "#12211d" : "#c79b6c";
+  // Bruno-inspired warm sunlit terracotta-sand palette vs cool twilight slate-meadow
+  ctx.fillStyle = isNight ? "#0f1724" : "#e3a87d";
   ctx.fillRect(0, 0, 512, 512);
 
-  for (let i = 0; i < 20000; i++) {
+  for (let i = 0; i < 22000; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
     if (isNight) {
-      const g = 26 + Math.floor(Math.random() * 18);
-      ctx.fillStyle = `rgb(${Math.floor(g * 0.55)}, ${g}, ${Math.floor(g * 0.72)})`;
+      const b = 22 + Math.floor(Math.random() * 18);
+      ctx.fillStyle = `rgb(${Math.floor(b * 0.65)}, ${Math.floor(b * 0.85)}, ${b})`;
     } else {
-      const base = 180 + Math.floor(Math.random() * 34);
-      ctx.fillStyle = `rgb(${base}, ${Math.floor(base * 0.78)}, ${Math.floor(base * 0.54)})`;
+      const base = 205 + Math.floor(Math.random() * 34);
+      ctx.fillStyle = `rgb(${base}, ${Math.floor(base * 0.72)}, ${Math.floor(base * 0.52)})`;
     }
-    ctx.fillRect(x, y, 3, 3);
+    ctx.fillRect(x, y, 2, 2);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(36, 36);
+  tex.repeat.set(18, 18);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }

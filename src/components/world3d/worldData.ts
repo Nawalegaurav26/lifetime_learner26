@@ -21,9 +21,9 @@ export const WORLD_ZONES: WorldZone[] = [
     label: "01 // ABOUT STUDIO",
     title: "Gaurav Raju Nawale",
     subtitle: "Computer Engineering @ ICEM Pune • Systems Builder & SaaS Founder",
-    position: [0, 0, -102],
-    triggerOffset: [0, 0, 14],
-    spawnOffset: [0, 1.4, -80],
+    position: [0, 0, -34],
+    triggerOffset: [0, 0, 9.5],
+    spawnOffset: [0, 1.2, -21],
     color: "#0ea5e9",
     items: [
       {
@@ -43,9 +43,9 @@ export const WORLD_ZONES: WorldZone[] = [
     label: "02 // ENGINEERING LAB",
     title: "Selected Creations",
     subtitle: "Production systems, institutional portals & automation engines",
-    position: [102, 0, 0],
-    triggerOffset: [-14, 0, 0],
-    spawnOffset: [80, 1.4, 0],
+    position: [34, 0, 0],
+    triggerOffset: [-9.5, 0, 0],
+    spawnOffset: [21, 1.2, 0],
     color: "#6366f1",
     items: [
       {
@@ -70,9 +70,9 @@ export const WORLD_ZONES: WorldZone[] = [
     label: "03 // LEADERSHIP HALL",
     title: "Career & Leadership Log",
     subtitle: "National-level event ops, campus leadership & full-stack delivery",
-    position: [-102, 0, 0],
-    triggerOffset: [14, 0, 0],
-    spawnOffset: [-80, 1.4, 0],
+    position: [-34, 0, 0],
+    triggerOffset: [9.5, 0, 0],
+    spawnOffset: [-21, 1.2, 0],
     color: "#10b981",
     items: [
       {
@@ -97,9 +97,9 @@ export const WORLD_ZONES: WorldZone[] = [
     label: "04 // COMMS HUB",
     title: "Let's Connect",
     subtitle: "Open to systems engineering, SaaS collaborations & internships",
-    position: [0, 0, 102],
-    triggerOffset: [0, 0, -14],
-    spawnOffset: [0, 1.4, 80],
+    position: [0, 0, 34],
+    triggerOffset: [0, 0, -9.5],
+    spawnOffset: [0, 1.2, 21],
     color: "#f43f5e",
     items: [
       {

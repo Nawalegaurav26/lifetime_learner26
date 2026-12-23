@@ -8,71 +8,54 @@ export interface BuildingColliderSpec {
   halfExtents: [number, number, number];
 }
 
-// Solid collision boxes matching each campus building at +-102m (40m clear of outer Race Track!)
+// Compact miniature-scale campus buildings cleanly inside the R = 50m Race Track!
 export const BUILDING_COLLIDERS: BuildingColliderSpec[] = [
-  // 01 // ABOUT STUDIO [0, 0, -102] -> building sits at z = -108
-  { pos: [0, 3.2, -108], halfExtents: [9.0, 3.2, 5.0] },
-  { pos: [-7.5, 1.0, -102.5], halfExtents: [0.8, 1.0, 0.8] },
-  { pos: [7.5, 1.0, -102.5], halfExtents: [0.8, 1.0, 0.8] },
-
-  // 02 // ENGINEERING LAB [102, 0, 0] -> building sits at x = +109
-  { pos: [109, 3.4, 0], halfExtents: [5.5, 3.4, 10.0] },
-  { pos: [103.5, 1.0, -8.5], halfExtents: [0.8, 1.0, 0.8] },
-  { pos: [103.5, 1.0, 8.5], halfExtents: [0.8, 1.0, 0.8] },
-
-  // 03 // LEADERSHIP HALL [-102, 0, 0] -> building sits at x = -109
-  { pos: [-109, 3.6, 0], halfExtents: [5.5, 3.6, 10.5] },
-  { pos: [-103.5, 1.0, -8.5], halfExtents: [0.8, 1.0, 0.8] },
-  { pos: [-103.5, 1.0, 8.5], halfExtents: [0.8, 1.0, 0.8] },
-
-  // 04 // COMMS HUB [0, 0, 102] -> building sits at z = +109
-  { pos: [0, 3.5, 109], halfExtents: [8.0, 3.5, 5.0] },
-  { pos: [-7.0, 1.0, 103.5], halfExtents: [0.8, 1.0, 0.8] },
-  { pos: [7.0, 1.0, 103.5], halfExtents: [0.8, 1.0, 0.8] },
+  // 01 // ABOUT STUDIO [0, 0, -34] -> building centered at z = -38.5
+  { pos: [0, 2.4, -38.5], halfExtents: [6.2, 2.4, 3.6] },
+  // 02 // ENGINEERING LAB [34, 0, 0] -> building centered at x = +38.5
+  { pos: [38.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.4] },
+  // 03 // LEADERSHIP HALL [-34, 0, 0] -> building centered at x = -38.5
+  { pos: [-38.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.6] },
+  // 04 // COMMS HUB [0, 0, 34] -> building centered at z = +38.5
+  { pos: [0, 2.6, 38.5], halfExtents: [5.8, 2.6, 3.5] },
 ];
 
 function AboutStudioBuilding({ zone, isNight }: { zone: WorldZone; isNight: boolean }) {
   return (
-    <group position={[0, 0, -6]}>
-      <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
-        <boxGeometry args={[18.8, 0.5, 10.8]} />
-        <meshStandardMaterial color="#e2e8f0" roughness={0.75} />
+    <group position={[0, 0, -4.5]}>
+      <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[13.2, 0.4, 7.8]} />
+        <meshStandardMaterial color="#f6eee3" roughness={0.75} />
       </mesh>
-      <mesh position={[0, 3.2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[17.6, 5.4, 9.6]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.55} />
+      <mesh position={[0, 2.4, 0]} castShadow receiveShadow>
+        <boxGeometry args={[12.2, 4.0, 6.8]} />
+        <meshStandardMaterial color="#fff8f0" roughness={0.55} />
       </mesh>
-      <mesh position={[0, 3.4, 4.86]}>
-        <boxGeometry args={[14.5, 3.6, 0.15]} />
+      <mesh position={[0, 2.5, 3.46]}>
+        <boxGeometry args={[9.8, 2.5, 0.14]} />
         <meshPhysicalMaterial
-          color={isNight ? "#0284c7" : "#0ea5e9"}
-          emissive={isNight ? "#0ea5e9" : "#0369a1"}
-          emissiveIntensity={isNight ? 0.8 : 0.2}
+          color={isNight ? "#0284c7" : "#38bdf8"}
+          emissive={isNight ? "#0ea5e9" : "#0284c7"}
+          emissiveIntensity={isNight ? 0.9 : 0.25}
           roughness={0.08}
           metalness={0.35}
           clearcoat={1}
         />
       </mesh>
-      <mesh position={[0, 6.1, 0.6]} castShadow>
-        <boxGeometry args={[19.2, 0.45, 11.4]} />
-        <meshStandardMaterial color="#0f172a" roughness={0.4} metalness={0.5} />
+      <mesh position={[0, 4.55, 0.4]} castShadow>
+        <boxGeometry args={[13.4, 0.35, 8.0]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.4} metalness={0.5} />
       </mesh>
-      {[-4.5, 0, 4.5].map((sx, idx) => (
-        <mesh key={idx} position={[sx, 6.5, 0.2]} rotation={[0.25, 0, 0]} castShadow>
-          <boxGeometry args={[3.4, 0.12, 2.6]} />
+      {[-3.2, 0, 3.2].map((sx, idx) => (
+        <mesh key={idx} position={[sx, 4.85, 0]} rotation={[0.25, 0, 0]} castShadow>
+          <boxGeometry args={[2.4, 0.1, 1.8]} />
           <meshStandardMaterial color="#1d4ed8" metalness={0.7} roughness={0.2} />
         </mesh>
       ))}
-      {[-7.5, 7.5].map((bx, i) => (
-        <mesh key={i} position={[bx, 1.0, 5.5]} castShadow>
-          <boxGeometry args={[1.5, 1.8, 1.5]} />
-          <meshStandardMaterial color="#1e293b" roughness={0.5} />
-        </mesh>
-      ))}
-      <Html position={[0, 7.8, 4.8]} center distanceFactor={36}>
-        <div className="pointer-events-none px-4 py-2 rounded-xl bg-slate-950/92 border border-sky-400 text-center whitespace-nowrap shadow-2xl">
-          <div className="text-[10px] font-mono font-black tracking-widest text-sky-400">{zone.label}</div>
-          <div className="text-xs font-mono font-bold text-white">GAURAV STUDIO HQ</div>
+      <Html position={[0, 5.8, 3.2]} center distanceFactor={28}>
+        <div className="pointer-events-none px-3 py-1.5 rounded-lg bg-slate-950/90 border border-sky-400 text-center whitespace-nowrap shadow-xl">
+          <div className="text-[9px] font-mono font-black tracking-widest text-sky-400">{zone.label}</div>
+          <div className="text-[11px] font-mono font-bold text-white">GAURAV STUDIO HQ</div>
         </div>
       </Html>
     </group>
@@ -81,18 +64,18 @@ function AboutStudioBuilding({ zone, isNight }: { zone: WorldZone; isNight: bool
 
 function EngineeringLabBuilding({ zone, isNight }: { zone: WorldZone; isNight: boolean }) {
   return (
-    <group position={[7, 0, 0]}>
-      <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
-        <boxGeometry args={[11.6, 0.5, 20.6]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.8} />
+    <group position={[4.5, 0, 0]}>
+      <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[7.8, 0.4, 13.6]} />
+        <meshStandardMaterial color="#e2e8f0" roughness={0.8} />
       </mesh>
-      <mesh position={[0, 3.4, 0]} castShadow receiveShadow>
-        <boxGeometry args={[10.6, 5.8, 19.4]} />
+      <mesh position={[0, 2.5, 0]} castShadow receiveShadow>
+        <boxGeometry args={[7.0, 4.2, 12.6]} />
         <meshStandardMaterial color="#1e293b" roughness={0.45} metalness={0.45} />
       </mesh>
-      {[-5.5, 0, 5.5].map((zOff, i) => (
-        <mesh key={i} position={[-5.35, 3.5, zOff]}>
-          <boxGeometry args={[0.16, 3.4, 3.6]} />
+      {[-3.6, 0, 3.6].map((zOff, i) => (
+        <mesh key={i} position={[-3.56, 2.6, zOff]}>
+          <boxGeometry args={[0.14, 2.4, 2.4]} />
           <meshStandardMaterial
             color="#6366f1"
             emissive="#6366f1"
@@ -100,24 +83,18 @@ function EngineeringLabBuilding({ zone, isNight }: { zone: WorldZone; isNight: b
           />
         </mesh>
       ))}
-      <mesh position={[0, 6.8, -4.5]} castShadow>
-        <boxGeometry args={[5.5, 1.0, 5.5]} />
+      <mesh position={[0, 4.9, -2.8]} castShadow>
+        <boxGeometry args={[3.6, 0.7, 3.6]} />
         <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.4} />
       </mesh>
-      <mesh position={[0, 6.32, 4.2]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[3.2, 3.8, 32]} />
+      <mesh position={[0, 4.65, 2.8]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[2.0, 2.4, 28]} />
         <meshBasicMaterial color="#facc15" />
       </mesh>
-      {[-8.5, 8.5].map((bz, i) => (
-        <mesh key={i} position={[-5.5, 1.0, bz]} castShadow>
-          <boxGeometry args={[1.5, 1.8, 1.5]} />
-          <meshStandardMaterial color="#0f172a" />
-        </mesh>
-      ))}
-      <Html position={[-5.4, 8.0, 0]} center distanceFactor={36}>
-        <div className="pointer-events-none px-4 py-2 rounded-xl bg-slate-950/92 border border-indigo-400 text-center whitespace-nowrap shadow-2xl">
-          <div className="text-[10px] font-mono font-black tracking-widest text-indigo-400">{zone.label}</div>
-          <div className="text-xs font-mono font-bold text-white">CERTIOWN • SDETM • UBA LAB</div>
+      <Html position={[-3.5, 6.0, 0]} center distanceFactor={28}>
+        <div className="pointer-events-none px-3 py-1.5 rounded-lg bg-slate-950/90 border border-indigo-400 text-center whitespace-nowrap shadow-xl">
+          <div className="text-[9px] font-mono font-black tracking-widest text-indigo-400">{zone.label}</div>
+          <div className="text-[11px] font-mono font-bold text-white">CERTIOWN • SDETM • UBA</div>
         </div>
       </Html>
     </group>
@@ -126,23 +103,23 @@ function EngineeringLabBuilding({ zone, isNight }: { zone: WorldZone; isNight: b
 
 function LeadershipHallBuilding({ zone, isNight }: { zone: WorldZone; isNight: boolean }) {
   return (
-    <group position={[-7, 0, 0]}>
-      <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
-        <boxGeometry args={[11.8, 0.6, 21.8]} />
-        <meshStandardMaterial color="#e2e8f0" roughness={0.7} />
+    <group position={[-4.5, 0, 0]}>
+      <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
+        <boxGeometry args={[8.0, 0.5, 14.0]} />
+        <meshStandardMaterial color="#f6eee3" roughness={0.7} />
       </mesh>
-      <mesh position={[0, 3.7, 0]} castShadow receiveShadow>
-        <boxGeometry args={[10.4, 6.2, 20.2]} />
-        <meshStandardMaterial color="#f1f5f9" roughness={0.5} />
+      <mesh position={[0, 2.6, 0]} castShadow receiveShadow>
+        <boxGeometry args={[7.0, 4.4, 12.8]} />
+        <meshStandardMaterial color="#fff8f0" roughness={0.5} />
       </mesh>
-      {[-7, -2.5, 2.5, 7].map((cz, i) => (
-        <mesh key={i} position={[5.3, 3.7, cz]} castShadow>
-          <cylinderGeometry args={[0.38, 0.42, 6.2, 12]} />
+      {[-4.4, -1.5, 1.5, 4.4].map((cz, i) => (
+        <mesh key={i} position={[3.6, 2.6, cz]} castShadow>
+          <cylinderGeometry args={[0.28, 0.32, 4.4, 12]} />
           <meshStandardMaterial color="#10b981" metalness={0.4} roughness={0.35} />
         </mesh>
       ))}
-      <mesh position={[0, 7.1, 0]} castShadow>
-        <boxGeometry args={[11.2, 0.6, 20.8]} />
+      <mesh position={[0, 5.0, 0]} castShadow>
+        <boxGeometry args={[7.6, 0.45, 13.4]} />
         <meshStandardMaterial
           color="#f59e0b"
           emissive="#f59e0b"
@@ -151,16 +128,10 @@ function LeadershipHallBuilding({ zone, isNight }: { zone: WorldZone; isNight: b
           roughness={0.25}
         />
       </mesh>
-      {[-8.5, 8.5].map((bz, i) => (
-        <mesh key={i} position={[5.5, 1.0, bz]} castShadow>
-          <boxGeometry args={[1.5, 1.8, 1.5]} />
-          <meshStandardMaterial color="#1e293b" />
-        </mesh>
-      ))}
-      <Html position={[5.4, 8.4, 0]} center distanceFactor={36}>
-        <div className="pointer-events-none px-4 py-2 rounded-xl bg-slate-950/92 border border-emerald-400 text-center whitespace-nowrap shadow-2xl">
-          <div className="text-[10px] font-mono font-black tracking-widest text-emerald-400">{zone.label}</div>
-          <div className="text-xs font-mono font-bold text-white">IITB RANK #5 • GSA • ICEM</div>
+      <Html position={[3.5, 6.2, 0]} center distanceFactor={28}>
+        <div className="pointer-events-none px-3 py-1.5 rounded-lg bg-slate-950/90 border border-emerald-400 text-center whitespace-nowrap shadow-xl">
+          <div className="text-[9px] font-mono font-black tracking-widest text-emerald-400">{zone.label}</div>
+          <div className="text-[11px] font-mono font-bold text-white">IITB RANK #5 • GSA • ICEM</div>
         </div>
       </Html>
     </group>
@@ -169,41 +140,35 @@ function LeadershipHallBuilding({ zone, isNight }: { zone: WorldZone; isNight: b
 
 function CommsHubBuilding({ zone, isNight }: { zone: WorldZone; isNight: boolean }) {
   return (
-    <group position={[0, 0, 7]}>
-      <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
-        <boxGeometry args={[16.8, 0.5, 10.6]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.75} />
+    <group position={[0, 0, 4.5]}>
+      <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[12.4, 0.4, 7.6]} />
+        <meshStandardMaterial color="#e2e8f0" roughness={0.75} />
       </mesh>
-      <mesh position={[0, 3.5, 0]} castShadow receiveShadow>
-        <boxGeometry args={[15.4, 6.0, 9.4]} />
+      <mesh position={[0, 2.5, 0]} castShadow receiveShadow>
+        <boxGeometry args={[11.4, 4.2, 6.8]} />
         <meshStandardMaterial color="#1e293b" roughness={0.45} metalness={0.45} />
       </mesh>
-      <mesh position={[0, 3.5, -4.78]}>
-        <boxGeometry args={[12.5, 2.8, 0.14]} />
+      <mesh position={[0, 2.5, -3.45]}>
+        <boxGeometry args={[9.0, 2.0, 0.14]} />
         <meshStandardMaterial
           color="#f43f5e"
           emissive="#f43f5e"
           emissiveIntensity={isNight ? 0.95 : 0.35}
         />
       </mesh>
-      <mesh position={[0, 9.5, 0]} castShadow>
-        <cylinderGeometry args={[0.18, 0.45, 6.0, 12]} />
+      <mesh position={[0, 6.8, 0]} castShadow>
+        <cylinderGeometry args={[0.14, 0.34, 4.4, 12]} />
         <meshStandardMaterial color="#e2e8f0" metalness={0.8} roughness={0.2} />
       </mesh>
-      <mesh position={[0, 12.7, 0]}>
-        <sphereGeometry args={[0.42, 14, 14]} />
+      <mesh position={[0, 9.1, 0]}>
+        <sphereGeometry args={[0.32, 14, 14]} />
         <meshBasicMaterial color="#f43f5e" />
       </mesh>
-      {[-7.0, 7.0].map((bx, i) => (
-        <mesh key={i} position={[bx, 1.0, -5.5]} castShadow>
-          <boxGeometry args={[1.5, 1.8, 1.5]} />
-          <meshStandardMaterial color="#0f172a" />
-        </mesh>
-      ))}
-      <Html position={[0, 8.2, -4.8]} center distanceFactor={36}>
-        <div className="pointer-events-none px-4 py-2 rounded-xl bg-slate-950/92 border border-rose-400 text-center whitespace-nowrap shadow-2xl">
-          <div className="text-[10px] font-mono font-black tracking-widest text-rose-400">{zone.label}</div>
-          <div className="text-xs font-mono font-bold text-white">CONTACT &amp; UPLINK STATION</div>
+      <Html position={[0, 5.8, -3.3]} center distanceFactor={28}>
+        <div className="pointer-events-none px-3 py-1.5 rounded-lg bg-slate-950/90 border border-rose-400 text-center whitespace-nowrap shadow-xl">
+          <div className="text-[9px] font-mono font-black tracking-widest text-rose-400">{zone.label}</div>
+          <div className="text-[11px] font-mono font-bold text-white">CONTACT STATION</div>
         </div>
       </Html>
     </group>
@@ -230,11 +195,11 @@ export function ZoneBuildings({ isNight }: { isNight: boolean }) {
 
             <group position={triggerPos}>
               <mesh rotation={[-Math.PI / 2, 0, 0]}>
-                <ringGeometry args={[5.2, 5.9, 48]} />
+                <ringGeometry args={[3.4, 3.9, 40]} />
                 <meshBasicMaterial color={zone.color} transparent opacity={0.9} />
               </mesh>
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
-                <circleGeometry args={[5.2, 48]} />
+                <circleGeometry args={[3.4, 40]} />
                 <meshBasicMaterial color={zone.color} transparent opacity={0.18} />
               </mesh>
             </group>

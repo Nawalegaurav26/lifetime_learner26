@@ -4,6 +4,7 @@ export interface WorldZone {
   title: string;
   subtitle: string;
   position: [number, number, number];
+  triggerOffset: [number, number, number];
   spawnOffset: [number, number, number];
   color: string;
   items: {
@@ -17,12 +18,13 @@ export interface WorldZone {
 export const WORLD_ZONES: WorldZone[] = [
   {
     id: "about",
-    label: "01 // ABOUT",
+    label: "01 // ABOUT STUDIO",
     title: "Gaurav Raju Nawale",
     subtitle: "Computer Engineering @ ICEM Pune • Systems Builder & SaaS Founder",
-    position: [0, 0, -45],
-    spawnOffset: [0, 1.5, -37],
-    color: "#22d3ee",
+    position: [0, 0, -92],
+    triggerOffset: [0, 0, 12],
+    spawnOffset: [0, 1.5, -74],
+    color: "#0ea5e9",
     items: [
       {
         heading: "CertiOwn Founder",
@@ -38,11 +40,12 @@ export const WORLD_ZONES: WorldZone[] = [
   },
   {
     id: "projects",
-    label: "02 // PROJECTS",
+    label: "02 // ENGINEERING LAB",
     title: "Selected Creations",
     subtitle: "Production systems, institutional portals & automation engines",
-    position: [48, 0, 0],
-    spawnOffset: [40, 1.5, 0],
+    position: [92, 0, 0],
+    triggerOffset: [-12, 0, 0],
+    spawnOffset: [74, 1.5, 0],
     color: "#6366f1",
     items: [
       {
@@ -64,11 +67,12 @@ export const WORLD_ZONES: WorldZone[] = [
   },
   {
     id: "experience",
-    label: "03 // EXPERIENCE",
+    label: "03 // LEADERSHIP HALL",
     title: "Career & Leadership Log",
     subtitle: "National-level event ops, campus leadership & full-stack delivery",
-    position: [-48, 0, 0],
-    spawnOffset: [-40, 1.5, 0],
+    position: [-92, 0, 0],
+    triggerOffset: [12, 0, 0],
+    spawnOffset: [-74, 1.5, 0],
     color: "#10b981",
     items: [
       {
@@ -90,11 +94,12 @@ export const WORLD_ZONES: WorldZone[] = [
   },
   {
     id: "contact",
-    label: "04 // CONTACT",
+    label: "04 // COMMS HUB",
     title: "Let's Connect",
     subtitle: "Open to systems engineering, SaaS collaborations & internships",
-    position: [0, 0, 45],
-    spawnOffset: [0, 1.5, 37],
+    position: [0, 0, 92],
+    triggerOffset: [0, 0, -12],
+    spawnOffset: [0, 1.5, 74],
     color: "#f43f5e",
     items: [
       {

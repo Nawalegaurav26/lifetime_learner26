@@ -3,6 +3,7 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Points, PointMaterial } from "@react-three/drei";
 import { useState, useRef, Suspense, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { useTheme } from "@/contexts/ThemeContext";
 
 function Starfield({
@@ -58,6 +59,7 @@ function Starfield({
 }
 
 export default function CanvasBg() {
+  const pathname = usePathname();
   const { theme } = useTheme();
   const mouseRef = useRef({ x: 0, y: 0 });
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -97,7 +99,7 @@ export default function CanvasBg() {
     };
   }, []);
 
-  if (reducedMotion) {
+  if (reducedMotion || pathname?.startsWith("/3dportfolio")) {
     return null;
   }
 

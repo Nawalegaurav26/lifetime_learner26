@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 const bootLogs = [
   "INITIALIZING SYSTEM ARCHITECTURE...",
@@ -13,11 +14,17 @@ const bootLogs = [
 ];
 
 export default function Preloader() {
+  const pathname = usePathname();
   const [isLoading, setIsLoading] = useState(true);
   const [progress, setProgress] = useState(0);
   const [logIndex, setLogIndex] = useState(0);
 
   useEffect(() => {
+    if (pathname?.startsWith("/3dportfolio")) {
+      setIsLoading(false);
+      return;
+    }
+
     const timer = setInterval(() => {
       setProgress((prev) => {
         if (prev >= 100) {
@@ -37,7 +44,11 @@ export default function Preloader() {
       clearInterval(timer);
       clearInterval(logTimer);
     };
-  }, []);
+  }, [pathname]);
+
+  if (pathname?.startsWith("/3dportfolio")) {
+    return null;
+  }
 
   return (
     <AnimatePresence>

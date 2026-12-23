@@ -8,12 +8,19 @@ class WorldSoundEngine {
   private engineFilter: BiquadFilterNode | null = null;
   private skidSource: AudioBufferSourceNode | null = null;
   private skidGain: GainNode | null = null;
+  private weatherSource: AudioBufferSourceNode | null = null;
+  private weatherFilter: BiquadFilterNode | null = null;
+  private weatherGain: GainNode | null = null;
+  private currentWeather: "breeze" | "rain" | "snow" | "clear" = "breeze";
 
   public setEnabled(val: boolean) {
     this.enabled = val;
-    if (!val && this.engineGain && this.ctx) {
-      this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+    if (!val && this.ctx) {
+      if (this.engineGain) this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
       if (this.skidGain) this.skidGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+      if (this.weatherGain) this.weatherGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+    } else if (val) {
+      this.setWeatherAmbience(this.currentWeather);
     }
   }
 
@@ -83,9 +90,57 @@ class WorldSoundEngine {
 
     this.skidSource = noise;
     this.skidGain = skidGain;
+
+    // Gentle Weather & Wind Noise Bed
+    const weatherNoise = ctx.createBufferSource();
+    weatherNoise.buffer = buffer;
+    weatherNoise.loop = true;
+
+    const weatherFilter = ctx.createBiquadFilter();
+    weatherFilter.type = "lowpass";
+    weatherFilter.frequency.value = 520;
+
+    const weatherGain = ctx.createGain();
+    weatherGain.gain.value = 0;
+
+    weatherNoise.connect(weatherFilter);
+    weatherFilter.connect(weatherGain);
+    weatherGain.connect(ctx.destination);
+    weatherNoise.start();
+
+    this.weatherSource = weatherNoise;
+    this.weatherFilter = weatherFilter;
+    this.weatherGain = weatherGain;
+    this.setWeatherAmbience(this.currentWeather);
   }
 
-  public updateDrivingAudio(kmh: number, throttle: boolean, boost: boolean, sliding: boolean) {
+  public setWeatherAmbience(mode: "breeze" | "rain" | "snow" | "clear") {
+    this.currentWeather = mode;
+    if (!this.ctx || !this.weatherGain || !this.weatherFilter) return;
+    const t = this.ctx.currentTime;
+    if (!this.enabled || mode === "clear") {
+      this.weatherGain.gain.setTargetAtTime(0, t, 0.25);
+      return;
+    }
+    if (mode === "rain") {
+      this.weatherFilter.frequency.setTargetAtTime(1600, t, 0.25);
+      this.weatherGain.gain.setTargetAtTime(0.024, t, 0.25);
+    } else if (mode === "breeze") {
+      this.weatherFilter.frequency.setTargetAtTime(420, t, 0.25);
+      this.weatherGain.gain.setTargetAtTime(0.008, t, 0.25);
+    } else {
+      this.weatherFilter.frequency.setTargetAtTime(280, t, 0.25);
+      this.weatherGain.gain.setTargetAtTime(0.005, t, 0.25);
+    }
+  }
+
+  public updateDrivingAudio(
+    kmh: number,
+    throttle: boolean,
+    boost: boolean,
+    sliding: boolean,
+    offRoad = false
+  ) {
     if (!this.enabled || !this.ctx || !this.engineOsc || !this.engineGain || !this.engineFilter) return;
     const t = this.ctx.currentTime;
     const norm = Math.min(1, kmh / 85);
@@ -98,7 +153,8 @@ class WorldSoundEngine {
     this.engineGain.gain.setTargetAtTime(targetGain, t, 0.08);
 
     if (this.skidGain) {
-      this.skidGain.gain.setTargetAtTime(sliding && kmh > 8 ? 0.045 : 0, t, 0.06);
+      const skidTarget = sliding && kmh > 8 ? 0.048 : offRoad && kmh > 18 ? 0.018 : 0;
+      this.skidGain.gain.setTargetAtTime(skidTarget, t, 0.06);
     }
   }
 
@@ -214,16 +270,31 @@ class WorldSoundEngine {
     setTimeout(() => this.playTone(1320, 0.12, "sine", 0.08, 1.1), 90);
   }
 
+  public playThemeSwitch() {
+    this.playTone(440, 0.14, "sine", 0.06, 1.45);
+    setTimeout(() => this.playTone(660, 0.16, "triangle", 0.05, 1.2), 65);
+  }
+
+  public playConfettiPop() {
+    this.playTone(260, 0.08, "triangle", 0.08, 2.4);
+  }
+
+  public playWoodTap(pitchShift = 0) {
+    this.playTone(320 + pitchShift * 18, 0.065, "triangle", 0.06, 0.72);
+  }
+
   public dispose() {
     try {
       this.engineOsc?.stop();
       this.skidSource?.stop();
+      this.weatherSource?.stop();
       this.ctx?.close();
     } catch {
       // ignore
     }
     this.engineOsc = null;
     this.skidSource = null;
+    this.weatherSource = null;
     this.ctx = null;
   }
 }

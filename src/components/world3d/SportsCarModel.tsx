@@ -132,27 +132,40 @@ export const SportsCarChassis = React.forwardRef<
         </mesh>
       ))}
 
-      {/* Night Headlights */}
+      {/* Night Headlights & Ground Cone Beams */}
       {isNight && (
-        <pointLight
-          position={[0, 0.6, -3.2]}
-          intensity={28}
-          distance={34}
-          color="#fef3c7"
-        />
+        <>
+          <pointLight
+            position={[0, 0.6, -3.2]}
+            intensity={32}
+            distance={36}
+            color="#fef3c7"
+          />
+          {[-0.56, 0.56].map((x, idx) => (
+            <mesh key={`beam-${idx}`} position={[x, 0.04, -3.8]} rotation={[-Math.PI / 2, 0, Math.PI]}>
+              <coneGeometry args={[1.05, 5.2, 12, 1, true]} />
+              <meshBasicMaterial color="#fef08a" transparent opacity={0.14} depthWrite={false} />
+            </mesh>
+          ))}
+        </>
       )}
 
-      {/* Boost Exhaust Flames */}
+      {/* Dual-Layer Boost Plasma Flames & Nitro Halo */}
       {isBoosting && (
         <>
-          <mesh position={[-0.42, -0.15, 2.05]} rotation={[Math.PI / 2, 0, 0]}>
-            <coneGeometry args={[0.13, 0.75, 10]} />
-            <meshBasicMaterial color="#38bdf8" transparent opacity={0.9} />
-          </mesh>
-          <mesh position={[0.42, -0.15, 2.05]} rotation={[Math.PI / 2, 0, 0]}>
-            <coneGeometry args={[0.13, 0.75, 10]} />
-            <meshBasicMaterial color="#38bdf8" transparent opacity={0.9} />
-          </mesh>
+          {[-0.42, 0.42].map((x, idx) => (
+            <group key={`flame-${idx}`} position={[x, -0.15, 2.08]}>
+              <mesh rotation={[Math.PI / 2, 0, 0]}>
+                <coneGeometry args={[0.16, 0.92, 12]} />
+                <meshBasicMaterial color="#38bdf8" transparent opacity={0.85} />
+              </mesh>
+              <mesh position={[0, 0, -0.08]} rotation={[Math.PI / 2, 0, 0]}>
+                <coneGeometry args={[0.08, 0.56, 10]} />
+                <meshBasicMaterial color="#fef08a" transparent opacity={0.95} />
+              </mesh>
+            </group>
+          ))}
+          <pointLight position={[0, 0.1, 2.5]} intensity={14} distance={10} color="#38bdf8" />
         </>
       )}
     </group>

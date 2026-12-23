@@ -15,8 +15,8 @@ import {
   Compass,
   ExternalLink,
   Gamepad2,
-  Sun,
-  Moon,
+  Palette,
+  CloudRain,
   Volume2,
   VolumeX,
   Trophy,
@@ -55,6 +55,15 @@ import {
   type LeaderboardEntry,
 } from "./MiniGameModals";
 import { BOOST_PADS, RaceTrack, TRACK_COLLIDERS, TRACK_RADIUS } from "./RaceTrack";
+import { WorldVFX, type WorldVfxHandle } from "./WorldVFX";
+import {
+  THEME_ORDER,
+  WEATHER_MODES,
+  WORLD_THEMES,
+  type WeatherType,
+  type WorldThemeConfig,
+  type WorldThemeId,
+} from "./worldThemes";
 import { soundEngine } from "./soundEngine";
 
 export interface ControlState {
@@ -80,7 +89,7 @@ interface TeleportSpec {
   yaw?: number;
 }
 
-const WORLD_HALF = 70; // Compact 140m x 140m Bruno-inspired interactive diorama!
+const WORLD_HALF = 70;
 const SPAWN_POS: [number, number, number] = [0, 1.0, 9.5];
 const SOCCER_START: [number, number, number] = [-21.5, 0.9, 22.5];
 
@@ -95,7 +104,6 @@ const COLLECTIBLE_ORBS: { id: string; position: [number, number, number] }[] = [
   { id: "orb-8", position: [-TRACK_RADIUS, 1.3, 0] },
 ];
 
-// 10 Bowling Pins cleanly aligned on NE Bowling Alley [18, 0, -24]
 const BOWLING_PINS: DynamicPropSpec[] = [
   { id: "pin-1", type: "pin", position: [18.0, 0.65, -24.2], color: "#f8fafc" },
   { id: "pin-2", type: "pin", position: [17.4, 0.65, -25.3], color: "#f8fafc" },
@@ -109,7 +117,6 @@ const BOWLING_PINS: DynamicPropSpec[] = [
   { id: "pin-10", type: "pin", position: [19.8, 0.65, -27.5], color: "#f8fafc" },
 ];
 
-// Smashable block letters spelling GAURAV directly north of center plaza (z = -13.5)
 const LETTER_BLOCKS: DynamicPropSpec[] = [
   { id: "let-1", type: "letter", position: [-4.5, 0.6, -13.5], color: "#0ea5e9", label: "G" },
   { id: "let-2", type: "letter", position: [-2.7, 0.6, -13.5], color: "#22d3ee", label: "A" },
@@ -119,7 +126,6 @@ const LETTER_BLOCKS: DynamicPropSpec[] = [
   { id: "let-6", type: "letter", position: [4.5, 0.6, -13.5], color: "#f59e0b", label: "V" },
 ];
 
-// 6-Piece Topple Domino Trail running cleanly along SE green pocket
 const DOMINO_BLOCKS: DynamicPropSpec[] = Array.from({ length: 6 }, (_, i) => ({
   id: `dom-${i + 1}`,
   type: "domino" as const,
@@ -128,7 +134,6 @@ const DOMINO_BLOCKS: DynamicPropSpec[] = Array.from({ length: 6 }, (_, i) => ({
   color: i % 2 === 0 ? "#38bdf8" : "#f8fafc",
 }));
 
-// SE Demolition Brick Wall + Explosive Red Barrels [25, 0, 22]
 const DEMOLITION_PROPS: DynamicPropSpec[] = [
   { id: "bomb-1", type: "bomb", position: [23.8, 0.55, 22.0], color: "#f59e0b" },
   { id: "bomb-2", type: "bomb", position: [25.0, 0.55, 22.0], color: "#22d3ee" },
@@ -184,7 +189,6 @@ const STREET_LAMPS: [number, number][] = [
   [-15, 4.6], [-44, -4.6],
 ];
 
-// Flush-entry ramps (leading edge rests cleanly at y = 0.0, kept clear of SW pitch)
 const RAMPS: {
   pos: [number, number, number];
   rot: [number, number, number];
@@ -281,7 +285,8 @@ function RapierPhysicsScene({
   trapFlash,
   explodeFlash,
   goalsScored,
-  isNight,
+  theme,
+  weather,
   paintHex,
   cameraMode,
 }: {
@@ -313,11 +318,13 @@ function RapierPhysicsScene({
   trapFlash: boolean;
   explodeFlash: boolean;
   goalsScored: number;
-  isNight: boolean;
+  theme: WorldThemeConfig;
+  weather: WeatherType;
   paintHex: string;
   cameraMode: CameraMode;
 }) {
   const { camera } = useThree();
+  const vfxRef = useRef<WorldVfxHandle>(null);
   const chassisGroupRef = useRef<THREE.Group>(null);
   const wheelRefs = useRef<(THREE.Group | null)[]>([]);
   const propMeshRefs = useRef<Record<string, THREE.Mesh | null>>({});
@@ -352,6 +359,8 @@ function RapierPhysicsScene({
   const resetPinsCooldownRef = useRef(0);
   const trapCooldownRef = useRef(0);
   const goalResetTimerRef = useRef(0);
+  const shakeTraumaRef = useRef(0);
+  const lastSkidTimeRef = useRef(0);
 
   const [isBoosting, setIsBoosting] = useState(false);
   const [isBraking, setIsBraking] = useState(false);
@@ -366,7 +375,7 @@ function RapierPhysicsScene({
     t.repeat.set(18, 1);
     return t;
   }, []);
-  const terrainTex = useMemo(() => createWarmTerrainTexture(isNight), [isNight]);
+  const terrainTex = useMemo(() => createWarmTerrainTexture(theme), [theme]);
   const plazaTex = useMemo(() => createPlazaTileTexture(), []);
   const crateTextures = useMemo(
     () => ({
@@ -467,7 +476,6 @@ function RapierPhysicsScene({
       );
     });
 
-    // Vehicle RigidBody + RayCastVehicleController
     const chassisBody = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(...SPAWN_POS)
@@ -504,7 +512,6 @@ function RapierPhysicsScene({
       vehicle.setWheelSideFrictionStiffness(idx, 1.4);
     });
 
-    // Bouncy Rapier3D Soccer Ball
     const soccerBody = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(...SOCCER_START)
@@ -517,7 +524,6 @@ function RapierPhysicsScene({
       soccerBody
     );
 
-    // Knockable dynamic props
     const propBodies: Record<string, RAPIER.RigidBody> = {};
     const qRot = new THREE.Quaternion();
     DYNAMIC_PROPS.forEach((p) => {
@@ -616,14 +622,9 @@ function RapierPhysicsScene({
       }
     });
 
-    // Spawn burst particles around SE Demolition epicenter
-    for (let k = 0; k < 20; k++) {
-      const p = dustPool[dustIndexRef.current % dustPool.length];
-      dustIndexRef.current++;
-      p.pos.set(epicX + (Math.random() - 0.5) * 3, 1.2, epicZ + (Math.random() - 0.5) * 3);
-      p.vel.set((Math.random() - 0.5) * 16, 8 + Math.random() * 10, (Math.random() - 0.5) * 16);
-      p.life = 1.4;
-    }
+    shakeTraumaRef.current = 0.85;
+    vfxRef.current?.triggerExplosion([epicX, 0.35, epicZ]);
+    vfxRef.current?.triggerConfetti([epicX, 1.8, epicZ], 35);
   };
 
   useEffect(() => {
@@ -680,6 +681,7 @@ function RapierPhysicsScene({
   const wheelLocalPos = useMemo(() => new THREE.Vector3(), []);
   const qSteer = useMemo(() => new THREE.Quaternion(), []);
   const qSpin = useMemo(() => new THREE.Quaternion(), []);
+  const eulerTmp = useMemo(() => new THREE.Euler(), []);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -690,6 +692,7 @@ function RapierPhysicsScene({
     if (rebuildCooldownRef.current > 0) rebuildCooldownRef.current -= dt;
     if (resetPinsCooldownRef.current > 0) resetPinsCooldownRef.current -= dt;
     if (trapCooldownRef.current > 0) trapCooldownRef.current -= dt;
+    if (shakeTraumaRef.current > 0) shakeTraumaRef.current = Math.max(0, shakeTraumaRef.current - dt * 1.9);
 
     const rot = chassisBody.rotation();
     chassisQuat.set(rot.x, rot.y, rot.z, rot.w);
@@ -707,7 +710,10 @@ function RapierPhysicsScene({
     if (boostPadTimerRef.current > 0) boostPadTimerRef.current -= dt;
     for (const bp of BOOST_PADS) {
       if (Math.hypot(pos.x - bp.pos[0], pos.z - bp.pos[2]) < 3.4) {
-        if (boostPadTimerRef.current <= 0) soundEngine.playBoostPad();
+        if (boostPadTimerRef.current <= 0) {
+          soundEngine.playBoostPad();
+          vfxRef.current?.triggerConfetti([bp.pos[0], 0.8, bp.pos[2]], 18);
+        }
         boostPadTimerRef.current = 1.5;
       }
     }
@@ -722,6 +728,7 @@ function RapierPhysicsScene({
     if (speedDelta > 3.2 && nowMs - lastHitTimeRef.current > 180) {
       lastHitTimeRef.current = nowMs;
       soundEngine.playImpact(speedDelta);
+      shakeTraumaRef.current = Math.max(shakeTraumaRef.current, Math.min(0.45, speedDelta * 0.04));
     }
     prevVelRef.current.copy(velVec);
 
@@ -750,12 +757,13 @@ function RapierPhysicsScene({
       vehicle.setWheelBrake(1, 22);
       vehicle.setWheelBrake(2, 34);
       vehicle.setWheelBrake(3, 34);
-      vehicle.setWheelFrictionSlip(2, 1.7);
-      vehicle.setWheelFrictionSlip(3, 1.7);
+      vehicle.setWheelFrictionSlip(2, weather === "rain" ? 1.3 : 1.7);
+      vehicle.setWheelFrictionSlip(3, weather === "rain" ? 1.3 : 1.7);
       for (let i = 0; i < 4; i++) vehicle.setWheelEngineForce(i, 0);
     } else {
-      vehicle.setWheelFrictionSlip(2, 3.5);
-      vehicle.setWheelFrictionSlip(3, 3.5);
+      const drySlip = weather === "rain" ? 2.9 : 3.5;
+      vehicle.setWheelFrictionSlip(2, drySlip);
+      vehicle.setWheelFrictionSlip(3, drySlip);
 
       if (ctrl.forward || padBoostActive) {
         if (signedForwardSpeed < -0.8) {
@@ -807,6 +815,7 @@ function RapierPhysicsScene({
     chassisPosVec.set(finalPos.x, finalPos.y, finalPos.z);
     chassisQuat.set(finalRot.x, finalRot.y, finalRot.z, finalRot.w);
     forwardVec.set(0, 0, -1).applyQuaternion(chassisQuat);
+    eulerTmp.setFromQuaternion(chassisQuat, "YXZ");
 
     if (chassisGroupRef.current) {
       chassisGroupRef.current.position.copy(chassisPosVec);
@@ -830,7 +839,7 @@ function RapierPhysicsScene({
       wheelGroup.quaternion.copy(chassisQuat).multiply(qSteer).multiply(qSpin);
     }
 
-    // Update Soccer Ball Mesh & Check Goal Sensor
+    // Check Soccer Ball + Goal Sensor + Confetti
     const sp = soccerBody.translation();
     const sr = soccerBody.rotation();
     if (soccerMeshRef.current) {
@@ -851,10 +860,11 @@ function RapierPhysicsScene({
     ) {
       goalResetTimerRef.current = 1.6;
       soundEngine.playGoal();
+      soundEngine.playConfettiPop();
+      vfxRef.current?.triggerConfetti([-29.6, 2.0, 22.5], 60);
       onGoalScored();
     }
 
-    // Pressure Plates: SE EXPLODE!, SE REBUILD, NE RESET PINS, East SPEED TRAP
     if (
       explodeCooldownRef.current <= 0 &&
       Math.hypot(finalPos.x - ACTIVITY_TRIGGERS.explodePad.pos[0], finalPos.z - ACTIVITY_TRIGGERS.explodePad.pos[2]) <
@@ -890,6 +900,7 @@ function RapierPhysicsScene({
     ) {
       trapCooldownRef.current = 2.0;
       soundEngine.playSpeedTrap();
+      vfxRef.current?.triggerConfetti([62.5, 2.8, -4], 25);
       onTrapSpeed(kmh);
     }
 
@@ -926,20 +937,36 @@ function RapierPhysicsScene({
       if (pinsDownCount > lastPinsRef.current && lastPinsRef.current >= 0) {
         if (pinsDownCount === 10) {
           soundEngine.playStrike();
+          soundEngine.playConfettiPop();
+          vfxRef.current?.triggerConfetti([18, 1.5, -26], 65);
         } else {
-          soundEngine.playTone(340 + pinsDownCount * 25, 0.09, "triangle", 0.06);
+          soundEngine.playWoodTap(pinsDownCount);
         }
       }
       lastPinsRef.current = pinsDownCount;
       onPinsDownChange(pinsDownCount);
     }
 
-    const isSliding = (ctrl.brake && absSpeed > 3) || !inContact;
+    const rDist = Math.hypot(finalPos.x, finalPos.z);
+    const isOffRoad = Math.abs(finalPos.x) > 5.0 && Math.abs(finalPos.z) > 5.0 && (rDist < 49.5 || rDist > 60.5);
+    const isDrifting =
+      inContact &&
+      ((ctrl.brake && absSpeed > 3) || (Math.abs(currentSteerRef.current) > 0.24 && absSpeed > 9));
+
+    if ((isDrifting || isBoost) && inContact && state.clock.elapsedTime - lastSkidTimeRef.current > 0.045) {
+      lastSkidTimeRef.current = state.clock.elapsedTime;
+      const rearL = wheelRefs.current[2]?.position;
+      const rearR = wheelRefs.current[3]?.position;
+      if (rearL) vfxRef.current?.addSkidMark([rearL.x, 0.024, rearL.z], eulerTmp.y, isOffRoad);
+      if (rearR) vfxRef.current?.addSkidMark([rearR.x, 0.024, rearR.z], eulerTmp.y, isOffRoad);
+    }
+
     soundEngine.updateDrivingAudio(
       kmh,
       ctrl.forward || ctrl.backward || padBoostActive,
       isBoost,
-      ctrl.brake && absSpeed > 3
+      isDrifting,
+      isOffRoad
     );
 
     for (const orb of COLLECTIBLE_ORBS) {
@@ -951,12 +978,13 @@ function RapierPhysicsScene({
           orb.position[1] + Math.sin(state.clock.elapsedTime * 3 + orb.position[0]) * 0.22;
       }
       if (Math.hypot(finalPos.x - orb.position[0], finalPos.z - orb.position[2]) < 2.6) {
+        vfxRef.current?.triggerConfetti([orb.position[0], 1.5, orb.position[2]], 22);
         onCollectOrb(orb.id);
       }
     }
 
     if (dustMeshRef.current) {
-      if ((absSpeed > 3.5 || isSliding || isBoost) && Math.random() < (isBoost ? 0.9 : 0.38)) {
+      if ((absSpeed > 3.5 || isDrifting || isBoost || isOffRoad) && Math.random() < (isBoost ? 0.92 : 0.4)) {
         const p = dustPool[dustIndexRef.current % dustPool.length];
         dustIndexRef.current++;
         p.pos.set(
@@ -986,8 +1014,12 @@ function RapierPhysicsScene({
       dustMeshRef.current.instanceMatrix.needsUpdate = true;
     }
 
+    const shakeMag = shakeTraumaRef.current * shakeTraumaRef.current * 0.65;
+    const shakeX = Math.sin(state.clock.elapsedTime * 44) * shakeMag;
+    const shakeY = Math.cos(state.clock.elapsedTime * 38) * shakeMag;
+
     if (cameraMode === "iso") {
-      cameraTargetPos.set(finalPos.x + 14.5, finalPos.y + 15.0, finalPos.z + 14.5);
+      cameraTargetPos.set(finalPos.x + 14.5 + shakeX, finalPos.y + 15.0 + shakeY, finalPos.z + 14.5);
       camera.position.lerp(cameraTargetPos, 0.09);
       cameraLookAt.set(
         finalPos.x + forwardVec.x * 1.6,
@@ -996,8 +1028,8 @@ function RapierPhysicsScene({
       );
     } else if (cameraMode === "action") {
       cameraTargetPos.set(
-        finalPos.x - forwardVec.x * 6.8,
-        finalPos.y + 3.2,
+        finalPos.x - forwardVec.x * 6.8 + shakeX,
+        finalPos.y + 3.2 + shakeY,
         finalPos.z - forwardVec.z * 6.8
       );
       camera.position.lerp(cameraTargetPos, 0.14);
@@ -1009,8 +1041,8 @@ function RapierPhysicsScene({
     } else {
       const camDist = 10.2 + Math.min(3.0, absSpeed * 0.12);
       cameraTargetPos.set(
-        finalPos.x - forwardVec.x * camDist + 2.2,
-        finalPos.y + 5.6,
+        finalPos.x - forwardVec.x * camDist + 2.2 + shakeX,
+        finalPos.y + 5.6 + shakeY,
         finalPos.z - forwardVec.z * camDist + 2.2
       );
       camera.position.lerp(cameraTargetPos, 0.09);
@@ -1043,6 +1075,9 @@ function RapierPhysicsScene({
     }
     const nextId = activeZone?.id ?? null;
     if (nextId !== lastZoneIdRef.current) {
+      if (activeZone) {
+        vfxRef.current?.triggerConfetti([finalPos.x, 1.4, finalPos.z], 24);
+      }
       lastZoneIdRef.current = nextId;
       onZoneChange(activeZone);
     }
@@ -1063,9 +1098,14 @@ function RapierPhysicsScene({
     const targetCpId = raceActive ? currentCheckpoint : 1;
     const cp = RACE_CHECKPOINTS.find((c) => c.id === targetCpId);
     if (cp && Math.hypot(finalPos.x - cp.pos[0], finalPos.z - cp.pos[2]) < 6.8) {
+      if (raceActive && cp.id === RACE_CHECKPOINTS.length) {
+        vfxRef.current?.triggerConfetti([cp.pos[0], 2.2, cp.pos[2]], 70);
+      }
       onCheckpointHit(cp.id);
     }
   });
+
+  const isRain = weather === "rain";
 
   return (
     <>
@@ -1073,7 +1113,7 @@ function RapierPhysicsScene({
         <Lightformer
           form="rect"
           intensity={2.2}
-          color={isNight ? "#1e3a8a" : "#fff7ed"}
+          color={theme.isNight ? "#1e3a8a" : theme.dirColor}
           scale={[40, 12, 1]}
           position={[0, 20, -16]}
           rotation={[Math.PI / 4, 0, 0]}
@@ -1089,30 +1129,36 @@ function RapierPhysicsScene({
         <Lightformer
           form="rect"
           intensity={1.4}
-          color={isNight ? "#6366f1" : "#fed7aa"}
+          color={theme.isNight ? "#6366f1" : "#fed7aa"}
           scale={[24, 9, 1]}
           position={[24, 8, 12]}
           rotation={[0, -Math.PI / 2, 0]}
         />
       </Environment>
 
-      {isNight ? (
+      {theme.isNight ? (
         <>
-          <color attach="background" args={["#040814"]} />
-          <fog attach="fog" args={["#040814", 48, 145]} />
-          <Stars radius={140} depth={50} count={2400} factor={3.5} fade />
-          <hemisphereLight args={["#38bdf8", "#0f172a", 0.38]} />
-          <directionalLight position={[55, 70, -45]} intensity={0.55} color="#93c5fd" castShadow />
+          <color attach="background" args={[theme.bgColor]} />
+          <fog attach="fog" args={[theme.fogColor, theme.fogNear, theme.fogFar]} />
+          <Stars radius={140} depth={50} count={2600} factor={3.8} fade />
+          <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity]} />
+          <directionalLight position={theme.sunPos} intensity={theme.dirIntensity} color={theme.dirColor} castShadow />
         </>
       ) : (
         <>
-          <Sky sunPosition={[70, 26, -55]} turbidity={3.5} rayleigh={0.9} mieCoefficient={0.004} mieDirectionalG={0.82} />
-          <fog attach="fog" args={["#efd1b8", 75, 165]} />
-          <hemisphereLight args={["#fff7ed", "#9a6b48", 0.98]} />
+          <Sky
+            sunPosition={theme.sunPos}
+            turbidity={theme.id === "sunset" ? 8 : isRain ? 10 : 3.5}
+            rayleigh={theme.id === "sunset" ? 2.4 : 0.9}
+            mieCoefficient={0.005}
+            mieDirectionalG={0.82}
+          />
+          <fog attach="fog" args={[isRain ? "#94a3b8" : theme.fogColor, theme.fogNear, theme.fogFar]} />
+          <hemisphereLight args={[theme.hemiSky, theme.hemiGround, isRain ? 0.72 : theme.hemiIntensity]} />
           <directionalLight
-            position={[60, 72, -48]}
-            intensity={2.2}
-            color="#fff7ed"
+            position={theme.sunPos}
+            intensity={isRain ? theme.dirIntensity * 0.65 : theme.dirIntensity}
+            color={theme.dirColor}
             castShadow
             shadow-mapSize-width={2048}
             shadow-mapSize-height={2048}
@@ -1126,20 +1172,38 @@ function RapierPhysicsScene({
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
         <planeGeometry args={[260, 260]} />
-        <meshStandardMaterial map={terrainTex} bumpMap={terrainTex} bumpScale={0.04} roughness={0.94} />
+        <meshStandardMaterial
+          map={terrainTex}
+          bumpMap={terrainTex}
+          bumpScale={0.04}
+          roughness={isRain ? 0.45 : 0.94}
+          metalness={isRain ? 0.18 : 0.0}
+        />
       </mesh>
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0, 0]} receiveShadow>
         <planeGeometry args={[8.0, 108]} />
-        <meshStandardMaterial map={asphaltTex} bumpMap={asphaltTex} bumpScale={0.025} roughness={0.86} />
+        <meshStandardMaterial
+          map={asphaltTex}
+          bumpMap={asphaltTex}
+          bumpScale={0.025}
+          roughness={isRain ? 0.25 : 0.86}
+          metalness={isRain ? 0.35 : 0.04}
+        />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} receiveShadow>
         <planeGeometry args={[108, 8.0]} />
-        <meshStandardMaterial map={asphaltCrossTex} bumpMap={asphaltCrossTex} bumpScale={0.025} roughness={0.86} />
+        <meshStandardMaterial
+          map={asphaltCrossTex}
+          bumpMap={asphaltCrossTex}
+          bumpScale={0.025}
+          roughness={isRain ? 0.25 : 0.86}
+          metalness={isRain ? 0.35 : 0.04}
+        />
       </mesh>
 
       <RaceTrack
-        isNight={isNight}
+        isNight={theme.isNight}
         leaderboard={leaderboard}
         bestWpm={bestWpm}
         bestTrapSpeed={bestTrapSpeed}
@@ -1148,7 +1212,12 @@ function RapierPhysicsScene({
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} receiveShadow>
         <circleGeometry args={[10, 48]} />
-        <meshStandardMaterial map={plazaTex} bumpMap={plazaTex} bumpScale={0.025} roughness={0.8} />
+        <meshStandardMaterial
+          map={plazaTex}
+          bumpMap={plazaTex}
+          bumpScale={0.025}
+          roughness={isRain ? 0.3 : 0.8}
+        />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 0]}>
         <ringGeometry args={[4.4, 4.8, 48]} />
@@ -1213,7 +1282,7 @@ function RapierPhysicsScene({
       ))}
 
       {STREET_LAMPS.map((pos, i) => (
-        <StreetLamp key={i} position={pos} isNight={isNight} />
+        <StreetLamp key={i} position={pos} isNight={theme.isNight} />
       ))}
 
       {COLLECTIBLE_ORBS.map((orb) =>
@@ -1231,20 +1300,20 @@ function RapierPhysicsScene({
         )
       )}
 
-      <ZoneBuildings isNight={isNight} />
-      <WorldScenery isNight={isNight} />
+      <ZoneBuildings isNight={theme.isNight} />
+      <WorldScenery theme={theme} />
       <WorldActivities
-        isNight={isNight}
+        isNight={theme.isNight}
         raceActive={raceActive}
         currentCheckpoint={currentCheckpoint}
         explodeFlash={explodeFlash}
         goalsScored={goalsScored}
       />
+      <WorldVFX ref={vfxRef} theme={theme} weather={weather} />
 
-      {/* Physics Soccer Ball */}
       <mesh ref={soccerMeshRef} position={SOCCER_START} castShadow receiveShadow>
         <dodecahedronGeometry args={[0.85, 1]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.35} metalness={0.1} wireframe={false} />
+        <meshStandardMaterial color="#ffffff" roughness={0.35} metalness={0.1} />
       </mesh>
 
       {DYNAMIC_PROPS.map((p) => (
@@ -1298,14 +1367,14 @@ function RapierPhysicsScene({
 
       <instancedMesh ref={dustMeshRef} args={[undefined, undefined, 36]}>
         <dodecahedronGeometry args={[1, 0]} />
-        <meshBasicMaterial color={isNight ? "#38bdf8" : "#f5e6d3"} transparent opacity={0.55} />
+        <meshBasicMaterial color={theme.dustColor} transparent opacity={0.55} />
       </instancedMesh>
 
       <SportsCarChassis
         ref={chassisGroupRef}
         isBraking={isBraking}
         isBoosting={isBoosting}
-        isNight={isNight}
+        isNight={theme.isNight}
         paintHex={paintHex}
       />
       <WheelMesh side="left" ref={(el) => { wheelRefs.current[0] = el; }} />
@@ -1353,10 +1422,13 @@ export default function PortfolioWorld() {
   const [resetBlocksSignal, setResetBlocksSignal] = useState(0);
   const [explodeSignal, setExplodeSignal] = useState(0);
   const [teleportTarget, setTeleportTarget] = useState<TeleportSpec | null>(null);
-  const [isNight, setIsNight] = useState(false);
+  const [themeId, setThemeId] = useState<WorldThemeId>("terracotta");
+  const [weather, setWeather] = useState<WeatherType>("breeze");
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [carColor, setCarColor] = useState<string>(CAR_COLORS[1].hex);
   const [cameraMode, setCameraMode] = useState<CameraMode>("iso");
+
+  const theme = WORLD_THEMES[themeId];
 
   const showTempBanner = (text: string) => {
     setWorldBanner(text);
@@ -1376,6 +1448,10 @@ export default function PortfolioWorld() {
   useEffect(() => {
     soundEngine.setEnabled(soundEnabled);
   }, [soundEnabled]);
+
+  useEffect(() => {
+    soundEngine.setWeatherAmbience(weather);
+  }, [weather]);
 
   useEffect(() => {
     const unlock = () => soundEngine.startContinuousAudio();
@@ -1411,6 +1487,25 @@ export default function PortfolioWorld() {
     }, 50);
     return () => clearInterval(id);
   }, [raceActive, raceStartMs]);
+
+  const cycleTheme = () => {
+    setThemeId((prev) => {
+      const next = THEME_ORDER[(THEME_ORDER.indexOf(prev) + 1) % THEME_ORDER.length];
+      soundEngine.playThemeSwitch();
+      showTempBanner(`THEME: ${WORLD_THEMES[next].label.toUpperCase()}`);
+      return next;
+    });
+  };
+
+  const cycleWeather = () => {
+    setWeather((prev) => {
+      const idx = WEATHER_MODES.findIndex((m) => m.id === prev);
+      const next = WEATHER_MODES[(idx + 1) % WEATHER_MODES.length];
+      soundEngine.playThemeSwitch();
+      showTempBanner(`WEATHER: ${next.label.toUpperCase()}`);
+      return next.id;
+    });
+  };
 
   const triggerExplosion = () => {
     setExplodeSignal((n) => n + 1);
@@ -1544,6 +1639,8 @@ export default function PortfolioWorld() {
       if (e.key === "Shift" || e.code === "ShiftLeft" || e.code === "ShiftRight") controlsRef.current.boost = true;
       if (e.code === "KeyR" || k === "r") setResetSignal((n) => n + 1);
       if (e.code === "KeyC" || k === "c") cycleCamera();
+      if ((e.code === "KeyT" || k === "t") && !e.repeat) cycleTheme();
+      if ((e.code === "KeyV" || k === "v") && !e.repeat) cycleWeather();
       if ((e.code === "KeyX" || k === "x") && !e.repeat) triggerExplosion();
       if ((e.code === "KeyH" || k === "h") && !e.repeat) soundEngine.playHorn();
     };
@@ -1626,7 +1723,8 @@ export default function PortfolioWorld() {
               trapFlash={trapFlash}
               explodeFlash={explodeFlash}
               goalsScored={goalsScored}
-              isNight={isNight}
+              theme={theme}
+              weather={weather}
               paintHex={carColor}
               cameraMode={cameraMode}
             />
@@ -1634,14 +1732,13 @@ export default function PortfolioWorld() {
         </Canvas>
       )}
 
-      {/* Celebratory Toast Banner (Goal / Explode / Speed Trap) */}
       {worldBanner && (
         <div className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-30 px-5 py-2 rounded-full bg-slate-950/90 border border-amber-400 text-xs font-mono font-black tracking-widest text-amber-300 shadow-2xl animate-bounce">
           {worldBanner}
         </div>
       )}
 
-      {/* Streamlined Top HUD */}
+      {/* Top HUD */}
       <div className="pointer-events-none fixed top-0 left-0 right-0 z-20 p-3 md:p-5 flex flex-wrap items-center justify-between gap-2">
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           <Link
@@ -1747,6 +1844,27 @@ export default function PortfolioWorld() {
             </button>
           ))}
 
+          {/* Theme & Weather Switchers */}
+          <button
+            type="button"
+            onClick={cycleTheme}
+            title="Cycle Bruno Theme (T)"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 text-[10px] font-mono font-bold text-slate-200 hover:border-amber-400 transition-colors backdrop-blur-md"
+          >
+            <Palette size={12} style={{ color: theme.swatch }} />
+            <span className="hidden lg:inline">{theme.label}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={cycleWeather}
+            title="Cycle Weather (V)"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 text-[10px] font-mono font-bold text-sky-300 hover:border-sky-400 transition-colors backdrop-blur-md uppercase"
+          >
+            <CloudRain size={12} />
+            {WEATHER_MODES.find((m) => m.id === weather)?.label}
+          </button>
+
           <button
             type="button"
             onClick={cycleCamera}
@@ -1762,14 +1880,6 @@ export default function PortfolioWorld() {
             className="p-2 rounded-full bg-slate-950/80 border border-slate-700/80 text-slate-300 hover:text-amber-300 hover:border-amber-400 transition-colors backdrop-blur-md"
           >
             <Megaphone size={13} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsNight((v) => !v)}
-            title={isNight ? "Switch to Warm Day" : "Switch to Cyber Night"}
-            className="p-2 rounded-full bg-slate-950/80 border border-slate-700/80 text-slate-300 hover:text-amber-300 hover:border-amber-400 transition-colors backdrop-blur-md"
-          >
-            {isNight ? <Sun size={13} /> : <Moon size={13} />}
           </button>
           <button
             type="button"
@@ -1906,8 +2016,8 @@ export default function PortfolioWorld() {
       {!activeZone && (activeActivity === "bonfire" || activeActivity === "house") && !labModalOpen && (
         <CampfireOrHouseCard
           mode={activeActivity}
-          isNight={isNight}
-          onToggleNight={() => setIsNight((v) => !v)}
+          isNight={theme.isNight}
+          onToggleNight={cycleTheme}
         />
       )}
 
@@ -1994,14 +2104,16 @@ export default function PortfolioWorld() {
       )}
 
       {!activeZone && !activeActivity && (
-        <div className="hidden md:flex fixed bottom-5 left-5 z-20 items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-slate-300 backdrop-blur-md">
+        <div className="hidden md:flex fixed bottom-5 left-5 z-20 items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-slate-300 backdrop-blur-md">
           <span><strong className="text-cyan-400">WASD</strong> Drive</span>
           <span>•</span>
           <span><strong className="text-rose-400">Space</strong> Brake</span>
           <span>•</span>
           <span><strong className="text-rose-400">X</strong> Explode</span>
           <span>•</span>
-          <span><strong className="text-amber-400">H</strong> Horn</span>
+          <span><strong className="text-amber-400">T</strong> Theme</span>
+          <span>•</span>
+          <span><strong className="text-sky-400">V</strong> Weather</span>
           <span>•</span>
           <span><strong className="text-cyan-400">C</strong> Cam</span>
           <span>•</span>

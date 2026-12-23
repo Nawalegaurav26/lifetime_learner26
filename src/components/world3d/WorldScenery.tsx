@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { WORLD_ZONES } from "./worldData";
 import { createGroundLabelTexture } from "./signTextures";
+import { type WorldThemeConfig } from "./worldThemes";
 
 export interface SceneryBoxCollider {
   pos: [number, number, number];
@@ -19,33 +20,26 @@ interface ShippingContainerSpec {
 
 // Guarantees zero trees/grass overlap any road, Race Track (R = 50..60m), ramps, pitch, demolition yard, or buildings
 export function isClearParkSpot(x: number, z: number): boolean {
-  if (Math.abs(x) < 6.0 || Math.abs(z) < 6.0) return false; // Main cross avenues
+  if (Math.abs(x) < 6.0 || Math.abs(z) < 6.0) return false;
   const r = Math.hypot(x, z);
-  if (r < 12.5) return false; // Central plaza + Behind-the-Build plaque
-  if (r > 47 && r < 65) return false; // Outer Grand Prix Race Track + Trackside Speed Trap/Billboard
-  // 4 diagonal connector paths inside inner park
+  if (r < 12.5) return false;
+  if (r > 47 && r < 65) return false;
   if (r > 10 && r < 46 && Math.abs(Math.abs(x) - Math.abs(z)) < 4.5) return false;
-  // Stunt ramps
   if (Math.abs(x - 12) < 5 && Math.abs(z + 32) < 7) return false;
   if (Math.abs(x + 12) < 5 && Math.abs(z + 32) < 7) return false;
   if (Math.abs(x - 15) < 7 && Math.abs(z - 12) < 4.5) return false;
   if (Math.abs(x + 16) < 5 && Math.abs(z - 14) < 6) return false;
-  // Lake & Bonfire zone
   if (Math.hypot(x + 33, z + 29) < 12.5 || Math.hypot(x + 25, z + 25) < 7.0) return false;
-  // Computer Lab & Bowling Alley
   if (x > 13 && x < 40 && z < -15 && z > -40) return false;
-  // SW Mini Football Pitch + Chill Villa + Goalpost
   if (x < -14 && x > -42 && z > 15 && z < 40) return false;
-  // SE Cargo & Demolition Yard
   if (x > 16 && x < 39 && z > 16 && z < 38) return false;
-  // Zone Buildings & Exhibition Slabs (East & West galleries)
   if (Math.abs(x) > 25 && Math.abs(x) < 44 && Math.abs(z) < 15) return false;
   if (Math.abs(z) > 25 && Math.abs(z) < 44 && Math.abs(x) < 10) return false;
   if (Math.abs(x) > 66 || Math.abs(z) > 66) return false;
   return true;
 }
 
-export const PARK_TREES: { pos: [number, number]; scale: number }[] = [
+export const PARK_TREES: { pos: [number, number]; scale: number; kind: "oak" | "pine" }[] = [
   [-12, -18], [22, -14], [-20, -14], [-11, 22], [18, -40],
   [-38, -17], [40, -17], [40, 17], [-42, 16],
   [-16, -40], [16, -40], [-16, 40], [16, 40],
@@ -59,10 +53,10 @@ export const PARK_TREES: { pos: [number, number]; scale: number }[] = [
   .map(([x, z], i) => ({
     pos: [x, z] as [number, number],
     scale: 0.92 + (i % 4) * 0.12,
+    kind: i % 3 === 1 ? "pine" : "oak",
   }));
 
 const CONTAINERS: ShippingContainerSpec[] = [
-  // SE Cargo & Demolition Yard borders [27..33, 31]
   { pos: [27.5, 1.15, 32.0], rotY: 0, color: "#dc2626" },
   { pos: [33.5, 1.15, 32.0], rotY: 0, color: "#0284c7" },
   { pos: [30.5, 3.45, 32.0], rotY: 0, color: "#d97706" },
@@ -80,19 +74,19 @@ const WAYFINDING_SIGNS: { pos: [number, number, number]; rotY: number; text: str
   { pos: [-10.5, 0, 10.5], rotY: 2.35, text: "SOCCER & VILLA", color: "#f59e0b" },
 ];
 
-const HORIZON_HILLS: { pos: [number, number, number]; r: number; h: number; color: string }[] = [
-  { pos: [-85, 10, -98], r: 28, h: 22, color: "#c98b5b" },
-  { pos: [-30, 12, -105], r: 32, h: 26, color: "#b8794c" },
-  { pos: [35, 11, -102], r: 30, h: 24, color: "#c98b5b" },
-  { pos: [92, 13, -92], r: 29, h: 26, color: "#a96c43" },
-  { pos: [104, 11, -28], r: 30, h: 24, color: "#c98b5b" },
-  { pos: [104, 12, 36], r: 32, h: 26, color: "#b8794c" },
-  { pos: [84, 11, 96], r: 28, h: 22, color: "#c98b5b" },
-  { pos: [14, 12, 106], r: 32, h: 25, color: "#a96c43" },
-  { pos: [-56, 11, 102], r: 30, h: 24, color: "#b8794c" },
-  { pos: [-102, 12, 48], r: 31, h: 25, color: "#c98b5b" },
-  { pos: [-104, 10, -24], r: 28, h: 22, color: "#a96c43" },
-  { pos: [-96, 12, -78], r: 29, h: 25, color: "#b8794c" },
+const HORIZON_HILLS: { pos: [number, number, number]; r: number; h: number }[] = [
+  { pos: [-85, 10, -98], r: 28, h: 22 },
+  { pos: [-30, 12, -105], r: 32, h: 26 },
+  { pos: [35, 11, -102], r: 30, h: 24 },
+  { pos: [92, 13, -92], r: 29, h: 26 },
+  { pos: [104, 11, -28], r: 30, h: 24 },
+  { pos: [104, 12, 36], r: 32, h: 26 },
+  { pos: [84, 11, 96], r: 28, h: 22 },
+  { pos: [14, 12, 106], r: 32, h: 25 },
+  { pos: [-56, 11, 102], r: 30, h: 24 },
+  { pos: [-102, 12, 48], r: 31, h: 25 },
+  { pos: [-104, 10, -24], r: 28, h: 22 },
+  { pos: [-96, 12, -78], r: 29, h: 25 },
 ];
 
 export const SCENERY_COLLIDERS: SceneryBoxCollider[] = [
@@ -137,7 +131,6 @@ function createFloorSignTexture(title: string, subtitle: string, isNight: boolea
   canvas.width = 1024;
   canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
-
   ctx.clearRect(0, 0, 1024, 256);
 
   ctx.fillStyle = isNight ? "rgba(15, 23, 42, 0.55)" : "rgba(255, 247, 237, 0.22)";
@@ -165,38 +158,110 @@ function createFloorSignTexture(title: string, subtitle: string, isNight: boolea
   return tex;
 }
 
-export function RealisticParkTree({ position, scale }: { position: [number, number]; scale: number }) {
+export function RealisticParkTree({
+  position,
+  scale,
+  kind,
+  theme,
+}: {
+  position: [number, number];
+  scale: number;
+  kind: "oak" | "pine";
+  theme: WorldThemeConfig;
+}) {
+  const canopyRef = useRef<THREE.Group>(null);
+  const phase = position[0] * 0.19 + position[1] * 0.13;
+
+  useFrame((state) => {
+    if (!canopyRef.current) return;
+    const t = state.clock.elapsedTime;
+    canopyRef.current.rotation.z = Math.sin(t * 1.55 + phase) * 0.036;
+    canopyRef.current.rotation.x = Math.cos(t * 1.2 + phase) * 0.024;
+  });
+
+  const [c1, c2, c3, c4] = theme.canopyColors;
+  const leafPatch = theme.leafColors[Math.abs(Math.round(position[0])) % theme.leafColors.length];
+
   return (
     <group position={[position[0], 0, position[1]]} scale={[scale, scale, scale]}>
+      {/* Ground Contact Shadow + Scattered Fallen Leaves */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <circleGeometry args={[1.9, 16]} />
+        <circleGeometry args={[2.0, 16]} />
         <meshBasicMaterial color="#0f172a" transparent opacity={0.16} />
       </mesh>
-      <mesh position={[0, 1.15, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.24, 0.44, 2.3, 9]} />
+      {[
+        [1.1, 0.7],
+        [-1.0, 0.9],
+        [0.8, -1.2],
+        [-1.2, -0.6],
+      ].map(([lx, lz], i) => (
+        <mesh key={i} rotation={[-Math.PI / 2, 0, i * 0.7]} position={[lx, 0.025, lz]}>
+          <circleGeometry args={[0.24, 6]} />
+          <meshBasicMaterial color={leafPatch} transparent opacity={0.78} />
+        </mesh>
+      ))}
+
+      {/* Organic Tapered Trunk + Forked Side Limbs */}
+      <mesh position={[0, 1.1, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.2, 0.42, 2.2, 9]} />
         <meshStandardMaterial color="#5c3a21" roughness={0.95} />
       </mesh>
-      <mesh position={[0, 3.1, 0]} castShadow receiveShadow>
-        <dodecahedronGeometry args={[1.7, 1]} />
-        <meshStandardMaterial color="#15803d" roughness={0.85} />
+      <mesh position={[0.42, 1.85, 0.12]} rotation={[0.15, 0, -0.58]} castShadow>
+        <cylinderGeometry args={[0.08, 0.15, 1.05, 7]} />
+        <meshStandardMaterial color="#4a2e19" roughness={0.95} />
       </mesh>
-      <mesh position={[-0.9, 2.7, 0.6]} castShadow receiveShadow>
-        <dodecahedronGeometry args={[1.15, 1]} />
-        <meshStandardMaterial color="#166534" roughness={0.88} />
+      <mesh position={[-0.4, 1.75, -0.15]} rotation={[-0.2, 0, 0.55]} castShadow>
+        <cylinderGeometry args={[0.08, 0.14, 0.95, 7]} />
+        <meshStandardMaterial color="#4a2e19" roughness={0.95} />
       </mesh>
-      <mesh position={[0.95, 2.75, -0.5]} castShadow receiveShadow>
-        <dodecahedronGeometry args={[1.2, 1]} />
-        <meshStandardMaterial color="#22c55e" roughness={0.82} />
-      </mesh>
-      <mesh position={[0.1, 4.25, 0.15]} castShadow>
-        <dodecahedronGeometry args={[1.05, 1]} />
-        <meshStandardMaterial color="#4ade80" roughness={0.8} />
-      </mesh>
+
+      {/* Wind-Swaying Stylized Canopy */}
+      <group ref={canopyRef} position={[0, 2.1, 0]}>
+        {kind === "pine" ? (
+          <>
+            <mesh position={[0, 0.85, 0]} castShadow receiveShadow>
+              <coneGeometry args={[1.95, 2.4, 8]} />
+              <meshStandardMaterial color={c2} roughness={0.86} />
+            </mesh>
+            <mesh position={[0, 2.05, 0]} castShadow receiveShadow>
+              <coneGeometry args={[1.55, 2.2, 8]} />
+              <meshStandardMaterial color={c1} roughness={0.84} />
+            </mesh>
+            <mesh position={[0, 3.1, 0]} castShadow>
+              <coneGeometry args={[1.05, 1.8, 8]} />
+              <meshStandardMaterial color={c3} roughness={0.82} />
+            </mesh>
+          </>
+        ) : (
+          <>
+            <mesh position={[0, 1.15, 0]} castShadow receiveShadow>
+              <icosahedronGeometry args={[1.65, 1]} />
+              <meshStandardMaterial color={c1} roughness={0.85} />
+            </mesh>
+            <mesh position={[-0.95, 0.72, 0.65]} castShadow receiveShadow>
+              <icosahedronGeometry args={[1.15, 1]} />
+              <meshStandardMaterial color={c2} roughness={0.88} />
+            </mesh>
+            <mesh position={[1.0, 0.82, -0.55]} castShadow receiveShadow>
+              <icosahedronGeometry args={[1.2, 1]} />
+              <meshStandardMaterial color={c3} roughness={0.82} />
+            </mesh>
+            <mesh position={[0.1, 2.2, 0.15]} castShadow>
+              <icosahedronGeometry args={[1.08, 1]} />
+              <meshStandardMaterial color={c4} roughness={0.8} />
+            </mesh>
+            <mesh position={[0.45, 0.65, 0.95]} castShadow>
+              <icosahedronGeometry args={[0.92, 1]} />
+              <meshStandardMaterial color={c3} roughness={0.82} />
+            </mesh>
+          </>
+        )}
+      </group>
     </group>
   );
 }
 
-function SwayingGrassField({ isNight }: { isNight: boolean }) {
+function SwayingGrassField({ theme }: { theme: WorldThemeConfig }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
 
   const grassTransforms = useMemo(() => {
@@ -207,12 +272,12 @@ function SwayingGrassField({ isNight }: { isNight: boolean }) {
       return (seed - 1) / 2147483646;
     };
     let attempts = 0;
-    while (items.length < 1200 && attempts < 6000) {
+    while (items.length < 1400 && attempts < 7000) {
       attempts++;
       const x = (rand() - 0.5) * 132;
       const z = (rand() - 0.5) * 132;
       if (isClearParkSpot(x, z)) {
-        items.push({ x, z, s: 0.65 + rand() * 0.75, r: rand() * Math.PI });
+        items.push({ x, z, s: 0.65 + rand() * 0.78, r: rand() * Math.PI });
       }
     }
     return items;
@@ -234,19 +299,19 @@ function SwayingGrassField({ isNight }: { isNight: boolean }) {
 
   useFrame((state) => {
     if (meshRef.current) {
-      meshRef.current.rotation.z = Math.sin(state.clock.elapsedTime * 1.6) * 0.0025;
+      meshRef.current.rotation.z = Math.sin(state.clock.elapsedTime * 1.8) * 0.003;
     }
   });
 
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, grassTransforms.length]}>
-      <coneGeometry args={[0.14, 0.55, 4]} />
-      <meshStandardMaterial color={isNight ? "#14532d" : "#65a30d"} roughness={0.9} />
+      <coneGeometry args={[0.14, 0.56, 4]} />
+      <meshStandardMaterial color={theme.grassColor} roughness={0.9} />
     </instancedMesh>
   );
 }
 
-export function WorldScenery({ isNight }: { isNight: boolean }) {
+export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
   const containerTextures = useMemo(() => {
     const map: Record<string, THREE.CanvasTexture> = {};
     CONTAINERS.forEach((c) => {
@@ -261,20 +326,23 @@ export function WorldScenery({ isNight }: { isNight: boolean }) {
   );
 
   const heroFloorTex = useMemo(
-    () => createFloorSignTexture("GAURAV NAWALE", "SYSTEMS ARCHITECT • CERTIOWN FOUNDER", isNight),
-    [isNight]
+    () => createFloorSignTexture("GAURAV NAWALE", "SYSTEMS ARCHITECT • CERTIOWN FOUNDER", theme.isNight),
+    [theme.isNight]
   );
   const controlsFloorTex = useMemo(
-    () => createFloorSignTexture("DRIVE TO EXPLORE", "WASD / ARROWS  •  SPACE BRAKE  •  SHIFT BOOST", isNight),
-    [isNight]
+    () => createFloorSignTexture("DRIVE TO EXPLORE", "WASD / ARROWS  •  SPACE BRAKE  •  SHIFT BOOST", theme.isNight),
+    [theme.isNight]
   );
 
   const cloudsRef = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
     if (cloudsRef.current) {
-      cloudsRef.current.rotation.y += delta * 0.01;
+      cloudsRef.current.rotation.y += delta * 0.014;
     }
   });
+
+  const cloudTint =
+    theme.id === "sunset" ? "#fed7aa" : theme.isNight ? "#1e293b" : "#ffffff";
 
   return (
     <>
@@ -288,15 +356,15 @@ export function WorldScenery({ isNight }: { isNight: boolean }) {
           <group key={`cloud-${idx}`} position={[cx, cy, cz]}>
             <mesh>
               <dodecahedronGeometry args={[4.5, 1]} />
-              <meshStandardMaterial color={isNight ? "#1e293b" : "#ffffff"} roughness={0.95} transparent opacity={0.82} />
+              <meshStandardMaterial color={cloudTint} roughness={0.95} transparent opacity={0.82} />
             </mesh>
             <mesh position={[3.6, -0.6, 0.9]}>
               <dodecahedronGeometry args={[3.2, 1]} />
-              <meshStandardMaterial color={isNight ? "#1e293b" : "#f1f5f9"} roughness={0.95} transparent opacity={0.82} />
+              <meshStandardMaterial color={cloudTint} roughness={0.95} transparent opacity={0.82} />
             </mesh>
             <mesh position={[-3.4, -0.5, -0.8]}>
               <dodecahedronGeometry args={[3.4, 1]} />
-              <meshStandardMaterial color={isNight ? "#1e293b" : "#ffffff"} roughness={0.95} transparent opacity={0.82} />
+              <meshStandardMaterial color={cloudTint} roughness={0.95} transparent opacity={0.82} />
             </mesh>
           </group>
         ))}
@@ -312,13 +380,18 @@ export function WorldScenery({ isNight }: { isNight: boolean }) {
         <meshBasicMaterial map={controlsFloorTex} transparent />
       </mesh>
 
-      <SwayingGrassField isNight={isNight} />
+      <SwayingGrassField theme={theme} />
 
       {PARK_TREES.map((t, i) => (
-        <RealisticParkTree key={`ptree-${i}`} position={t.pos} scale={t.scale} />
+        <RealisticParkTree
+          key={`ptree-${i}`}
+          position={t.pos}
+          scale={t.scale}
+          kind={t.kind}
+          theme={theme}
+        />
       ))}
 
-      {/* 4 Compact Diagonal Connector Paths linking Center Plaza to the 4 Corner Districts */}
       {[
         { pos: [18, 0.007, -18] as [number, number, number], rotY: -Math.PI / 4 },
         { pos: [-18, 0.007, -18] as [number, number, number], rotY: Math.PI / 4 },
@@ -339,7 +412,7 @@ export function WorldScenery({ isNight }: { isNight: boolean }) {
       {HORIZON_HILLS.map((h, i) => (
         <mesh key={`hill-${i}`} position={h.pos} receiveShadow>
           <coneGeometry args={[h.r, h.h, 7]} />
-          <meshStandardMaterial color={isNight ? "#111827" : h.color} roughness={0.95} />
+          <meshStandardMaterial color={theme.hillColors[i % 3]} roughness={0.95} />
         </mesh>
       ))}
 
@@ -379,7 +452,6 @@ export function WorldScenery({ isNight }: { isNight: boolean }) {
         );
       })}
 
-      {/* 3D Diegetic Painted Steel Directional Signs */}
       {WAYFINDING_SIGNS.map((sign, i) => (
         <group key={`sign-${i}`} position={sign.pos} rotation={[0, sign.rotY, 0]}>
           <mesh position={[0, 1.25, 0]} castShadow>
@@ -401,7 +473,6 @@ export function WorldScenery({ isNight }: { isNight: boolean }) {
         </group>
       ))}
 
-      {/* SE Cargo & Demolition Yard Pad [27, 0, 25] */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[27, 0.01, 25]} receiveShadow>
         <planeGeometry args={[20, 20]} />
         <meshStandardMaterial color="#334155" roughness={0.9} />

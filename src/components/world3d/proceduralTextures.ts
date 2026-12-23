@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { type WorldThemeConfig } from "./worldThemes";
 
 export function createAsphaltTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -29,25 +30,28 @@ export function createAsphaltTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export function createWarmTerrainTexture(isNight: boolean): THREE.CanvasTexture {
+export function createWarmTerrainTexture(theme: WorldThemeConfig): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
 
-  // Bruno-inspired warm sunlit terracotta-sand palette vs cool twilight slate-meadow
-  ctx.fillStyle = isNight ? "#0f1724" : "#e3a87d";
+  ctx.fillStyle = theme.groundBase;
   ctx.fillRect(0, 0, 512, 512);
 
+  const [gMul, bMul] = theme.groundRgbMultiplier;
   for (let i = 0; i < 22000; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
-    if (isNight) {
-      const b = 22 + Math.floor(Math.random() * 18);
-      ctx.fillStyle = `rgb(${Math.floor(b * 0.65)}, ${Math.floor(b * 0.85)}, ${b})`;
+    if (theme.isNight) {
+      const v = 20 + Math.floor(Math.random() * 18);
+      ctx.fillStyle = `rgb(${Math.floor(v * 0.65)}, ${Math.floor(v * gMul)}, ${Math.floor(v * bMul)})`;
+    } else if (theme.id === "alpine") {
+      const v = 132 + Math.floor(Math.random() * 34);
+      ctx.fillStyle = `rgb(${Math.min(255, Math.floor(v * 0.92))}, ${Math.min(255, Math.floor(v * gMul))}, ${Math.min(255, Math.floor(v * bMul))})`;
     } else {
-      const base = 205 + Math.floor(Math.random() * 34);
-      ctx.fillStyle = `rgb(${base}, ${Math.floor(base * 0.72)}, ${Math.floor(base * 0.52)})`;
+      const base = 198 + Math.floor(Math.random() * 36);
+      ctx.fillStyle = `rgb(${base}, ${Math.floor(base * gMul)}, ${Math.floor(base * bMul)})`;
     }
     ctx.fillRect(x, y, 2, 2);
   }

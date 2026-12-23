@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Share2, BookOpen } from "lucide-react";
 import Link from "next/link";
@@ -8,11 +9,21 @@ const CATEGORY_COLORS: Record<string, { border: string; badge: string; text: str
   ENGINEERING: { border: "border-l-primary", badge: "bg-primary/10 border-primary/25 text-primary", text: "group-hover:text-primary" },
   DEPLOYMENT: { border: "border-l-accent", badge: "bg-accent/10 border-accent/25 text-accent", text: "group-hover:text-accent" },
   SYSTEMS: { border: "border-l-secondary", badge: "bg-secondary/10 border-secondary/25 text-secondary", text: "group-hover:text-secondary" },
+  COMMUNITY: { border: "border-l-emerald-500", badge: "bg-emerald-500/10 border-emerald-500/25 text-emerald-500", text: "group-hover:text-emerald-500" },
+  ACHIEVEMENT: { border: "border-l-amber-500", badge: "bg-amber-500/10 border-amber-500/25 text-amber-500", text: "group-hover:text-amber-500" },
 };
 
 import { posts } from "@/data/posts";
 
-export default function Posts() {
+export default function Posts({ limit }: { limit?: number }) {
+  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+  const categories = ["ALL", ...Array.from(new Set(posts.map((p) => p.category)))];
+
+  const filteredPosts = selectedCategory === "ALL"
+    ? posts
+    : posts.filter((p) => p.category === selectedCategory);
+  const visiblePosts = limit ? filteredPosts.slice(0, limit) : filteredPosts;
+
   return (
     <section id="posts" className="section-gap relative overflow-hidden bg-background/40 border-t border-theme">
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
@@ -37,8 +48,28 @@ export default function Posts() {
             Access Archives <div className="w-10 h-[1px] bg-theme-strong group-hover:w-16 group-hover:bg-secondary transition-all" />
           </Link>
         </div>
+
+        {!limit && (
+          <div className="flex flex-wrap gap-2 mb-10">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border transition-colors ${
+                  selectedCategory === cat
+                    ? "border-primary bg-primary/15 text-primary"
+                    : "border-theme bg-surface/50 text-muted hover:text-foreground"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {posts.length === 0 ? (
+          {visiblePosts.length === 0 ? (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -68,7 +99,7 @@ export default function Posts() {
               <div className="absolute bottom-4 right-4 w-4 h-4 border-b border-r border-theme-strong opacity-40" />
             </motion.div>
           ) : (
-            posts.map((post, index) => {
+            visiblePosts.map((post, index) => {
               const colors = CATEGORY_COLORS[post.category] ?? CATEGORY_COLORS.ENGINEERING;
               const postUrl = `/posts/${post.slug}`;
               return (

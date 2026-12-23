@@ -31,6 +31,7 @@ export default function About() {
                   src="/profile.jpg" 
                   alt="Gaurav Raju Nawale" 
                   fill
+                  sizes="(max-width: 1024px) 100vw, 480px"
                   className="object-cover filter grayscale hover:grayscale-0 transition-all duration-700"
                 />
                 <div className="absolute inset-0 bg-primary/10 mix-blend-overlay" />
@@ -75,7 +76,7 @@ export default function About() {
 
               <div className="space-y-6 text-sm md:text-base text-muted leading-relaxed font-mono">
                 <p className="first-letter:text-4xl first-letter:font-black first-letter:text-primary first-letter:mr-3 first-letter:float-left">
-                  I’m a <span className="text-foreground font-bold">Computer Science Engineering student</span> and builder focused on creating real-world digital solutions. I enjoy turning ideas into scalable products, especially in web development and automation systems.
+                  I’m a <span className="text-foreground font-bold">Computer Engineering student</span> and builder focused on creating real-world digital solutions. I enjoy turning ideas into scalable products, especially in web development and automation systems.
                 </p>
                 
                 <p>
@@ -86,15 +87,25 @@ export default function About() {
                   I’m also exploring emerging technologies like <span className="text-secondary font-bold">Brain-Computer Interfaces (BCI)</span>, with a growing interest in understanding how human cognition can interact directly with computing systems.
                 </p>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
                   <div className="glass p-5 border-l-2 border-primary/40 bg-primary/5">
-                    <p className="text-[10px] font-black text-primary uppercase tracking-widest mb-2">Core Philosophy</p>
-                    <p className="text-sm text-muted">Execution over theory. Focusing on system design, problem-solving, and continuous improvement.</p>
+                    <p className="text-[10px] font-black text-primary uppercase tracking-widest mb-2">Origin Story // CertiOwn</p>
+                    <p className="text-sm text-muted">Started in first-year B.Tech after seeing manual certificate bottlenecks at ICEM—built an async Flask + Celery pipeline with role-based access and public verification.</p>
                   </div>
                   <div className="glass p-5 border-l-2 border-secondary/40 bg-secondary/5">
-                    <p className="text-[10px] font-black text-secondary uppercase tracking-widest mb-2">Leadership</p>
-                    <p className="text-sm text-muted">Managing academic and technical initiatives, gaining experience in coordination and execution.</p>
+                    <p className="text-[10px] font-black text-secondary uppercase tracking-widest mb-2">Institutional Execution</p>
+                    <p className="text-sm text-muted">Shipped production portals for SDETM 2026 &amp; Unnat Bharat Abhiyan (ICEM), and coordinated Technofest 2026 &amp; SPPU SDC audits as Technical Secretary.</p>
                   </div>
+                </div>
+
+                <div className="glass p-5 border border-primary/20 bg-surface-alt/30 rounded-sm">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <p className="text-[10px] font-black text-primary uppercase tracking-widest">Currently Building</p>
+                  </div>
+                  <p className="text-sm text-muted">
+                    Hardening CertiOwn for multi-tenant SaaS onboarding, documenting system architecture case studies, and exploring applied ML &amp; Brain-Computer Interface (BCI) research.
+                  </p>
                 </div>
 
                 <p className="pt-4 border-t border-theme">

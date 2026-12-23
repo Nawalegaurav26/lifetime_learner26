@@ -1,9 +1,7 @@
 import Hero from "@/components/Hero";
 import About from "@/components/AboutHome";
 import Projects from "@/components/ProjectsHome";
-import SocialProof from "@/components/SocialProof";
 import Posts from "@/components/Posts";
-import Newsletter from "@/components/Newsletter";
 import Contact from "@/components/Contact";
 import type { Metadata } from "next";
 
@@ -38,9 +36,7 @@ export default function Home() {
       <Hero />
       <About />
       <Projects />
-      <SocialProof />
-      <Posts />
-      <Newsletter />
+      <Posts limit={3} />
       <Contact />
     </main>
   );

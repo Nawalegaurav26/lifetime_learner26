@@ -99,7 +99,7 @@ export default function Hero() {
             transition={{ delay: 0.9, duration: 1 }}
             className="text-sm md:text-base max-w-2xl mx-auto mt-4 mb-12 leading-relaxed text-muted-2"
           >
-            I am a passionate System Architect and SaaS Founder with a strong drive for building scalable, autonomous solutions. I love transforming complex ideas into intuitive, high-performance systems.
+            Founder of CertiOwn—a bulk certificate issuance and verification platform built with Flask, Celery, and Docker—and full-stack builder of production portals for ICEM Pune and Unnat Bharat Abhiyan.
           </motion.p>
 
           {/* CTA Buttons */}

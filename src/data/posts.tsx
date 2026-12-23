@@ -14,6 +14,207 @@ export interface Post {
 
 export const posts: Post[] = [
   {
+    title: "How We Facilitated an IIT Bombay × ICEM MoU for Pune Zonals",
+    excerpt: "The story of how we initiated talks with the Techfest IIT Bombay team, aligned with Dr. Nilesh Uke Sir and Prof. Vijay Kumar Saini Sir, and executed Pune Zonals at ICEM.",
+    date: "DEC 22, 2026",
+    readTime: "4 MIN READ",
+    category: "COMMUNITY",
+    slug: "iit-bombay-icem-mou-pune-zonals-playbook",
+    content: (
+      <>
+        <p className="text-xl text-foreground/80 leading-relaxed font-medium mb-6">
+          Hosting the first-ever Techfest, IIT Bombay Pune Zonals at Indira College of Engineering and Management (ICEM), Pune was a collective milestone. Serving as the Student Coordinator and Single Point of Contact (SPOC) from ICEM, I got to see firsthand how much trust and teamwork it takes to turn an initial conversation into an official MoU.
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">1. Initiating the Conversation with the Techfest Team</h3>
+        <p className="text-muted leading-relaxed mb-6">
+          It started with early discussions with the Techfest, IIT Bombay team about bringing Pune Zonals to our campus. From the beginning, both sides wanted a smooth, well-structured collaboration—one that would give students across the Pune region a chance to experience competitions like RoboReach and ThetaShift right at ICEM.
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">2. Aligning with Leadership &amp; Faculty at ICEM</h3>
+        <p className="text-muted leading-relaxed mb-6">
+          Once the initial scope was clear, we sat down with our Director, <strong>Dr. Nilesh Uke Sir</strong>, and our Faculty Coordinator, <strong>Prof. Vijay Kumar Saini Sir</strong>. Their guidance, encouragement, and institutional backing made all the difference. Having leadership and faculty walk through the requirements with us helped bridge the gap between a student-led proposal and a formal Memorandum of Understanding (MoU).
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">3. Working Together as One Team</h3>
+        <p className="text-muted leading-relaxed mb-6">
+          After the MoU was finalized, the real work began. As SPOC, my role was simply to keep the communication flowing cleanly between the Techfest IIT Bombay team, our college management, faculty coordinators, committee heads, and student volunteers.
+        </p>
+        <ul className="list-disc pl-6 text-muted space-y-3 mb-8 font-mono text-sm">
+          <li><strong>Institutional Support:</strong> Continuous guidance from Dr. Nilesh Uke Sir and Prof. Vijay Kumar Saini Sir kept every logistical and administrative step on track.</li>
+          <li><strong>Committee Coordination:</strong> Student leads across RoboReach, ThetaShift, registrations, and hospitality stepped up to handle participant queries, travel, and on-ground operations.</li>
+          <li><strong>Shared Ownership:</strong> Every volunteer, faculty member, and Techfest coordinator contributed to making the event welcoming and memorable for everyone who attended.</li>
+        </ul>
+
+        <blockquote className="my-10 pl-6 border-l-2 border-primary text-lg font-bold text-foreground italic bg-primary/5 py-6 pr-6 rounded-r-md">
+          &quot;Big campus milestones happen when students take initiative and mentors like Dr. Nilesh Uke Sir and Prof. Vijay Kumar Saini Sir trust them enough to back it.&quot;
+        </blockquote>
+      </>
+    ),
+  },
+  {
+    title: "Google Gemini on Campus: Practical AI Workflows Students Actually Use",
+    excerpt: "What I've seen actually click with engineering students during #TeamGemini campus sessions—beyond generic chatbot prompts.",
+    date: "DEC 18, 2026",
+    readTime: "4 MIN READ",
+    category: "ENGINEERING",
+    slug: "google-gemini-on-campus-practical-workflows",
+    content: (
+      <>
+        <p className="text-xl text-foreground/80 leading-relaxed font-medium mb-6">
+          After running campus sessions and conversations as part of the Google Student Ambassador 2026 – Team Gemini cohort (GID: 7979), one thing became obvious pretty quickly: students get bored of &quot;write me a poem&quot; AI demos in five minutes. What actually sticks is showing how Gemini saves time on real coursework, debugging, and project prep.
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">1. Turning Messy Lecture Notes into Active Revision</h3>
+        <p className="text-muted leading-relaxed mb-6">
+          Instead of asking for a generic summary, students got way better results when they pasted their own rough class notes or syllabus topics and asked Gemini to quiz them with short scenario-based questions—especially before practical vivas and semester exams.
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">2. Explaining Error Traces Instead of Blindly Copying Code</h3>
+        <p className="text-muted leading-relaxed mb-6">
+          In coding labs and hackathon prep, the biggest trap is pasting an entire assignment and copying the output without understanding it. The workflow that worked best was pasting the exact stack trace plus the 15 lines around it, and asking: <em>&quot;Explain why this broke in plain terms and show two ways to fix it.&quot;</em>
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">3. Structuring Project Proposals &amp; Technical Docs</h3>
+        <p className="text-muted leading-relaxed mb-6">
+          Whether it&apos;s a mini-project synopsis, a sponsorship deck, or a README, starting from a blank page slows everyone down. Using Gemini to turn rough bullet points into a structured first draft—and then editing it in your own voice—cuts the friction in half while keeping the work genuinely yours.
+        </p>
+
+        <blockquote className="my-10 pl-6 border-l-2 border-secondary text-lg font-bold text-foreground italic bg-secondary/5 py-6 pr-6 rounded-r-md">
+          &quot;AI is most useful on campus when it acts like a patient senior who helps you debug and structure your thinking—not a shortcut that replaces learning.&quot;
+        </blockquote>
+      </>
+    ),
+  },
+  {
+    title: "From Rank 35 to All-India Rank 5 & Pune Zonals SPOC: Techfest IIT Bombay 2026",
+    excerpt: "How facilitating the IIT Bombay Techfest × ICEM Pune MoU, coordinating Pune Zonals, and judging RoboReach finals at IIT Bombay led to All-India Rank 5 with 5,955 points.",
+    date: "DEC 20, 2026",
+    readTime: "4 MIN READ",
+    category: "COMMUNITY",
+    slug: "techfest-iit-bombay-rank-5-pune-zonals",
+    content: (
+      <>
+        <p className="text-xl text-foreground/80 leading-relaxed font-medium mb-6">
+          Wrapping up Techfest, IIT Bombay 2026 (15–19 December) as an Organiser &amp; Official College Ambassador with <strong>All-India Rank 5</strong> (5,955 Ambassador Points, CA ID: CA-052915150550) has been one of the most intense operational experiences of my engineering journey.
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">1. Bringing Techfest Pune Zonals to ICEM</h3>
+        <p className="text-muted leading-relaxed mb-6">
+          As Single Point of Contact (SPOC) and Overall Student Coordinator, I worked between the Techfest IIT Bombay team and Indira College of Engineering and Management (ICEM), Pune to facilitate the Memorandum of Understanding (MoU) and host the first-ever Techfest Pune Zonals on campus—coordinating RoboReach and ThetaShift committees, registrations, and logistics.
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">2. On-Site Execution at IIT Bombay</h3>
+        <ul className="list-disc pl-6 text-muted space-y-3 mb-8 font-mono text-sm">
+          <li><strong>Competition Operations:</strong> Coordinated RoboReach, ThetaShift, and Meshmerize, and managed two competition events during the final rounds.</li>
+          <li><strong>Judging &amp; Evaluation:</strong> Served as a judge for RoboReach and evaluator for ThetaShift alongside the IIT Bombay organising team.</li>
+          <li><strong>Web &amp; Outreach:</strong> Built promotional landing pages, drafted sponsorship proposals, and led campus and corporate outreach.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    title: "Building a Fault-Tolerant Bulk Mailing Engine in Python",
+    excerpt: "Parsing Excel rosters, interpolating dynamic templates, throttling SMTP dispatch, and tracking per-recipient delivery status without silent failures.",
+    date: "NOV 15, 2026",
+    readTime: "4 MIN READ",
+    category: "ENGINEERING",
+    slug: "python-bulk-mailing-engine-architecture",
+    content: (
+      <>
+        <p className="text-xl text-foreground/80 leading-relaxed font-medium mb-6">
+          Sending personalized outreach or institutional notices to hundreds of recipients looks simple until an Excel column has a trailing space, an SMTP server rate-limits mid-batch, or you need to know exactly who received what.
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">Core Design Decisions</h3>
+        <ul className="list-disc pl-6 text-muted space-y-3 mb-8 font-mono text-sm">
+          <li><strong>Pre-Dispatch Roster Validation:</strong> Every row from Excel/CSV is normalized and checked for malformed emails and missing template placeholders before a single message is queued.</li>
+          <li><strong>Dynamic Template Interpolation:</strong> Placeholders map cleanly to spreadsheet headers, preventing copy-paste errors across personalized campaigns.</li>
+          <li><strong>Per-Recipient State Tracking:</strong> Each dispatch records queued, sent, or failed status with error context so retries only target failed recipients.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    title: "Why CertiOwn Uses Celery + Redis for Bulk Certificate Delivery",
+    excerpt: "Generating 300+ personalized PDFs and dispatching SMTP emails inside a single Flask request causes timeouts. Here is how decoupling ingestion from async workers fixed it.",
+    date: "AUG 2026",
+    readTime: "4 MIN READ",
+    category: "ENGINEERING",
+    slug: "certiown-celery-redis-async-pipeline",
+    content: (
+      <>
+        <p className="text-xl text-foreground/80 leading-relaxed font-medium mb-6">
+          When an institution uploads a CSV of 300+ event participants, generating PDFs and sending emails synchronously inside a web request is the fastest way to hit worker timeouts and leave half a batch undelivered.
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">The Bottleneck</h3>
+        <p className="text-muted leading-relaxed mb-6">
+          In CertiOwn&apos;s earliest prototype, a single Flask route parsed the participant list, rendered each certificate with embedded QR verification links, and opened SMTP connections inline. Beyond ~40 recipients, Gunicorn workers stalled and partial failures were impossible to retry cleanly.
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">The Async Architecture</h3>
+        <ul className="list-disc pl-6 text-muted space-y-3 mb-8 font-mono text-sm">
+          <li><strong>Ingestion &amp; Validation:</strong> Flask validates the CSV schema and role permissions, then returns an immediate job ID to the admin dashboard.</li>
+          <li><strong>Redis Broker + Celery Workers:</strong> Each certificate-and-email unit is enqueued as an isolated Celery task so transient SMTP rate limits only retry the affected recipient.</li>
+          <li><strong>Dockerized Runtime:</strong> Packaging Flask, Celery, Redis, and system font libraries in Docker eliminated font-rendering drift between local dev and production Linux hosts.</li>
+        </ul>
+
+        <blockquote className="my-10 pl-6 border-l-2 border-primary text-lg font-bold text-foreground italic bg-primary/5 py-6 pr-6 rounded-r-md">
+          &quot;Reliability in institutional software isn&apos;t about flashy UI—it&apos;s making sure participant #287 gets their certificate even if the mail server throttles at #150.&quot;
+        </blockquote>
+      </>
+    ),
+  },
+  {
+    title: "Designing Tamper-Evident Certificate Verification Without Blockchain",
+    excerpt: "How CertiOwn uses deterministic certificate IDs, server-side lookup records, and role-isolated admin panels to keep institutional verification fast and verifiable.",
+    date: "JUL 2026",
+    readTime: "3 MIN READ",
+    category: "SYSTEMS",
+    slug: "certiown-tamper-evident-verification-design",
+    content: (
+      <>
+        <p className="text-xl text-foreground/80 leading-relaxed font-medium mb-6">
+          Static PDF certificates are trivial to edit. Yet most campus and conference workflows don&apos;t need gas fees or wallet UX—they need a fast, authoritative source of truth.
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">Why Server-Side Lookup Wins</h3>
+        <p className="text-muted leading-relaxed mb-6">
+          Every certificate issued through CertiOwn is assigned a unique, non-sequential verification ID stored alongside the recipient name, event, issuing authority, and timestamp. The generated PDF embeds a QR code pointing directly to the public verification endpoint.
+        </p>
+
+        <ul className="list-disc pl-6 text-muted space-y-3 mb-8 font-mono text-sm">
+          <li><strong>Zero Client Trust:</strong> Verification never reads claims from the uploaded PDF—it queries the server record by ID.</li>
+          <li><strong>Role-Based Access Control (RBAC):</strong> Separate campus cells (SDC, UBA, Conferences) manage their own templates and batches without cross-department data exposure.</li>
+          <li><strong>Instant Revocation &amp; Auditability:</strong> Mistakes in spelling or issuance can be corrected or invalidated centrally without re-issuing static files blindly.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    title: "Shipping Institutional Portals: Lessons from SDETM 2026 & UBA ICEM",
+    excerpt: "What changes when you build production websites for an international conference and an IIT Bombay-linked government initiative under real institutional deadlines.",
+    date: "JUN 2026",
+    readTime: "4 MIN READ",
+    category: "DEPLOYMENT",
+    slug: "shipping-institutional-portals-sdetm-uba",
+    content: (
+      <>
+        <p className="text-xl text-foreground/80 leading-relaxed font-medium mb-6">
+          Building SDETM 2026 and the Unnat Bharat Abhiyan (UBA) portal for ICEM taught me that institutional engineering is mostly about information clarity, deployment discipline, and zero-friction updates.
+        </p>
+
+        <h3 className="text-2xl font-bold text-foreground mb-4 font-mono">What Actually Mattered in Production</h3>
+        <ul className="list-disc pl-6 text-muted space-y-3 mb-8 font-mono text-sm">
+          <li><strong>Structured Navigation:</strong> Conference authors need Call for Papers, Important Dates, and Registration within two clicks—never buried behind heavy animations.</li>
+          <li><strong>Search &amp; Metadata Hygiene:</strong> Clean canonical URLs, accurate OpenGraph tags, and automated Next.js sitemaps ensured researchers could find the official portal directly on Google.</li>
+          <li><strong>Predictable Rollouts:</strong> Git-backed Vercel deployments allowed rapid committee revisions without downtime.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
     title: "Bronze Kit – The Explorer | Google Student Ambassador Achievement",
     excerpt: "From organizing AI events on campus to receiving the Bronze Kit – The Explorer from the Google Student Ambassador Program. Proud to represent #TeamGemini as a Google Student Ambassador (GID: 7979).",
     date: "JUL 3, 2026",

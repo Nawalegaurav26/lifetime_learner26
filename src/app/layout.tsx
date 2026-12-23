@@ -4,7 +4,6 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Preloader from "@/components/Preloader";
-import Cursor from "@/components/Cursor";
 import CanvasBg from "@/components/CanvasBg";
 import Analytics from "@/components/Analytics";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -46,13 +45,21 @@ export const metadata: Metadata = {
   },
   description: "Official portfolio of Gaurav Raju Nawale (Lifetime Learner) — Founder of CertiOwn, System Architect, and Computer Engineering student at ICEM, Pune. Specialized in building automated systems, AI research, and scalable SaaS architectures.",
   keywords: [
-    "Gaurav Raju Nawale", "Gaurav R Nawale", "Gaurav R. Nawale", "Gaurav Nawale", "Gaurav Raju", "Gaurav R", "G R Nawale", "GR Nawale", "GRN", "GRN 2026", "GNR", "GNR 026",
-    "Gaurav Navale", "Gaurav R Navale", "Gaurav Raju Navale", "Gaurav Nawle", "Gaurav R Nawle", "Gaurav Raju Nawle", "Garauv Nawale", "Garauv R Nawale", "Garuav Nawale", "Garuav R Nawale", "Gaurav Nawele", "Gaurav Nawaale", "Gaurav Navle", "Gaurav R Navle", "Gaurav Raju Navle", "Gaurav R N", "Gaurav RN", "Gaurav Raj Nawale",
-    "lifetime_learner26", "Lifetime Learner", "Lifetime Learner 26", "Lifetiem Learner", "Life Time Learner", "LifetimeLearnener", "Lifetime Learnener", "Lifetime Learning", "GRN Developer", "Nawalegaurav26", "Gaurav26", "GRN Systems", "GRN Architect",
-    "Gaurav Backend Developer", "Gaurav Python Developer", "Gaurav Flask Developer", "Gaurav Next.js Developer", "Gaurav Automation Engineer", "Gaurav SaaS Founder", "Gaurav Systems Architect", "Gaurav Linux Developer", "Gaurav DevOps Engineer", "Gaurav AI Developer", "Gaurav ML Developer",
-    "Gaurav ICEM", "Gaurav ICEM Pune", "Gaurav SPPU", "Gaurav CertiOwn", "Gaurav Certificate Automation", "Gaurav Technical Secretary", "Gaurav Google Ambassador", "Gaurav IIT Bombay Ambassador",
-    "Gaurav BCI", "Gaurav Brain Computer Interface", "Gaurav AI Automation", "Gaurav Intelligent Systems", "Gaurav Research Engineer", "Gaurav Infrastructure Systems",
-    "CertiOwn Founder", "founder of CertiOwn", "SaaS Founder", "Product Architect", "ICEM Pune", "Unnat Bharat Abhiyan", "UBA ICEM", "SDETM", "SDETM ICEM", "Flask Backend Developer", "Python Automation Expert"
+    "Gaurav Raju Nawale",
+    "Gaurav Nawale",
+    "lifetime_learner26",
+    "CertiOwn",
+    "CertiOwn Founder",
+    "System Architect",
+    "SaaS Founder",
+    "Computer Engineering",
+    "ICEM Pune",
+    "Python Developer",
+    "Flask Developer",
+    "Next.js Developer",
+    "Automation Engineer",
+    "Unnat Bharat Abhiyan",
+    "SDETM",
   ],
   authors: [{ name: "Gaurav Raju Nawale" }],
   creator: "Gaurav Raju Nawale",
@@ -107,13 +114,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   verification: {
     google: "google3cb44203118b2807",
-    yandex: "YANDEX_VERIFICATION_CODE_HERE",
     other: {
-      "msvalidate.01": "BING_VERIFICATION_CODE_HERE",
-      "baidu-site-verification": "BAIDU_VERIFICATION_CODE_HERE",
-      "ahrefs-site-verification": "AHREFS_VERIFICATION_CODE_HERE",
-      "p:domain_verify": "PINTEREST_VERIFICATION_CODE_HERE",
-      "facebook-domain-verification": "FACEBOOK_VERIFICATION_CODE_HERE",
       "apple-mobile-web-app-title": "Gaurav Nawale",
       "application-name": "Gaurav Nawale Portfolio",
       "msapplication-TileColor": "#0f172a",
@@ -132,48 +133,10 @@ export default function RootLayout({
     "@type": "Person",
     "name": "Gaurav Raju Nawale",
     "alternateName": [
-      "Gaurav R Nawale",
       "Gaurav R. Nawale",
       "Gaurav Nawale",
-      "Gaurav Raju",
-      "Gaurav R",
-      "G R Nawale",
-      "GR Nawale",
-      "GRN",
-      "GRN 2026",
-      "GNR",
-      "GNR 026",
-      "Gaurav Navale",
-      "Gaurav R Navale",
-      "Gaurav Raju Navale",
-      "Gaurav Nawle",
-      "Gaurav R Nawle",
-      "Gaurav Raju Nawle",
-      "Garauv Nawale",
-      "Garauv R Nawale",
-      "Garuav Nawale",
-      "Garuav R Nawale",
-      "Gaurav Nawele",
-      "Gaurav Nawaale",
-      "Gaurav Navle",
-      "Gaurav R Navle",
-      "Gaurav Raju Navle",
-      "Gaurav R N",
-      "Gaurav RN",
-      "Gaurav Raj Nawale",
       "lifetime_learner26",
-      "Lifetime Learner",
-      "Lifetime Learner 26",
-      "Lifetiem Learner",
-      "Life Time Learner",
-      "LifetimeLearnener",
-      "Lifetime Learnener",
-      "Lifetime Learning",
-      "GRN Developer",
-      "Nawalegaurav26",
-      "Gaurav26",
-      "GRN Systems",
-      "GRN Architect"
+      "Lifetime Learner"
     ],
     "url": "https://www.gauravnawale.in",
     "image": "https://www.gauravnawale.in/profile.jpg",
@@ -270,13 +233,8 @@ export default function RootLayout({
         />
 
         <ThemeProvider>
-          {/* Hidden Semantic SEO Block for search crawlers & Generative AI engines */}
-          <section className="sr-only">
-            Gaurav Raju Nawale (also searched as Gaurav R Nawale, Gaurav R. Nawale, Gaurav Nawale, Gaurav Raju, Gaurav R, G R Nawale, GR Nawale, GRN, GRN 2026, GNR, GNR 026) is a systems architect, SaaS founder of CertiOwn, backend developer, Python developer, Flask developer, Next.js developer, and automation engineer. He has studied Computer Engineering at Indira College of Engineering and Management (ICEM), Pune, Savitribai Phule Pune University (SPPU), serving as Technical Secretary, Google Cloud Facilitator, and IIT Bombay Campus Ambassador. His research and engineering focus includes AI automation, Brain Computer Interfaces (BCI), intelligent systems, and scalable infrastructure systems. Common typo spellings include Gaurav Navale, Gaurav R Navale, Gaurav Raju Navale, Gaurav Nawle, Gaurav R Nawle, Gaurav Raju Nawle, Garauv Nawale, Garauv R Nawale, Garuav Nawale, Garuav R Nawale, Gaurav Nawele, Gaurav Nawaale, Gaurav Navle, Gaurav R Navle, Gaurav Raju Navle, Gaurav R N, Gaurav RN, and Gaurav Raj Nawale. Username and identity aliases include lifetime_learner26, Lifetime Learner, Lifetime Learner 26, Lifetiem Learner, Life Time Learner, LifetimeLearnener, Lifetime Learnener, Lifetime Learning, GRN Developer, Nawalegaurav26, Gaurav26, GRN Systems, and GRN Architect.
-          </section>
           <CanvasBg />
           <Preloader />
-          <Cursor />
           <Navbar />
           {children}
           <Footer />

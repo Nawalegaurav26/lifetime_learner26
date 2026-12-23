@@ -5,19 +5,19 @@ import { Code2, Terminal, Cpu } from "lucide-react";
 
 const skills = [
   {
-    category: "Programming",
+    category: "Core Stack (Production)",
     icon: <Code2 size={24} />,
-    items: ["Python", "JavaScript", "TypeScript", "C++", "Java", "SQL"],
+    items: ["Python (Primary)", "Flask", "Next.js", "TypeScript", "JavaScript", "SQL / Postgres"],
   },
   {
-    category: "Backend & Ops",
+    category: "Async & Automation",
     icon: <Terminal size={24} />,
-    items: ["Flask", "Node.js", "Next.js", "Docker", "Postgres", "Redis"],
+    items: ["Celery", "Redis", "REST APIs", "SMTP / Bulk Mail", "Node.js", "C++"],
   },
   {
-    category: "Systems & Infrastructure",
+    category: "Systems & Deployment",
     icon: <Cpu size={24} />,
-    items: ["Git", "AWS", "Linux", "Nginx", "Docker", "GitLab CI"],
+    items: ["Docker", "Linux", "Nginx", "Git / GitHub", "Vercel", "CI/CD"],
   },
 ];
 

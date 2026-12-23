@@ -109,7 +109,7 @@ const recognitions: Recognition[] = [
     description:
       "Honored to be recognized as the Best Student of Library by the Library Department of ICEM. This award is not just a certificate — it's a reminder that consistent learning, dedication, and the habit of seeking knowledge always pay off.",
     date: "MAY 2025",
-    status: "VERIFIED",
+    status: "ARCHIVED",
     statusColor: "text-amber-600 dark:text-amber-400",
     accentColor: "#f59e0b",
     category: "ACADEMIC-AWARD",
@@ -124,6 +124,37 @@ const recognitions: Recognition[] = [
       "/Recognitions/Best Library User Award 2025 image4.jpg",
     ],
     tags: ["ICEM", "Library Award", "Academic Excellence", "May 2025"],
+  },
+  {
+    id: "rec-005",
+    archiveId: "REC-005",
+    title: "Google Student Ambassador — Bronze Kit (The Explorer)",
+    issuedBy: "Google Student Ambassador Program",
+    authority: "Google Program 2026–27 (GID: 7979)",
+    description:
+      "Selected after screening and video interview rounds to represent #TeamGemini on campus, organizing AI awareness sessions and earning the Bronze Tier – The Explorer recognition.",
+    date: "JUL 2026",
+    status: "ARCHIVED",
+    statusColor: "text-violet-600 dark:text-violet-400",
+    accentColor: "#8b5cf6",
+    category: "PROGRAM-MILESTONE",
+    imageUrl: "/post/bronze_kit/bronze_kit_1.png",
+    tags: ["Google AI", "Gemini", "Campus Ambassador", "Jul 2026"],
+  },
+  {
+    id: "rec-006",
+    archiveId: "REC-006",
+    title: "All-India Rank 5 — Techfest IIT Bombay College Ambassador",
+    issuedBy: "Techfest, IIT Bombay",
+    authority: "Asia's Largest Science & Technology Festival (CA ID: CA-052915150550)",
+    description:
+      "Secured All-India College Ambassador Rank 5 with 5,955 Ambassador Points, served as SPOC for the first-ever Techfest Pune Zonals at ICEM (MoU coordination), and judged/evaluated RoboReach and ThetaShift finals at IIT Bombay.",
+    date: "DEC 2026",
+    status: "ARCHIVED",
+    statusColor: "text-violet-600 dark:text-violet-400",
+    accentColor: "#8b5cf6",
+    category: "PROGRAM-MILESTONE",
+    tags: ["IIT Bombay", "Techfest", "Rank 5", "Pune Zonals SPOC"],
   },
 ];
 

@@ -41,7 +41,7 @@ export default function Contact() {
                 className="section-label text-primary mb-8"
               >
                 <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                Establish the Uplink
+                Get in Touch
               </motion.div>
               <h2 className="text-4xl md:text-6xl font-bold text-foreground tracking-tight leading-tight font-mono uppercase mb-6">
                 {"Let's"}{" "}
@@ -79,19 +79,19 @@ export default function Contact() {
               <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-primary via-secondary to-accent rounded-t-2xl" />
               <form onSubmit={handleSubmit} className="space-y-7 mt-2">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-primary uppercase tracking-[0.2em] font-mono">Your Designation</label>
-                  <input type="text" value={designation} onChange={(e) => setDesignation(e.target.value)} className="w-full px-5 py-3.5 bg-background/50 border border-theme rounded-lg focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all duration-300 font-mono text-sm text-foreground placeholder:text-muted-2" placeholder="Enter designation" />
+                  <label className="text-[10px] font-black text-primary uppercase tracking-[0.2em] font-mono">Your Name / Role</label>
+                  <input type="text" value={designation} onChange={(e) => setDesignation(e.target.value)} className="w-full px-5 py-3.5 bg-background/50 border border-theme rounded-lg focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all duration-300 font-mono text-sm text-foreground placeholder:text-muted-2" placeholder="e.g. Recruiter, Founder, Engineer" />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-primary uppercase tracking-[0.2em] font-mono">Comlink Address</label>
-                  <input type="email" className="w-full px-5 py-3.5 bg-background/50 border border-theme rounded-lg focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all duration-300 font-mono text-sm text-foreground placeholder:text-muted-2" placeholder="Enter email" />
+                  <label className="text-[10px] font-black text-primary uppercase tracking-[0.2em] font-mono">Email Address</label>
+                  <input type="email" required className="w-full px-5 py-3.5 bg-background/50 border border-theme rounded-lg focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all duration-300 font-mono text-sm text-foreground placeholder:text-muted-2" placeholder="you@example.com" />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-primary uppercase tracking-[0.2em] font-mono">Transmission Payload</label>
-                  <textarea rows={4} className="w-full px-5 py-3.5 bg-background/50 border border-theme rounded-lg focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all duration-300 font-mono text-sm text-foreground resize-none placeholder:text-muted-2" placeholder="Awaiting input..." />
+                  <label className="text-[10px] font-black text-primary uppercase tracking-[0.2em] font-mono">Message</label>
+                  <textarea rows={4} required className="w-full px-5 py-3.5 bg-background/50 border border-theme rounded-lg focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all duration-300 font-mono text-sm text-foreground resize-none placeholder:text-muted-2" placeholder="Tell me about your project, role, or idea..." />
                 </div>
                 <button type="submit" className="w-full py-4 bg-primary text-white rounded-lg font-bold flex items-center justify-center gap-3 hover:bg-primary-dark transition-all duration-300 shadow-[0_0_20px_var(--primary-glow)] hover:shadow-[0_0_28px_var(--primary-glow)] font-mono tracking-widest uppercase text-sm hover:scale-[1.02] active:scale-[0.98]">
-                  Transmit <Send size={16} />
+                  Send Message <Send size={16} />
                 </button>
               </form>
             </motion.div>

@@ -613,27 +613,7 @@ body::after {
   transition: none !important;
 }
 
-/* ══════════════════════════════════════════════════
-   CUSTOM CURSOR STYLES
-══════════════════════════════════════════════════ */
-@media (pointer: fine) {
-  body {
-    cursor: none;
-  }
-  
-  a, button, [role="button"], select, [data-magnetic="true"] {
-    cursor: none;
-  }
-  
-  input, textarea {
-    cursor: text;
-  }
-  
-  /* Prevent default theme transition on cursor elements to avoid lag */
-  #custom-cursor, #custom-cursor * {
-    transition: none !important;
-  }
-}
+/* Native pointer preserved for zero-latency interaction */
 
 @keyframes terminal-blink {
   0%, 100% { opacity: 1; }

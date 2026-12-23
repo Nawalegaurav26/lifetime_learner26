@@ -98,9 +98,9 @@ export default function Footer() {
             </div>
           </div>
           <div className="md:text-right space-y-5">
-            <h4 className="text-[10px] font-black uppercase tracking-[0.3em] font-mono" style={{ color: "var(--primary)" }}>System Status</h4>
+            <h4 className="text-[10px] font-black uppercase tracking-[0.3em] font-mono" style={{ color: "var(--primary)" }}>Build Info</h4>
             <div className="space-y-3">
-              {[{ label: "Uptime", value: "99.9%" }, { label: "Version", value: "3.4.0" }, { label: "Latency", value: "24ms" }].map((item) => (
+              {[{ label: "Runtime", value: "Next.js 15" }, { label: "Release", value: "v3.4.0" }, { label: "Base", value: "Pune, IN" }].map((item) => (
                 <div key={item.label} className="flex items-center justify-between md:justify-end gap-4">
                   <span className="text-[10px] font-mono uppercase tracking-widest" style={{ color: "var(--muted-2)" }}>{item.label}</span>
                   <span className="text-[10px] font-bold font-mono uppercase tracking-widest" style={{ color: "var(--muted)" }}>{item.value}</span>

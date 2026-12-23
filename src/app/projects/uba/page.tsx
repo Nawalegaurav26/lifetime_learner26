@@ -414,6 +414,7 @@ const TimelineItem = ({ item, index }: { item: TimelineData; index: number }) =>
             src={item.image} 
             alt={item.title}
             fill
+            sizes="(max-width: 768px) 100vw, 50vw"
             className="object-cover transition-transform duration-700 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-background/40 via-transparent to-transparent"></div>

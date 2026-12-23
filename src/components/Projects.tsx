@@ -2,12 +2,12 @@
 
 import { motion } from "framer-motion";
 import { 
-  Play, 
   Lock, 
   Globe, 
   Layout,
   Layers,
-  AlertCircle
+  ArrowRight,
+  Cpu
 } from "lucide-react";
 import { GithubIcon as Github } from "./Icons";
 import Link from "next/link";
@@ -38,92 +38,56 @@ interface Project {
   links: ProjectLink[];
 }
 
-// Placeholder component for "Coming Soon" media
-const ComingSoonMedia = ({ title }: { title: string }) => (
-  <div className="relative aspect-video w-full h-full flex flex-col items-center justify-center bg-surface-alt/40 backdrop-blur-sm border border-theme overflow-hidden group">
-    {/* Animated scanning line */}
-    <motion.div 
-      animate={{ top: ["0%", "100%", "0%"] }}
-      transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-      className="absolute left-0 right-0 h-[1px] bg-primary/30 z-10 shadow-[0_0_10px_var(--primary-glow)]"
-    />
-    
-    {/* Grid Background */}
-    <div className="absolute inset-0 subtle-grid opacity-30" />
-    
-    <AlertCircle className="text-muted-2 mb-4 group-hover:text-primary/60 transition-colors" size={48} />
-    <div className="text-center px-6">
-      <h4 className="text-sm font-black text-muted-2 uppercase tracking-[0.3em] font-mono mb-2">
-        Visual Asset Pending
-      </h4>
-      <p className="text-[10px] text-muted-2 font-mono uppercase tracking-widest">
-        {title}
-      </p>
-    </div>
-
-    {/* HUD corners */}
-    <div className="absolute top-4 left-4 w-4 h-4 border-t border-l border-theme-strong opacity-40" />
-    <div className="absolute top-4 right-4 w-4 h-4 border-t border-r border-theme-strong opacity-40" />
-    <div className="absolute bottom-4 left-4 w-4 h-4 border-b border-l border-theme-strong opacity-40" />
-    <div className="absolute bottom-4 right-4 w-4 h-4 border-b border-r border-theme-strong opacity-40" />
-  </div>
-);
-
 const projects: Project[] = [
   {
     id: "certiown",
     title: "CertiOwn",
     subtitle: "Institutional Certificate Automation",
-    description: "Certificate automation and verification platform developed for institutional workflows, workshops, conferences, and academic activities.",
-    tech: ["Flask", "Automation", "SaaS", "SMTP"],
+    description: "Certificate automation and verification platform built for institutional workflows, workshops, and conferences.",
+    tech: ["Flask", "Celery", "Redis", "Docker"],
     highlights: [
-      "Bulk certificate generation & verification",
-      "Automated distribution with real-time tracking",
-      "Customizable institutional templates",
-      "Secure administrative control panel"
+      "Decoupled bulk PDF/SMTP jobs via Celery + Redis so large batches never block HTTP workers",
+      "Server-side ID verification endpoint prevents client-side PDF tampering",
+      "Role-isolated admin panels for separate campus cells and SPPU-sponsored events"
     ],
     status: "Private",
-    accessNote: "Private project — demo and preview available on request.",
+    accessNote: "Institutional data is private — explore the live architecture & verification sandbox.",
     image: "/certiown.png",
-    href: "/projects#certiown",
+    href: "/projects/certiown",
     links: [
-      { label: "View Preview", href: "#", icon: <Layout size={14} /> },
-      { label: "Watch Demo", href: "#", icon: <Play size={14} /> },
-      { label: "Request Access", href: "#", icon: <Lock size={14} />, primary: true }
+      { label: "Architecture & Sandbox", href: "/projects/certiown", icon: <Cpu size={14} />, special: true },
+      { label: "Request Walkthrough", href: "/contact", icon: <Lock size={14} />, primary: true }
     ]
   },
   {
     id: "mailing",
     title: "Mailing Automation System",
     subtitle: "Enterprise Bulk Communication",
-    description: "A smart bulk mailing system with personalized communication and real-time delivery tracking.",
-    tech: ["Python", "Automation", "Excel Integration", "Tracking"],
+    description: "Automated bulk mailing engine with Excel ingestion, template variable interpolation, and per-recipient delivery tracking.",
+    tech: ["Python", "SMTP", "Excel Parsing", "Tracking"],
     highlights: [
-      "Excel-based bulk mailing",
-      "Dynamic placeholders",
-      "Real-time status tracking",
-      "Gmail-like admin interface"
+      "Parses Excel/CSV rosters and validates recipient payloads before queue dispatch",
+      "Throttled SMTP dispatch with per-recipient delivery state and failure logging",
+      "Dynamic template placeholders eliminate manual copy-paste errors in outreach"
     ],
     status: "Private",
-    accessNote: "Private project — demo available.",
+    accessNote: "Internal automation tool — architecture walkthrough available on request.",
     image: "/mailing.png",
-    href: "/projects#mailing",
+    href: "/contact",
     links: [
-      { label: "Watch Demo", href: "#", icon: <Play size={14} /> },
-      { label: "View Preview", href: "#", icon: <Layout size={14} />, primary: true }
+      { label: "Request Walkthrough", href: "/contact", icon: <Lock size={14} />, primary: true }
     ]
   },
   {
     id: "sdetm",
     title: "SDETM ICEM",
     subtitle: "International Conference Portal",
-    description: "A fully functional academic conference website designed to manage event information and improve digital presence.",
-    tech: ["Next.js", "SEO", "Responsive Design", "Academic UI"],
+    description: "Official academic conference website for SDETM 2026, built for fast navigation, paper submission clarity, and search visibility.",
+    tech: ["Next.js", "SEO", "Responsive UI", "Deployment"],
     highlights: [
-      "Multi-page structured system",
-      "SEO-optimized content",
-      "Clean academic UI",
-      "Fully deployed"
+      "Structured multi-route information architecture for tracks, dates, and committees",
+      "Semantic metadata and sitemap tuning for academic search discoverability",
+      "Deployed and maintained for live international conference operations"
     ],
     status: "Public",
     liveUrl: "https://sdetm-icem.vercel.app/",
@@ -138,13 +102,12 @@ const projects: Project[] = [
     id: "uba",
     title: "UBA ICEM Portal",
     subtitle: "Institutional Program Platform",
-    description: "A centralized platform built for Unnat Bharat Abhiyan (UBA) to manage institutional initiatives and streamline program-related workflows.",
-    tech: ["Hosting", "Deployment", "SEO", "Testing"],
+    description: "Centralized portal for Unnat Bharat Abhiyan (ICEM) to document adopted village initiatives and streamline program visibility.",
+    tech: ["Next.js", "Hosting", "SEO", "Testing"],
     highlights: [
-      "End-to-end hosting and deployment orchestration",
-      "Institutional-grade documentation and testing",
-      "IIT Bombay initiative support",
-      "Performance optimization and SEO implementation"
+      "End-to-end hosting, domain routing, and Vercel deployment orchestration",
+      "Structured village & initiative pages aligned with IIT Bombay UBA reporting",
+      "Cross-device testing and metadata optimization for institutional outreach"
     ],
     status: "Public",
     liveUrl: "https://uba-icem.vercel.app/",
@@ -159,13 +122,12 @@ const projects: Project[] = [
     id: "portfolio",
     title: "Next-Gen Portfolio",
     subtitle: "Systems-Inspired Portfolio",
-    description: "Systems-inspired portfolio interface focused on technical storytelling and developer identity, built for high performance and clarity.",
+    description: "Mission-control portfolio interface focused on engineering proof-of-work, fast client performance, and clean typography.",
     tech: ["Next.js", "Tailwind CSS", "Framer Motion", "TypeScript"],
     highlights: [
-      "Technical storytelling-driven architecture",
-      "Mission Control systems aesthetic",
-      "Optimized performance and SEO metadata",
-      "TypeScript powered type-safety"
+      "Modular App Router architecture with per-route metadata and dynamic sitemap",
+      "GPU-friendly Three.js ambient backdrop with reduced-motion fallback",
+      "TypeScript-enforced data models for projects, experience, and build logs"
     ],
     status: "Public",
     liveUrl: "https://www.gauravnawale.in/",
@@ -180,9 +142,24 @@ const projects: Project[] = [
 ];
 
 const demonstrations = [
-  { title: "CertiOwn Demo", id: "demo-1" },
-  { title: "Mailing System Demo", id: "demo-2" },
-  { title: "Conference Website Walkthrough", id: "demo-3" }
+  {
+    title: "CertiOwn Architecture & Sandbox",
+    subtitle: "Flask + Celery pipeline & interactive verification demo",
+    href: "/projects/certiown",
+    tag: "GLASS BOX",
+  },
+  {
+    title: "SDETM 2026 Case Study",
+    subtitle: "10-phase conference portal build & deployment breakdown",
+    href: "/projects/sdetm",
+    tag: "CASE STUDY",
+  },
+  {
+    title: "UBA ICEM Case Study",
+    subtitle: "Institutional infrastructure & village mapping portal",
+    href: "/projects/uba",
+    tag: "CASE STUDY",
+  },
 ];
 
 export default function Projects() {
@@ -241,10 +218,14 @@ export default function Projects() {
                         src={project.image} 
                         alt={project.title}
                         fill
+                        sizes="(max-width: 1024px) 100vw, 60vw"
                         className="object-cover group-hover/img-link:scale-105 transition-transform duration-1000 grayscale-[0.2] group-hover/img-link:grayscale-0"
                       />
                     ) : (
-                      <ComingSoonMedia title={project.title} />
+                      <div className="aspect-video w-full flex flex-col items-center justify-center bg-surface-alt/40 p-6 text-center">
+                        <Cpu className="text-primary mb-2" size={32} />
+                        <p className="text-xs font-mono uppercase tracking-widest text-foreground">{project.title}</p>
+                      </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-60 pointer-events-none" />
                     
@@ -346,8 +327,8 @@ export default function Projects() {
           ))}
         </div>
 
-        {/* Video Section */}
-        <div className="mt-48">
+        {/* Deep Dives & Walkthroughs Section */}
+        <div className="mt-36">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -355,29 +336,39 @@ export default function Projects() {
             className="text-center mb-16"
           >
             <h2 className="text-3xl md:text-5xl font-bold text-foreground tracking-tight font-mono uppercase mb-4">
-              Project <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent to-secondary filter drop-shadow-[0_0_10px_rgba(244,63,94,0.3)]">Demonstrations.</span>
+              Architecture &amp; <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent to-secondary filter drop-shadow-[0_0_10px_rgba(244,63,94,0.3)]">Case Studies.</span>
             </h2>
             <p className="text-muted-2 text-xs font-mono tracking-[0.3em] uppercase">
-              Visual walkthroughs of core system architectures
+              Interactive sandboxes and full build breakdowns
             </p>
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {demonstrations.map((demo, index) => (
               <motion.div
-                key={demo.id}
+                key={demo.href}
                 initial={{ opacity: 0, scale: 0.95 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.1 }}
-                className="group relative cursor-pointer h-48"
               >
-                <ComingSoonMedia title={demo.title} />
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
-                    <div className="w-12 h-12 rounded-full bg-accent/20 backdrop-blur-md border border-accent/40 flex items-center justify-center text-accent">
-                      <Play fill="currentColor" size={18} className="ml-1" />
-                    </div>
-                </div>
+                <Link
+                  href={demo.href}
+                  className="group block h-full p-7 rounded-2xl border border-theme bg-surface/60 hover:border-primary/40 transition-all"
+                >
+                  <span className="inline-block text-[9px] font-mono font-black uppercase tracking-widest px-2.5 py-1 rounded bg-primary/10 text-primary border border-primary/20 mb-4">
+                    {demo.tag}
+                  </span>
+                  <h3 className="text-lg font-bold font-mono text-foreground group-hover:text-primary transition-colors mb-2">
+                    {demo.title}
+                  </h3>
+                  <p className="text-xs font-mono text-muted leading-relaxed mb-6">
+                    {demo.subtitle}
+                  </p>
+                  <span className="inline-flex items-center gap-2 text-[10px] font-mono font-black uppercase tracking-widest text-primary">
+                    Open Deep Dive <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform" />
+                  </span>
+                </Link>
               </motion.div>
             ))}
           </div>

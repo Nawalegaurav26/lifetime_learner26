@@ -29,8 +29,13 @@ import {
   createPlazaTileTexture,
   createWarmTerrainTexture,
 } from "./proceduralTextures";
-import { SportsCarChassis, WheelMesh } from "./SportsCarModel";
+import {
+  CAR_COLORS,
+  SportsCarChassis,
+  WheelMesh,
+} from "./SportsCarModel";
 import { BUILDING_COLLIDERS, ZoneBuildings } from "./ZoneBuildings";
+import { SCENERY_COLLIDERS, WorldScenery } from "./WorldScenery";
 
 export interface ControlState {
   forward: boolean;
@@ -76,7 +81,7 @@ const DYNAMIC_PROPS: DynamicPropSpec[] = [
   { id: "p4", type: "crate", position: [43.4, 1.85, -44], color: "#22d3ee" },
   { id: "p5", type: "crate", position: [44.6, 1.85, -44], color: "#22d3ee" },
   { id: "p6", type: "crate", position: [44.0, 3.05, -44], color: "#f43f5e" },
-  // Cones along avenues
+  // Cones along avenues & SW Slalom Park [-48, 0, 48]
   { id: "k1", type: "cone", position: [-4.5, 0.5, -24], color: "#f97316" },
   { id: "k2", type: "cone", position: [4.5, 0.5, -24], color: "#f97316" },
   { id: "k3", type: "cone", position: [-4.5, 0.5, -56], color: "#f97316" },
@@ -89,6 +94,12 @@ const DYNAMIC_PROPS: DynamicPropSpec[] = [
   { id: "k10", type: "cone", position: [-24, 0.5, 4.5], color: "#f97316" },
   { id: "k11", type: "cone", position: [-4.5, 0.5, 32], color: "#f97316" },
   { id: "k12", type: "cone", position: [4.5, 0.5, 32], color: "#f97316" },
+  { id: "k13", type: "cone", position: [-44, 0.5, 42], color: "#f97316" },
+  { id: "k14", type: "cone", position: [-48, 0.5, 46], color: "#f97316" },
+  { id: "k15", type: "cone", position: [-52, 0.5, 50], color: "#f97316" },
+  { id: "k16", type: "cone", position: [-48, 0.5, 54], color: "#f97316" },
+  { id: "c7", type: "crate", position: [48, 0.65, 46], color: "#f59e0b" },
+  { id: "c8", type: "crate", position: [49.2, 0.65, 46], color: "#22d3ee" },
 ];
 
 const TREES: { pos: [number, number]; scale: number }[] = [
@@ -145,6 +156,7 @@ const RAMPS: {
   { pos: [0, 0.55, -34], rot: [-0.18, 0, 0], size: [6.0, 0.4, 8.5], color: "#0ea5e9" },
   { pos: [34, 0.55, 0], rot: [0, 0, 0.18], size: [8.5, 0.4, 6.0], color: "#6366f1" },
   { pos: [-34, 0.55, 0], rot: [0, 0, -0.18], size: [8.5, 0.4, 6.0], color: "#10b981" },
+  { pos: [-48, 0.65, 38], rot: [-0.22, 0, 0], size: [7.0, 0.4, 9.0], color: "#f59e0b" },
 ];
 
 function playSynthSound(freq: number, duration = 0.14, type: OscillatorType = "triangle", gainPeak = 0.08) {
@@ -227,6 +239,7 @@ function PhysicsScene({
   onCollectOrb,
   isNight,
   soundEnabled,
+  paintHex,
 }: {
   controlsRef: React.MutableRefObject<ControlState>;
   teleportTarget: [number, number, number] | null;
@@ -240,6 +253,7 @@ function PhysicsScene({
   onCollectOrb: (id: string) => void;
   isNight: boolean;
   soundEnabled: boolean;
+  paintHex: string;
 }) {
   const { camera } = useThree();
   const chassisGroupRef = useRef<THREE.Group>(null);
@@ -332,8 +346,8 @@ function PhysicsScene({
     monumentBody.position.set(0, 1.4, 0);
     world.addBody(monumentBody);
 
-    // Every Zone Building Wall & Bollard Collider
-    BUILDING_COLLIDERS.forEach((bc) => {
+    // Every Zone Building Wall & Bollard Collider + Scenery Colliders
+    [...BUILDING_COLLIDERS, ...SCENERY_COLLIDERS].forEach((bc) => {
       const b = new CANNON.Body({
         type: CANNON.Body.STATIC,
         shape: new CANNON.Box(new CANNON.Vec3(...bc.halfExtents)),
@@ -855,8 +869,9 @@ function PhysicsScene({
         )
       )}
 
-      {/* 4 Architectural Campus Buildings & Driveway Pads */}
+      {/* 4 Architectural Campus Buildings & Open-World Scenery */}
       <ZoneBuildings isNight={isNight} />
+      <WorldScenery isNight={isNight} />
 
       {/* Knockable Textured Crates & Striped Cones */}
       {DYNAMIC_PROPS.map((p) => (
@@ -899,6 +914,7 @@ function PhysicsScene({
         isBraking={isBraking}
         isBoosting={isBoosting}
         isNight={isNight}
+        paintHex={paintHex}
       />
       <WheelMesh
         side="left"
@@ -948,6 +964,7 @@ export default function PortfolioWorld() {
   const [teleportTarget, setTeleportTarget] = useState<[number, number, number] | null>(null);
   const [isNight, setIsNight] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [carColor, setCarColor] = useState<string>(CAR_COLORS[1].hex);
 
   const handleZoneChange = (zone: WorldZone | null) => {
     setActiveZone(zone);
@@ -1040,6 +1057,7 @@ export default function PortfolioWorld() {
             onCollectOrb={handleCollectOrb}
             isNight={isNight}
             soundEnabled={soundEnabled}
+            paintHex={carColor}
           />
         </Suspense>
       </Canvas>
@@ -1083,8 +1101,26 @@ export default function PortfolioWorld() {
           </div>
         </div>
 
-        {/* Quick-Jump Zone Pills + Atmosphere/Audio Toggles */}
+        {/* Quick-Jump Zone Pills + Car Paint Swatches + Atmosphere/Audio Toggles */}
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+          {/* Live Car Paint Picker */}
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 backdrop-blur-md">
+            <span className="text-[9px] font-mono uppercase tracking-widest text-slate-400 mr-0.5">Paint</span>
+            {CAR_COLORS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setCarColor(c.hex)}
+                title={c.label}
+                aria-label={`Paint car ${c.label}`}
+                className={`w-3.5 h-3.5 rounded-full border transition-transform ${
+                  carColor === c.hex ? "border-white scale-125" : "border-white/30 hover:scale-110"
+                }`}
+                style={{ backgroundColor: c.hex }}
+              />
+            ))}
+          </div>
+
           {WORLD_ZONES.map((z) => (
             <button
               key={z.id}

@@ -1,10 +1,27 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 
 const CAR_SCALE = 1.45;
+
+export const CAR_COLORS = [
+  { id: "crimson", label: "Racing Red", hex: "#ef4444" },
+  { id: "cyan", label: "Cyber Blue", hex: "#0ea5e9" },
+  { id: "gold", label: "Solar Gold", hex: "#f59e0b" },
+  { id: "emerald", label: "Nitro Green", hex: "#10b981" },
+  { id: "violet", label: "Hyper Violet", hex: "#8b5cf6" },
+  { id: "stealth", label: "Stealth Slate", hex: "#334155" },
+] as const;
+
+export type CarColorId = (typeof CAR_COLORS)[number]["id"];
+
+function shadeHex(hex: string, factor: number): string {
+  const c = new THREE.Color(hex);
+  c.multiplyScalar(factor);
+  return `#${c.getHexString()}`;
+}
 
 export const WheelMesh = React.forwardRef<
   THREE.Group,
@@ -24,7 +41,6 @@ export const WheelMesh = React.forwardRef<
     return cloned;
   }, [nodes, side]);
 
-  // Keep original GLB hub orientation so outer alloy face points outward when rotated 180deg
   return (
     <group ref={ref}>
       <primitive
@@ -39,9 +55,50 @@ export const WheelMesh = React.forwardRef<
 
 export const SportsCarChassis = React.forwardRef<
   THREE.Group,
-  { isBraking: boolean; isBoosting: boolean; isNight: boolean }
->(function SportsCarChassis({ isBraking, isBoosting, isNight }, ref) {
+  { isBraking: boolean; isBoosting: boolean; isNight: boolean; paintHex: string }
+>(function SportsCarChassis({ isBraking, isBoosting, isNight, paintHex }, ref) {
   const { nodes } = useGLTF("/models/car.glb");
+  const [baseImage, setBaseImage] = useState<HTMLImageElement | null>(null);
+
+  // Load colormap.png once for pixel-accurate paint swatch customization
+  useEffect(() => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = "/models/Textures/colormap.png";
+    img.onload = () => setBaseImage(img);
+  }, []);
+
+  const customMaterial = useMemo(() => {
+    if (!baseImage) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = baseImage.width || 512;
+    canvas.height = baseImage.height || 512;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(baseImage, 0, 0, canvas.width, canvas.height);
+
+    // UV cell (6, 1) in 8x4 colormap grid controls the body & spoiler paint
+    const cellW = canvas.width / 8;
+    const cellH = canvas.height / 4;
+    const grad = ctx.createLinearGradient(cellW * 6, 0, cellW * 7, 0);
+    grad.addColorStop(0, shadeHex(paintHex, 0.88));
+    grad.addColorStop(0.5, paintHex);
+    grad.addColorStop(1, shadeHex(paintHex, 1.12));
+    ctx.fillStyle = grad;
+    ctx.fillRect(cellW * 6, cellH * 1, cellW, cellH);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.flipY = false;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+
+    return new THREE.MeshPhysicalMaterial({
+      map: tex,
+      roughness: 0.28,
+      metalness: 0.25,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.12,
+    });
+  }, [baseImage, paintHex]);
 
   const bodyClone = useMemo(() => {
     const cloned = nodes["body"].clone();
@@ -49,14 +106,17 @@ export const SportsCarChassis = React.forwardRef<
       if ((obj as THREE.Mesh).isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
+        if (customMaterial) {
+          (obj as THREE.Mesh).material = customMaterial;
+        }
       }
     });
     return cloned;
-  }, [nodes]);
+  }, [nodes, customMaterial]);
 
   return (
     <group ref={ref}>
-      {/* Downloaded CC0 Sports Car GLB Body + Spoiler (rotated so +Z faces -Z forward) */}
+      {/* CC0 Sports Car GLB Body + Spoiler with Live Custom Paint */}
       <primitive
         object={bodyClone}
         position={[0, -0.56, 0.03]}
@@ -76,8 +136,8 @@ export const SportsCarChassis = React.forwardRef<
       {isNight && (
         <pointLight
           position={[0, 0.6, -3.2]}
-          intensity={26}
-          distance={30}
+          intensity={28}
+          distance={34}
           color="#fef3c7"
         />
       )}

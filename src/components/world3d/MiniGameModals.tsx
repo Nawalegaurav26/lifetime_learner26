@@ -1,0 +1,349 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { X, Keyboard, Code2, Trophy, RotateCcw, CheckCircle2, XCircle, Flame, Home } from "lucide-react";
+
+export interface LeaderboardEntry {
+  name: string;
+  scoreLabel: string;
+  numericValue: number;
+}
+
+const TYPING_PROMPTS = [
+  "celery -A certiown.worker worker --loglevel=info --concurrency=4",
+  "docker compose up --build -d nginx flask_app redis_broker",
+  "const vehicle = new CANNON.RaycastVehicle({ chassisBody });",
+  "git checkout -b feature/3d-portfolio && npm run build",
+  "SELECT id, recipient, verified_at FROM certificates WHERE status = 'VALID';",
+];
+
+const CODING_QUIZ = [
+  {
+    q: "Why does CertiOwn offload PDF generation & SMTP dispatch to Celery + Redis?",
+    options: [
+      "To store CSS stylesheets in memory",
+      "To avoid blocking HTTP request workers on large batches",
+      "To bypass HTTPS certificates",
+    ],
+    answer: 1,
+  },
+  {
+    q: "In JavaScript, what does `[1, 2, 3].map(x => x * 2)` return?",
+    options: ["[2, 4, 6]", "6", "[1, 2, 3, 1, 2, 3]"],
+    answer: 0,
+  },
+  {
+    q: "Which HTTP status code indicates a newly created resource in a REST API?",
+    options: ["200 OK", "201 Created", "204 No Content"],
+    answer: 1,
+  },
+  {
+    q: "What makes server-side ID lookup safer than trusting client-side PDF metadata?",
+    options: [
+      "PDFs are always encrypted by browsers",
+      "Users can edit local PDF files, whereas server records remain authoritative",
+      "Server lookup disables all network traffic",
+    ],
+    answer: 1,
+  },
+  {
+    q: "In Next.js App Router, why load Three.js physics with `ssr: false`?",
+    options: [
+      "Browser WebGL/window APIs only exist on the client",
+      "Next.js blocks TypeScript on the server",
+      "CSS Tailwind requires client-side rendering",
+    ],
+    answer: 0,
+  },
+];
+
+export function ComputerLabModal({
+  onClose,
+  bestWpm,
+  onNewBestWpm,
+}: {
+  onClose: () => void;
+  bestWpm: number;
+  onNewBestWpm: (wpm: number) => void;
+}) {
+  const [tab, setTab] = useState<"typing" | "quiz">("typing");
+
+  // Typing Game State
+  const [promptIdx, setPromptIdx] = useState(0);
+  const [typed, setTyped] = useState("");
+  const [startTime, setStartTime] = useState<number | null>(null);
+  const [finishedWpm, setFinishedWpm] = useState<number | null>(null);
+  const [accuracy, setAccuracy] = useState(100);
+
+  // Coding Quiz State
+  const [qIdx, setQIdx] = useState(0);
+  const [quizScore, setQuizScore] = useState(0);
+  const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
+  const [quizDone, setQuizDone] = useState(false);
+
+  const targetText = TYPING_PROMPTS[promptIdx];
+
+  const handleTypingChange = (val: string) => {
+    if (finishedWpm !== null) return;
+    if (!startTime && val.length > 0) {
+      setStartTime(performance.now());
+    }
+    setTyped(val);
+
+    // Compute live accuracy
+    let correct = 0;
+    for (let i = 0; i < val.length; i++) {
+      if (val[i] === targetText[i]) correct++;
+    }
+    setAccuracy(val.length === 0 ? 100 : Math.round((correct / val.length) * 100));
+
+    // Completed prompt
+    if (val === targetText && startTime) {
+      const minutes = Math.max(0.01, (performance.now() - startTime) / 60000);
+      const words = targetText.length / 5;
+      const wpm = Math.round(words / minutes);
+      setFinishedWpm(wpm);
+      if (wpm > bestWpm) onNewBestWpm(wpm);
+    }
+  };
+
+  const resetTyping = (nextPrompt = false) => {
+    if (nextPrompt) setPromptIdx((i) => (i + 1) % TYPING_PROMPTS.length);
+    setTyped("");
+    setStartTime(null);
+    setFinishedWpm(null);
+    setAccuracy(100);
+  };
+
+  const handleAnswer = (optIdx: number) => {
+    if (selectedOpt !== null) return;
+    setSelectedOpt(optIdx);
+    if (optIdx === CODING_QUIZ[qIdx].answer) {
+      setQuizScore((s) => s + 1);
+    }
+    setTimeout(() => {
+      if (qIdx + 1 < CODING_QUIZ.length) {
+        setQIdx((i) => i + 1);
+        setSelectedOpt(null);
+      } else {
+        setQuizDone(true);
+      }
+    }, 650);
+  };
+
+  const resetQuiz = () => {
+    setQIdx(0);
+    setQuizScore(0);
+    setSelectedOpt(null);
+    setQuizDone(false);
+  };
+
+  // Stop global driving keys from firing while modal is open
+  useEffect(() => {
+    const stopKeys = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", stopKeys);
+    return () => window.removeEventListener("keydown", stopKeys);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
+      <div className="w-full max-w-2xl rounded-2xl bg-slate-900 border border-cyan-500/40 shadow-2xl overflow-hidden font-mono">
+        {/* Header */}
+        <div className="px-6 py-4 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="px-2.5 py-1 rounded bg-cyan-500/15 text-cyan-400 text-[10px] font-black uppercase tracking-widest">
+              COMPUTER LAB
+            </span>
+            <span className="text-xs text-slate-400">Best Speed: <strong className="text-amber-400">{bestWpm} WPM</strong></span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            aria-label="Close Computer Lab"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Mode Tabs */}
+        <div className="px-6 pt-4 flex gap-2">
+          <button
+            type="button"
+            onClick={() => setTab("typing")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider border transition-colors ${
+              tab === "typing"
+                ? "bg-cyan-500/20 border-cyan-400 text-cyan-300"
+                : "bg-slate-950/50 border-slate-800 text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <Keyboard size={14} /> Fast Typing Speed
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("quiz")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider border transition-colors ${
+              tab === "quiz"
+                ? "bg-indigo-500/20 border-indigo-400 text-indigo-300"
+                : "bg-slate-950/50 border-slate-800 text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <Code2 size={14} /> Coding Test (5 Qs)
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-6">
+          {tab === "typing" ? (
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-sm leading-relaxed select-text">
+                {targetText.split("").map((ch, idx) => {
+                  const typedCh = typed[idx];
+                  const cls =
+                    typedCh === undefined
+                      ? "text-slate-400"
+                      : typedCh === ch
+                      ? "text-emerald-400"
+                      : "text-rose-400 bg-rose-500/20";
+                  return (
+                    <span key={idx} className={cls}>
+                      {ch}
+                    </span>
+                  );
+                })}
+              </div>
+
+              <input
+                type="text"
+                autoFocus
+                value={typed}
+                onChange={(e) => handleTypingChange(e.target.value)}
+                onKeyDown={(e) => e.stopPropagation()}
+                placeholder="Start typing the command above..."
+                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-4 text-xs">
+                  <span className="text-slate-400">
+                    Accuracy: <strong className="text-cyan-300">{accuracy}%</strong>
+                  </span>
+                  {finishedWpm !== null && (
+                    <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-bold">
+                      Done! {finishedWpm} WPM
+                    </span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => resetTyping(false)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 text-xs text-slate-200 hover:bg-slate-700"
+                  >
+                    <RotateCcw size={13} /> Retry
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => resetTyping(true)}
+                    className="px-3 py-2 rounded-lg bg-cyan-500 text-slate-950 text-xs font-bold hover:bg-cyan-400"
+                  >
+                    Next Snippet
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : quizDone ? (
+            <div className="text-center py-6 space-y-4">
+              <Trophy size={40} className="mx-auto text-amber-400" />
+              <h3 className="text-xl font-bold text-white">
+                Coding Test Score: {quizScore} / {CODING_QUIZ.length}
+              </h3>
+              <p className="text-xs text-slate-400">
+                {quizScore >= 4
+                  ? "Systems Architect grade unlocked!"
+                  : "Good run — try again to hit 5/5!"}
+              </p>
+              <button
+                type="button"
+                onClick={resetQuiz}
+                className="px-5 py-2.5 rounded-lg bg-indigo-500 text-white text-xs font-bold uppercase tracking-wider hover:bg-indigo-400"
+              >
+                Retake Coding Test
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between text-xs text-slate-400">
+                <span>Question {qIdx + 1} of {CODING_QUIZ.length}</span>
+                <span>Score: <strong className="text-indigo-300">{quizScore}</strong></span>
+              </div>
+              <h3 className="text-base font-bold text-white">{CODING_QUIZ[qIdx].q}</h3>
+              <div className="space-y-2.5">
+                {CODING_QUIZ[qIdx].options.map((opt, idx) => {
+                  const isCorrect = idx === CODING_QUIZ[qIdx].answer;
+                  const chosen = selectedOpt === idx;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => handleAnswer(idx)}
+                      className={`w-full text-left px-4 py-3 rounded-xl border text-xs flex items-center justify-between transition-all ${
+                        selectedOpt === null
+                          ? "bg-slate-950 border-slate-800 text-slate-200 hover:border-indigo-400"
+                          : isCorrect
+                          ? "bg-emerald-500/20 border-emerald-400 text-emerald-200"
+                          : chosen
+                          ? "bg-rose-500/20 border-rose-400 text-rose-200"
+                          : "bg-slate-950/50 border-slate-800 text-slate-500"
+                      }`}
+                    >
+                      <span>{opt}</span>
+                      {selectedOpt !== null && isCorrect && <CheckCircle2 size={15} className="text-emerald-400" />}
+                      {selectedOpt !== null && chosen && !isCorrect && <XCircle size={15} className="text-rose-400" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CampfireOrHouseCard({
+  mode,
+  onToggleNight,
+  isNight,
+}: {
+  mode: "bonfire" | "house";
+  onToggleNight: () => void;
+  isNight: boolean;
+}) {
+  return (
+    <div className="fixed bottom-24 md:bottom-6 left-4 right-4 md:left-6 md:right-auto md:w-[400px] z-20 p-5 rounded-2xl bg-slate-950/92 border border-orange-400/50 backdrop-blur-xl shadow-2xl font-mono">
+      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-orange-400 mb-2">
+        {mode === "bonfire" ? <Flame size={14} /> : <Home size={14} />}
+        {mode === "bonfire" ? "LAKESIDE BONFIRE CAMP" : "CHILL HOUSE & GARAGE"}
+      </div>
+      <h3 className="text-lg font-bold text-white mb-2">
+        {mode === "bonfire" ? "Take a Breather by the Lake" : "Welcome to the Creator Villa"}
+      </h3>
+      <p className="text-xs text-slate-300 leading-relaxed mb-4">
+        {mode === "bonfire"
+          ? "Watch the flickering bonfire on the shore, try Cyber-Night mode for glowing lake reflections, or jump back on the ring road for a time-trial lap."
+          : "Explore the rest of the 300m island: test your WPM in the NE Computer Lab, smash crates in the SE Cargo Yard, or race the 8-gate Ring Road circuit."}
+      </p>
+      <button
+        type="button"
+        onClick={onToggleNight}
+        className="px-4 py-2 rounded-lg bg-orange-500/20 border border-orange-400/60 text-xs font-bold text-orange-300 hover:bg-orange-500/30 transition-colors"
+      >
+        {isNight ? "Switch to Warm Daylight" : "Switch to Cozy Night Mode"}
+      </button>
+    </div>
+  );
+}

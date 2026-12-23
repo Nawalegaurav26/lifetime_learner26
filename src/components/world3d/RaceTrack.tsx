@@ -8,20 +8,23 @@ export interface TrackColliderSpec {
   halfExtents: [number, number, number];
 }
 
-// 4 Nitro Boost Pads placed along the R = 60.5m circuit straightaways
+// Huge Dedicated Outer Grand Prix Circuit: R = 152m to 166m (~1,000m lap!), completely separate from buildings & play parks!
+export const TRACK_RADIUS = 159;
+export const TRACK_INNER = 152;
+export const TRACK_OUTER = 166;
+
+// 4 Nitro Boost Pads placed along the R = 159m Grand Prix Circuit
 export const BOOST_PADS: { pos: [number, number, number]; rotY: number }[] = [
-  { pos: [60.5, 0.025, 18], rotY: 0 },
-  { pos: [-60.5, 0.025, -18], rotY: Math.PI },
-  { pos: [18, 0.025, -60.5], rotY: Math.PI / 2 },
-  { pos: [-18, 0.025, 60.5], rotY: -Math.PI / 2 },
+  { pos: [159, 0.025, 0], rotY: 0 },
+  { pos: [-159, 0.025, 0], rotY: Math.PI },
+  { pos: [0, 0.025, 159], rotY: -Math.PI / 2 },
+  { pos: [112.4, 0.025, -112.4], rotY: Math.PI / 4 },
 ];
 
-// Grandstand Bleachers & Pit Stop Garage beside the track
+// Grandstand Bleachers & Pit Stop Garage outside the Start/Finish straight (R = 176m)
 export const TRACK_COLLIDERS: TrackColliderSpec[] = [
-  // Grandstand Bleachers [24, 0, -75]
-  { pos: [24, 3.0, -75], halfExtents: [10.0, 3.0, 4.2] },
-  // Pit Stop Garage [-24, 0, -75]
-  { pos: [-24, 2.5, -75], halfExtents: [8.0, 2.5, 3.5] },
+  { pos: [26, 3.0, -176], halfExtents: [10.0, 3.0, 4.2] },
+  { pos: [-26, 2.5, -176], halfExtents: [8.0, 2.5, 3.5] },
 ];
 
 function createCheckeredTexture(): THREE.CanvasTexture {
@@ -32,7 +35,7 @@ function createCheckeredTexture(): THREE.CanvasTexture {
   const size = 16;
   for (let y = 0; y < 64; y += size) {
     for (let x = 0; x < 256; x += size) {
-      ctx.fillStyle = ((x / size + y / size) % 2 === 0) ? "#f8fafc" : "#0f172a";
+      ctx.fillStyle = (x / size + y / size) % 2 === 0 ? "#f8fafc" : "#0f172a";
       ctx.fillRect(x, y, size, size);
     }
   }
@@ -44,31 +47,44 @@ function createCheckeredTexture(): THREE.CanvasTexture {
 export function RaceTrack({ isNight }: { isNight: boolean }) {
   const checkeredTex = useMemo(() => createCheckeredTexture(), []);
 
-  // 48 FIA red/white curb segments along inner & outer edges of the circuit
+  // 84 FIA red/white curb segments along inner & outer edges of the R = 152..166m circuit
   const curbSegments = useMemo(() => {
     const segs: { x: number; z: number; angle: number; isRed: boolean }[] = [];
-    const count = 48;
+    const count = 84;
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2;
-      segs.push({ x: Math.cos(a) * 54.6, z: Math.sin(a) * 54.6, angle: -a, isRed: i % 2 === 0 });
-      segs.push({ x: Math.cos(a) * 66.4, z: Math.sin(a) * 66.4, angle: -a, isRed: i % 2 === 0 });
+      segs.push({ x: Math.cos(a) * (TRACK_INNER + 0.35), z: Math.sin(a) * (TRACK_INNER + 0.35), angle: -a, isRed: i % 2 === 0 });
+      segs.push({ x: Math.cos(a) * (TRACK_OUTER - 0.35), z: Math.sin(a) * (TRACK_OUTER - 0.35), angle: -a, isRed: i % 2 === 0 });
     }
     return segs;
   }, []);
 
   return (
     <>
-      {/* Main Race Circuit Asphalt (54.5m to 66.5m) */}
+      {/* Main Grand Prix Circuit Asphalt (152m to 166m) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} receiveShadow>
-        <ringGeometry args={[54.5, 66.5, 96]} />
+        <ringGeometry args={[TRACK_INNER, TRACK_OUTER, 128]} />
         <meshStandardMaterial color="#232730" roughness={0.85} metalness={0.05} />
       </mesh>
 
       {/* Track Center Racing Line */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 0]}>
-        <ringGeometry args={[60.35, 60.65, 96]} />
+        <ringGeometry args={[TRACK_RADIUS - 0.18, TRACK_RADIUS + 0.18, 128]} />
         <meshBasicMaterial color="#fbbf24" transparent opacity={0.55} />
       </mesh>
+
+      {/* Connector Pit Roads linking N/S/E/W Avenues (112m) directly onto the Grand Prix Circuit (153m) */}
+      {[
+        { pos: [0, 0.009, -135] as [number, number, number], size: [10.5, 42] as [number, number] },
+        { pos: [0, 0.009, 135] as [number, number, number], size: [10.5, 42] as [number, number] },
+        { pos: [135, 0.009, 0] as [number, number, number], size: [42, 10.5] as [number, number] },
+        { pos: [-135, 0.009, 0] as [number, number, number], size: [42, 10.5] as [number, number] },
+      ].map((conn, idx) => (
+        <mesh key={`conn-${idx}`} rotation={[-Math.PI / 2, 0, 0]} position={conn.pos} receiveShadow>
+          <planeGeometry args={conn.size} />
+          <meshStandardMaterial color="#2b303a" roughness={0.88} />
+        </mesh>
+      ))}
 
       {/* Red & White FIA Curbs */}
       {curbSegments.map((c, idx) => (
@@ -78,14 +94,14 @@ export function RaceTrack({ isNight }: { isNight: boolean }) {
           rotation={[0, c.angle, 0]}
           receiveShadow
         >
-          <boxGeometry args={[0.7, 0.06, 6.2]} />
+          <boxGeometry args={[0.7, 0.06, 8.8]} />
           <meshStandardMaterial color={c.isRed ? "#dc2626" : "#f8fafc"} roughness={0.7} />
         </mesh>
       ))}
 
-      {/* Checkered Start / Finish Line & Gantry [0, 0, -60.5] */}
-      <mesh position={[0, 0.022, -60.5]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}>
-        <planeGeometry args={[11.2, 2.8]} />
+      {/* Checkered Start / Finish Line [0, 0, -159] */}
+      <mesh position={[0, 0.022, -TRACK_RADIUS]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}>
+        <planeGeometry args={[13.2, 3.2]} />
         <meshBasicMaterial map={checkeredTex} />
       </mesh>
 
@@ -93,22 +109,22 @@ export function RaceTrack({ isNight }: { isNight: boolean }) {
       {BOOST_PADS.map((bp, i) => (
         <group key={`boost-${i}`} position={bp.pos} rotation={[0, bp.rotY, 0]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[3.4, 5.2]} />
-            <meshBasicMaterial color="#0284c7" transparent opacity={0.4} />
+            <planeGeometry args={[3.8, 5.8]} />
+            <meshBasicMaterial color="#0284c7" transparent opacity={0.45} />
           </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, -1.0]}>
-            <coneGeometry args={[1.1, 1.5, 3]} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, -1.2]}>
+            <coneGeometry args={[1.2, 1.6, 3]} />
             <meshBasicMaterial color="#38bdf8" />
           </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 1.0]}>
-            <coneGeometry args={[1.1, 1.5, 3]} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 1.2]}>
+            <coneGeometry args={[1.2, 1.6, 3]} />
             <meshBasicMaterial color="#22d3ee" />
           </mesh>
         </group>
       ))}
 
-      {/* Grandstand Bleachers [24, 0, -75] */}
-      <group position={[24, 0, -75]}>
+      {/* Grandstand Bleachers [26, 0, -176] */}
+      <group position={[26, 0, -176]}>
         <mesh position={[0, 0.7, 1.8]} castShadow receiveShadow>
           <boxGeometry args={[19.5, 1.4, 2.6]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.75} />
@@ -121,12 +137,10 @@ export function RaceTrack({ isNight }: { isNight: boolean }) {
           <boxGeometry args={[19.5, 2.6, 2.6]} />
           <meshStandardMaterial color="#94a3b8" roughness={0.75} />
         </mesh>
-        {/* Grandstand Canopy Roof */}
         <mesh position={[0, 5.6, 0]} rotation={[0.14, 0, 0]} castShadow>
           <boxGeometry args={[20.2, 0.35, 8.6]} />
           <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.4} />
         </mesh>
-        {/* Colored Seats */}
         {[-6, -2, 2, 6].map((sx, idx) => (
           <mesh key={idx} position={[sx, 3.1, 0]}>
             <boxGeometry args={[3.2, 0.25, 2.2]} />
@@ -135,8 +149,8 @@ export function RaceTrack({ isNight }: { isNight: boolean }) {
         ))}
       </group>
 
-      {/* Pit Stop Garage [-24, 0, -75] */}
-      <group position={[-24, 0, -75]}>
+      {/* Pit Stop Garage [-26, 0, -176] */}
+      <group position={[-26, 0, -176]}>
         <mesh position={[0, 2.5, 0]} castShadow receiveShadow>
           <boxGeometry args={[15.5, 5.0, 6.5]} />
           <meshStandardMaterial color="#1e293b" roughness={0.55} metalness={0.35} />

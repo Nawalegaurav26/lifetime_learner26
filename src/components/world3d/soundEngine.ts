@@ -1,0 +1,194 @@
+// Procedural Web Audio API Sound Engine (zero external MP3 dependencies)
+
+class WorldSoundEngine {
+  private ctx: AudioContext | null = null;
+  private enabled = true;
+  private engineOsc: OscillatorNode | null = null;
+  private engineGain: GainNode | null = null;
+  private engineFilter: BiquadFilterNode | null = null;
+  private skidSource: AudioBufferSourceNode | null = null;
+  private skidGain: GainNode | null = null;
+
+  public setEnabled(val: boolean) {
+    this.enabled = val;
+    if (!val && this.engineGain && this.ctx) {
+      this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+      if (this.skidGain) this.skidGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+    }
+  }
+
+  private ensureContext(): AudioContext | null {
+    if (!this.enabled || typeof window === "undefined") return null;
+    try {
+      if (!this.ctx) {
+        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!Ctx) return null;
+        this.ctx = new Ctx();
+      }
+      if (this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    } catch {
+      return null;
+    }
+  }
+
+  public startContinuousAudio() {
+    const ctx = this.ensureContext();
+    if (!ctx || this.engineOsc) return;
+
+    // Subtle Engine RPM hum (filtered sawtooth)
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.value = 52;
+    filter.type = "lowpass";
+    filter.frequency.value = 180;
+    gain.gain.value = 0.0;
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+
+    this.engineOsc = osc;
+    this.engineFilter = filter;
+    this.engineGain = gain;
+
+    // Tire Skid Noise loop
+    const bufferSize = ctx.sampleRate * 1.5;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+
+    const skidFilter = ctx.createBiquadFilter();
+    skidFilter.type = "bandpass";
+    skidFilter.frequency.value = 1100;
+    skidFilter.Q.value = 3.5;
+
+    const skidGain = ctx.createGain();
+    skidGain.gain.value = 0;
+
+    noise.connect(skidFilter);
+    skidFilter.connect(skidGain);
+    skidGain.connect(ctx.destination);
+    noise.start();
+
+    this.skidSource = noise;
+    this.skidGain = skidGain;
+  }
+
+  public updateDrivingAudio(kmh: number, throttle: boolean, boost: boolean, sliding: boolean) {
+    if (!this.enabled || !this.ctx || !this.engineOsc || !this.engineGain || !this.engineFilter) return;
+    const t = this.ctx.currentTime;
+    const norm = Math.min(1, kmh / 85);
+    const targetFreq = 48 + norm * 85 + (boost ? 22 : 0) + (throttle ? 8 : 0);
+    const targetFilter = 160 + norm * 420 + (boost ? 200 : 0);
+    const targetGain = throttle || kmh > 1 ? (boost ? 0.055 : 0.036) : 0.015;
+
+    this.engineOsc.frequency.setTargetAtTime(targetFreq, t, 0.08);
+    this.engineFilter.frequency.setTargetAtTime(targetFilter, t, 0.08);
+    this.engineGain.gain.setTargetAtTime(targetGain, t, 0.08);
+
+    if (this.skidGain) {
+      this.skidGain.gain.setTargetAtTime(sliding && kmh > 8 ? 0.045 : 0, t, 0.06);
+    }
+  }
+
+  public playHorn() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [415, 523].forEach((freq) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    });
+  }
+
+  public playTone(freq: number, duration = 0.14, type: OscillatorType = "triangle", volume = 0.07, endMultiplier = 1.35) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * endMultiplier), now + duration);
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  public playImpact(strength: number) {
+    this.playTone(85 + Math.min(40, strength * 2), 0.11, "sine", Math.min(0.14, strength * 0.012), 0.6);
+  }
+
+  public playOrb() {
+    this.playTone(720, 0.14, "triangle", 0.075, 1.5);
+  }
+
+  public playZoneDiscover() {
+    this.playTone(480, 0.16, "triangle", 0.07, 1.4);
+  }
+
+  public playCheckpoint(cpIndex: number) {
+    this.playTone(500 + cpIndex * 42, 0.12, "triangle", 0.07, 1.25);
+  }
+
+  public playFanfare() {
+    [523, 659, 784, 1046].forEach((f, idx) => {
+      setTimeout(() => this.playTone(f, 0.18, "triangle", 0.075, 1.05), idx * 90);
+    });
+  }
+
+  public playStrike() {
+    [440, 554, 659, 880].forEach((f, idx) => {
+      setTimeout(() => this.playTone(f, 0.2, "sine", 0.08, 1.15), idx * 70);
+    });
+  }
+
+  public playBoostPad() {
+    this.playTone(280, 0.24, "sawtooth", 0.055, 2.1);
+  }
+
+  public playClick() {
+    this.playTone(620, 0.045, "sine", 0.035, 1.1);
+  }
+
+  public playError() {
+    this.playTone(190, 0.15, "sawtooth", 0.05, 0.75);
+  }
+
+  public dispose() {
+    try {
+      this.engineOsc?.stop();
+      this.skidSource?.stop();
+      this.ctx?.close();
+    } catch {
+      // ignore
+    }
+    this.engineOsc = null;
+    this.skidSource = null;
+    this.ctx = null;
+  }
+}
+
+export const soundEngine = new WorldSoundEngine();

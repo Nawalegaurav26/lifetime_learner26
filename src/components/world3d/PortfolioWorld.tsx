@@ -25,6 +25,7 @@ import {
   Terminal,
   Box,
   Camera,
+  Megaphone,
   X,
 } from "lucide-react";
 import { WORLD_ZONES, type WorldZone } from "./worldData";
@@ -52,7 +53,8 @@ import {
   ComputerLabModal,
   type LeaderboardEntry,
 } from "./MiniGameModals";
-import { BOOST_PADS, RaceTrack, TRACK_COLLIDERS } from "./RaceTrack";
+import { BOOST_PADS, RaceTrack, TRACK_COLLIDERS, TRACK_RADIUS } from "./RaceTrack";
+import { soundEngine } from "./soundEngine";
 
 export interface ControlState {
   forward: boolean;
@@ -71,69 +73,71 @@ interface DynamicPropSpec {
   label?: string;
 }
 
-const WORLD_HALF = 150;
+interface TeleportSpec {
+  pos: [number, number, number];
+  yaw?: number;
+}
+
+const WORLD_HALF = 240; // 480m x 480m open world island!
 
 const COLLECTIBLE_ORBS: { id: string; position: [number, number, number] }[] = [
-  { id: "orb-1", position: [0, 1.8, -42] },   // Mid-air ramp reward!
+  { id: "orb-1", position: [0, 1.8, -42] },
   { id: "orb-2", position: [42, 1.8, 0] },
   { id: "orb-3", position: [-42, 1.8, 0] },
   { id: "orb-4", position: [0, 1.3, 44] },
-  { id: "orb-5", position: [44, 1.3, -38] },
-  { id: "orb-6", position: [-44, 1.3, -44] },
-  { id: "orb-7", position: [44, 1.3, 44] },
-  { id: "orb-8", position: [-44, 1.3, 44] },
+  { id: "orb-5", position: [46, 1.3, -44] },
+  { id: "orb-6", position: [-48, 1.3, -48] },
+  { id: "orb-7", position: [159, 1.4, 0] },     // Race Track East
+  { id: "orb-8", position: [-159, 1.4, 0] },    // Race Track West
 ];
 
-// 10 Bowling Pins arranged in a 1-2-3-4 triangle at NE Bowling Alley [44, 0, -49]
+// 10 Bowling Pins cleanly separated at NE Bowling Alley [46, 0, -56]
 const BOWLING_PINS: DynamicPropSpec[] = [
-  { id: "pin-1", type: "pin", position: [44.0, 0.7, -45.5], color: "#f8fafc" },
-  { id: "pin-2", type: "pin", position: [43.3, 0.7, -47.0], color: "#f8fafc" },
-  { id: "pin-3", type: "pin", position: [44.7, 0.7, -47.0], color: "#f8fafc" },
-  { id: "pin-4", type: "pin", position: [42.6, 0.7, -48.5], color: "#f8fafc" },
-  { id: "pin-5", type: "pin", position: [44.0, 0.7, -48.5], color: "#f8fafc" },
-  { id: "pin-6", type: "pin", position: [45.4, 0.7, -48.5], color: "#f8fafc" },
-  { id: "pin-7", type: "pin", position: [41.9, 0.7, -50.0], color: "#f8fafc" },
-  { id: "pin-8", type: "pin", position: [43.3, 0.7, -50.0], color: "#f8fafc" },
-  { id: "pin-9", type: "pin", position: [44.7, 0.7, -50.0], color: "#f8fafc" },
-  { id: "pin-10", type: "pin", position: [46.1, 0.7, -50.0], color: "#f8fafc" },
+  { id: "pin-1", type: "pin", position: [46.0, 0.7, -57.5], color: "#f8fafc" },
+  { id: "pin-2", type: "pin", position: [45.3, 0.7, -59.0], color: "#f8fafc" },
+  { id: "pin-3", type: "pin", position: [46.7, 0.7, -59.0], color: "#f8fafc" },
+  { id: "pin-4", type: "pin", position: [44.6, 0.7, -60.5], color: "#f8fafc" },
+  { id: "pin-5", type: "pin", position: [46.0, 0.7, -60.5], color: "#f8fafc" },
+  { id: "pin-6", type: "pin", position: [47.4, 0.7, -60.5], color: "#f8fafc" },
+  { id: "pin-7", type: "pin", position: [43.9, 0.7, -62.0], color: "#f8fafc" },
+  { id: "pin-8", type: "pin", position: [45.3, 0.7, -62.0], color: "#f8fafc" },
+  { id: "pin-9", type: "pin", position: [46.7, 0.7, -62.0], color: "#f8fafc" },
+  { id: "pin-10", type: "pin", position: [48.1, 0.7, -62.0], color: "#f8fafc" },
 ];
 
 // Smashable giant block letters spelling GAURAV on South entrance
 const LETTER_BLOCKS: DynamicPropSpec[] = [
-  { id: "let-1", type: "letter", position: [-7.5, 0.8, 24], color: "#0ea5e9", label: "G" },
-  { id: "let-2", type: "letter", position: [-4.5, 0.8, 24], color: "#22d3ee", label: "A" },
-  { id: "let-3", type: "letter", position: [-1.5, 0.8, 24], color: "#6366f1", label: "U" },
-  { id: "let-4", type: "letter", position: [1.5, 0.8, 24], color: "#8b5cf6", label: "R" },
-  { id: "let-5", type: "letter", position: [4.5, 0.8, 24], color: "#10b981", label: "A" },
-  { id: "let-6", type: "letter", position: [7.5, 0.8, 24], color: "#f59e0b", label: "V" },
+  { id: "let-1", type: "letter", position: [-7.5, 0.8, 22], color: "#0ea5e9", label: "G" },
+  { id: "let-2", type: "letter", position: [-4.5, 0.8, 22], color: "#22d3ee", label: "A" },
+  { id: "let-3", type: "letter", position: [-1.5, 0.8, 22], color: "#6366f1", label: "U" },
+  { id: "let-4", type: "letter", position: [1.5, 0.8, 22], color: "#8b5cf6", label: "R" },
+  { id: "let-5", type: "letter", position: [4.5, 0.8, 22], color: "#10b981", label: "A" },
+  { id: "let-6", type: "letter", position: [7.5, 0.8, 22], color: "#f59e0b", label: "V" },
 ];
 
 const DYNAMIC_PROPS: DynamicPropSpec[] = [
   ...BOWLING_PINS,
   ...LETTER_BLOCKS,
-  // Center avenue crate stacks
-  { id: "c1", type: "crate", position: [12, 0.65, -18], color: "#22d3ee" },
-  { id: "c2", type: "crate", position: [13.2, 0.65, -18], color: "#6366f1" },
-  { id: "c3", type: "crate", position: [12.6, 1.85, -18], color: "#22d3ee" },
+  { id: "c1", type: "crate", position: [12, 0.65, -20], color: "#22d3ee" },
+  { id: "c2", type: "crate", position: [13.2, 0.65, -20], color: "#6366f1" },
+  { id: "c3", type: "crate", position: [12.6, 1.85, -20], color: "#22d3ee" },
   { id: "c4", type: "crate", position: [-12, 0.65, 18], color: "#f43f5e" },
   { id: "c5", type: "crate", position: [-13.2, 0.65, 18], color: "#22d3ee" },
   { id: "c6", type: "crate", position: [-12.6, 1.85, 18], color: "#f43f5e" },
-  // SE Cargo Yard Crates
-  { id: "c7", type: "crate", position: [48, 0.65, 46], color: "#f59e0b" },
-  { id: "c8", type: "crate", position: [49.2, 0.65, 46], color: "#22d3ee" },
-  { id: "c9", type: "crate", position: [48.6, 1.85, 46], color: "#f43f5e" },
-  // Cones along avenues & SW Slalom Park
+  { id: "c7", type: "crate", position: [56, 0.65, 50], color: "#f59e0b" },
+  { id: "c8", type: "crate", position: [57.2, 0.65, 50], color: "#22d3ee" },
+  { id: "c9", type: "crate", position: [56.6, 1.85, 50], color: "#f43f5e" },
   { id: "k1", type: "cone", position: [-4.8, 0.5, -24], color: "#f97316" },
   { id: "k2", type: "cone", position: [4.8, 0.5, -24], color: "#f97316" },
-  { id: "k3", type: "cone", position: [-4.8, 0.5, -50], color: "#f97316" },
-  { id: "k4", type: "cone", position: [4.8, 0.5, -50], color: "#f97316" },
+  { id: "k3", type: "cone", position: [-4.8, 0.5, -56], color: "#f97316" },
+  { id: "k4", type: "cone", position: [4.8, 0.5, -56], color: "#f97316" },
   { id: "k5", type: "cone", position: [24, 0.5, -4.8], color: "#f97316" },
   { id: "k6", type: "cone", position: [24, 0.5, 4.8], color: "#f97316" },
   { id: "k7", type: "cone", position: [-24, 0.5, -4.8], color: "#f97316" },
   { id: "k8", type: "cone", position: [-24, 0.5, 4.8], color: "#f97316" },
-  { id: "k9", type: "cone", position: [-44, 0.5, 44], color: "#f97316" },
-  { id: "k10", type: "cone", position: [-48, 0.5, 48], color: "#f97316" },
-  { id: "k11", type: "cone", position: [-52, 0.5, 52], color: "#f97316" },
+  { id: "k9", type: "cone", position: [-42, 0.5, 44], color: "#f97316" },
+  { id: "k10", type: "cone", position: [-46, 0.5, 48], color: "#f97316" },
+  { id: "k11", type: "cone", position: [-50, 0.5, 52], color: "#f97316" },
 ];
 
 const TOTAL_SMASHABLE = DYNAMIC_PROPS.filter((p) => p.type === "crate" || p.type === "pin" || p.type === "letter").length;
@@ -141,20 +145,19 @@ const TOTAL_SMASHABLE = DYNAMIC_PROPS.filter((p) => p.type === "crate" || p.type
 const BOULDERS: { pos: [number, number]; radius: number }[] = [
   { pos: [-18, -36], radius: 1.4 },
   { pos: [18, 36], radius: 1.3 },
-  { pos: [-70, -58], radius: 1.7 },
-  { pos: [70, 72], radius: 1.7 },
-  { pos: [-118, 0], radius: 2.0 },
-  { pos: [118, 0], radius: 2.0 },
+  { pos: [-74, -54], radius: 1.7 },
+  { pos: [74, 74], radius: 1.7 },
+  { pos: [-126, -24], radius: 2.0 },
+  { pos: [126, 24], radius: 2.0 },
 ];
 
 const STREET_LAMPS: [number, number][] = [
-  [-6.2, -18], [6.2, -48],
-  [-6.2, 18], [6.2, 48],
-  [18, -6.2], [48, 6.2],
-  [-18, 6.2], [-48, -6.2],
+  [-6.2, -20], [6.2, -55],
+  [-6.2, 20], [6.2, 55],
+  [20, -6.2], [55, 6.2],
+  [-20, 6.2], [-55, -6.2],
 ];
 
-// Mathematically verified flush-entry ramps (tested in Node so car climbs smoothly & jumps!)
 const RAMPS: {
   pos: [number, number, number];
   rot: [number, number, number];
@@ -164,7 +167,7 @@ const RAMPS: {
   { pos: [0, 0.48, -35], rot: [0.13, 0, 0], size: [7.0, 0.4, 12.0], color: "#0ea5e9" },
   { pos: [35, 0.48, 0], rot: [0, 0, -0.13], size: [12.0, 0.4, 7.0], color: "#6366f1" },
   { pos: [-35, 0.48, 0], rot: [0, 0, 0.13], size: [12.0, 0.4, 7.0], color: "#10b981" },
-  { pos: [-48, 0.48, 36], rot: [0.13, 0, 0], size: [7.5, 0.4, 12.0], color: "#f59e0b" },
+  { pos: [-46, 0.48, 34], rot: [0.13, 0, 0], size: [7.5, 0.4, 12.0], color: "#f59e0b" },
 ];
 
 function createLetterTexture(letter: string, bg: string): THREE.CanvasTexture {
@@ -185,28 +188,6 @@ function createLetterTexture(letter: string, bg: string): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
-}
-
-function playSynthSound(freq: number, duration = 0.14, type: OscillatorType = "triangle", gainPeak = 0.08) {
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 1.35), ctx.currentTime + duration);
-    gain.gain.setValueAtTime(gainPeak, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + duration);
-    setTimeout(() => ctx.close(), (duration + 0.05) * 1000);
-  } catch {
-    // Ignore audio context restrictions
-  }
 }
 
 function StreetLamp({ position, isNight }: { position: [number, number]; isNight: boolean }) {
@@ -257,7 +238,7 @@ function PhysicsScene({
   cameraMode,
 }: {
   controlsRef: React.MutableRefObject<ControlState>;
-  teleportTarget: [number, number, number] | null;
+  teleportTarget: TeleportSpec | null;
   onTeleportHandled: () => void;
   resetSignal: number;
   resetBlocksSignal: number;
@@ -312,12 +293,12 @@ function PhysicsScene({
 
   const asphaltTex = useMemo(() => {
     const t = createAsphaltTexture();
-    t.repeat.set(1, 24);
+    t.repeat.set(1, 30);
     return t;
   }, []);
   const asphaltCrossTex = useMemo(() => {
     const t = createAsphaltTexture();
-    t.repeat.set(24, 1);
+    t.repeat.set(30, 1);
     return t;
   }, []);
   const terrainTex = useMemo(() => createWarmTerrainTexture(isNight), [isNight]);
@@ -349,7 +330,6 @@ function PhysicsScene({
     const chassisMat = new CANNON.Material("chassis");
     const propMat = new CANNON.Material("prop");
 
-    // Zero chassis-to-ground friction so the bumper glides cleanly onto ramps!
     world.addContactMaterial(
       new CANNON.ContactMaterial(chassisMat, groundMat, {
         friction: 0.0,
@@ -368,7 +348,7 @@ function PhysicsScene({
     const groundBody = new CANNON.Body({
       type: CANNON.Body.STATIC,
       material: groundMat,
-      shape: new CANNON.Box(new CANNON.Vec3(250, 2, 250)),
+      shape: new CANNON.Box(new CANNON.Vec3(350, 2, 350)),
       position: new CANNON.Vec3(0, -2, 0),
     });
     world.addBody(groundBody);
@@ -404,7 +384,6 @@ function PhysicsScene({
       world.addBody(b);
     });
 
-    // Ramps use groundMat so zero-friction chassis climbs cleanly!
     RAMPS.forEach((r) => {
       const b = new CANNON.Body({
         type: CANNON.Body.STATIC,
@@ -449,7 +428,7 @@ function PhysicsScene({
       shape: new CANNON.Box(new CANNON.Vec3(0.88, 0.32, 1.55)),
       position: new CANNON.Vec3(0, 1.0, 14),
       angularDamping: 0.4,
-      linearDamping: 0.05,
+      linearDamping: 0.04,
     });
     chassisBody.allowSleep = false;
 
@@ -497,9 +476,9 @@ function PhysicsScene({
     chassisBody.addEventListener("collide", (evt: { contact: CANNON.ContactEquation }) => {
       const impact = Math.abs(evt.contact.getImpactVelocityAlongNormal());
       const now = performance.now();
-      if (impact > 4 && now - lastHitTime > 220 && soundEnabledRef.current) {
+      if (impact > 3.5 && now - lastHitTime > 200) {
         lastHitTime = now;
-        playSynthSound(95, 0.1, "sine", Math.min(0.12, impact * 0.01));
+        soundEngine.playImpact(impact);
       }
     });
 
@@ -553,10 +532,10 @@ function PhysicsScene({
   useEffect(() => {
     if (!teleportTarget) return;
     const { chassisBody } = physics;
-    chassisBody.position.set(teleportTarget[0], teleportTarget[1], teleportTarget[2]);
+    chassisBody.position.set(teleportTarget.pos[0], teleportTarget.pos[1], teleportTarget.pos[2]);
     chassisBody.velocity.set(0, 0, 0);
     chassisBody.angularVelocity.set(0, 0, 0);
-    chassisBody.quaternion.set(0, 0, 0, 1);
+    chassisBody.quaternion.setFromEuler(0, teleportTarget.yaw ?? 0, 0);
     onTeleportHandled();
   }, [teleportTarget, physics, onTeleportHandled]);
 
@@ -577,12 +556,11 @@ function PhysicsScene({
       chassisBody.quaternion.setFromEuler(0, 0, 0);
     }
 
-    // Check Nitro Boost Pads on Race Track
     if (boostPadTimerRef.current > 0) boostPadTimerRef.current -= dt;
     for (const bp of BOOST_PADS) {
-      if (Math.hypot(chassisBody.position.x - bp.pos[0], chassisBody.position.z - bp.pos[2]) < 3.4) {
-        if (boostPadTimerRef.current <= 0 && soundEnabledRef.current) {
-          playSynthSound(440, 0.22, "sawtooth", 0.06);
+      if (Math.hypot(chassisBody.position.x - bp.pos[0], chassisBody.position.z - bp.pos[2]) < 3.6) {
+        if (boostPadTimerRef.current <= 0) {
+          soundEngine.playBoostPad();
         }
         boostPadTimerRef.current = 1.6;
       }
@@ -594,17 +572,16 @@ function PhysicsScene({
     const absSpeed = Math.abs(signedForwardSpeed);
     const kmh = Math.round(absSpeed * 3.6);
 
-    // Smooth, weighted, progressive steering (super easy to control!)
-    const maxSteer = kmh > 32 ? 0.25 : 0.38;
+    const maxSteer = kmh > 48 ? 0.22 : kmh > 25 ? 0.30 : 0.40;
     const targetSteer = ((ctrl.left ? 1 : 0) - (ctrl.right ? 1 : 0)) * maxSteer;
     currentSteerRef.current += (targetSteer - currentSteerRef.current) * Math.min(1, dt * 6.0);
     vehicle.setSteeringValue(currentSteerRef.current, 0);
     vehicle.setSteeringValue(currentSteerRef.current, 1);
 
-    // Controlled 50 km/h normal max speed (13.9 m/s), 65 km/h on Boost/Pad (18.0 m/s)
+    // Real-car calibrated curve: 0 -> 80 km/h in ~5.0 seconds (engineForce = 320, max 22.22 m/s = 80 km/h; Boost = 95 km/h)
     const isBoost = ctrl.boost || padBoostActive;
-    const maxEngine = isBoost ? 860 : 520;
-    const speedLimit = isBoost ? 18.0 : 13.9;
+    const maxEngine = isBoost ? 480 : 320;
+    const speedLimit = isBoost ? 26.4 : 22.22;
     let brakeForce = 0;
     let engineForce = 0;
     let nextGear: "D" | "R" | "N" | "BRK" = "N";
@@ -639,7 +616,7 @@ function PhysicsScene({
           brakingVisual = true;
           nextGear = "BRK";
         } else {
-          engineForce = absSpeed < 8.5 ? -440 : 0;
+          engineForce = absSpeed < 8.5 ? -300 : 0;
           nextGear = "R";
         }
       } else {
@@ -718,12 +695,24 @@ function PhysicsScene({
       onBlocksSmashedChange(smashedCount);
     }
     if (pinsDownCount !== lastPinsRef.current) {
+      if (pinsDownCount > lastPinsRef.current && lastPinsRef.current >= 0) {
+        if (pinsDownCount === 10) {
+          soundEngine.playStrike();
+        } else {
+          soundEngine.playTone(340 + pinsDownCount * 25, 0.09, "triangle", 0.06);
+        }
+      }
       lastPinsRef.current = pinsDownCount;
       onPinsDownChange(pinsDownCount);
-      if (pinsDownCount === 10 && soundEnabledRef.current) {
-        playSynthSound(880, 0.3, "triangle", 0.1);
-      }
     }
+
+    // Continuous Engine RPM & Tire Skid Sound Update
+    soundEngine.updateDrivingAudio(
+      kmh,
+      ctrl.forward || ctrl.backward || padBoostActive,
+      isBoost,
+      vehicle.sliding || (ctrl.brake && absSpeed > 3)
+    );
 
     for (const orb of COLLECTIBLE_ORBS) {
       if (collectedOrbs.has(orb.id)) continue;
@@ -771,9 +760,8 @@ function PhysicsScene({
       dustMeshRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 3 Switchable Camera Angles!
     if (cameraMode === "iso") {
-      cameraTargetPos.set(chassisBody.position.x + 15, chassisBody.position.y + 15, chassisBody.position.z + 15);
+      cameraTargetPos.set(chassisBody.position.x + 16, chassisBody.position.y + 16, chassisBody.position.z + 16);
       camera.position.lerp(cameraTargetPos, 0.08);
       cameraLookAt.set(chassisBody.position.x, chassisBody.position.y + 0.5, chassisBody.position.z);
     } else if (cameraMode === "action") {
@@ -789,7 +777,7 @@ function PhysicsScene({
         chassisBody.position.z + forwardVec.z * 6.0
       );
     } else {
-      const camDist = 10.8 + Math.min(2.5, absSpeed * 0.12);
+      const camDist = 10.8 + Math.min(3.5, absSpeed * 0.14);
       cameraTargetPos.set(
         chassisBody.position.x - forwardVec.x * camDist + 2.6,
         chassisBody.position.y + 6.0,
@@ -846,7 +834,7 @@ function PhysicsScene({
 
     const targetCpId = raceActive ? currentCheckpoint : 1;
     const cp = RACE_CHECKPOINTS.find((c) => c.id === targetCpId);
-    if (cp && Math.hypot(chassisBody.position.x - cp.pos[0], chassisBody.position.z - cp.pos[2]) < 6.5) {
+    if (cp && Math.hypot(chassisBody.position.x - cp.pos[0], chassisBody.position.z - cp.pos[2]) < 7.5) {
       onCheckpointHit(cp.id);
     }
   });
@@ -862,34 +850,34 @@ function PhysicsScene({
       {isNight ? (
         <>
           <color attach="background" args={["#030712"]} />
-          <fog attach="fog" args={["#030712", 55, 190]} />
-          <Stars radius={160} depth={60} count={2500} factor={4} fade />
+          <fog attach="fog" args={["#030712", 65, 250]} />
+          <Stars radius={200} depth={80} count={2800} factor={4} fade />
           <hemisphereLight args={["#38bdf8", "#0f172a", 0.35]} />
-          <directionalLight position={[60, 75, -45]} intensity={0.5} color="#93c5fd" castShadow />
+          <directionalLight position={[80, 95, -65]} intensity={0.5} color="#93c5fd" castShadow />
         </>
       ) : (
         <>
-          <Sky sunPosition={[70, 22, -55]} turbidity={4} rayleigh={1.1} mieCoefficient={0.004} mieDirectionalG={0.82} />
-          <fog attach="fog" args={["#e6c8a8", 95, 255]} />
+          <Sky sunPosition={[80, 24, -65]} turbidity={4} rayleigh={1.1} mieCoefficient={0.004} mieDirectionalG={0.82} />
+          <fog attach="fog" args={["#e6c8a8", 110, 320]} />
           <hemisphereLight args={["#fef3c7", "#856a4e", 0.95]} />
           <directionalLight
-            position={[75, 85, -55]}
+            position={[95, 105, -75]}
             intensity={2.0}
             color="#fff7ed"
             castShadow
             shadow-mapSize-width={2048}
             shadow-mapSize-height={2048}
-            shadow-camera-left={-120}
-            shadow-camera-right={120}
-            shadow-camera-top={120}
-            shadow-camera-bottom={-120}
+            shadow-camera-left={-180}
+            shadow-camera-right={180}
+            shadow-camera-top={180}
+            shadow-camera-bottom={-180}
           />
         </>
       )}
 
-      {/* Bruno-Style Warm Sun-Baked Terrain with Tactile BumpMap */}
+      {/* Bruno-Style Warm Sun-Baked Terrain (560m x 560m) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
-        <planeGeometry args={[360, 360]} />
+        <planeGeometry args={[560, 560]} />
         <meshStandardMaterial
           map={terrainTex}
           bumpMap={terrainTex}
@@ -898,17 +886,17 @@ function PhysicsScene({
         />
       </mesh>
 
-      {/* Main Cross Roads with BumpMap */}
+      {/* Main Cross Roads connecting Central Hub to Campus Buildings */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0, 0]} receiveShadow>
-        <planeGeometry args={[10.5, 184]} />
+        <planeGeometry args={[10.5, 204]} />
         <meshStandardMaterial map={asphaltTex} bumpMap={asphaltTex} bumpScale={0.03} roughness={0.86} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} receiveShadow>
-        <planeGeometry args={[184, 10.5]} />
+        <planeGeometry args={[204, 10.5]} />
         <meshStandardMaterial map={asphaltCrossTex} bumpMap={asphaltCrossTex} bumpScale={0.03} roughness={0.86} />
       </mesh>
 
-      {/* Dedicated FIA Race Track Circuit */}
+      {/* Dedicated Outer Grand Prix Circuit (R = 152..166m, 40m outside buildings!) */}
       <RaceTrack isNight={isNight} />
 
       {/* Tiled Central Plaza Roundabout */}
@@ -933,19 +921,18 @@ function PhysicsScene({
         </mesh>
         <Html position={[0, 3.9, 0]} center distanceFactor={28}>
           <div className="pointer-events-none px-4 py-1.5 rounded-full bg-slate-950/90 border border-cyan-400/50 text-[11px] font-mono font-bold tracking-widest text-cyan-300 whitespace-nowrap shadow-xl">
-            GAURAV // 300m WORLD
+            GAURAV // 480m WORLD
           </div>
         </Html>
       </group>
 
-      {/* Dashed Road Centerlines */}
-      {[-72, -56, -44, -22, 22, 44, 56, 72].map((z) => (
+      {[-76, -56, -44, -22, 22, 44, 56, 76].map((z) => (
         <mesh key={`rz-${z}`} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, z]}>
           <planeGeometry args={[0.3, 4.5]} />
           <meshBasicMaterial color="#f8fafc" transparent opacity={0.7} />
         </mesh>
       ))}
-      {[-72, -56, -44, -22, 22, 44, 56, 72].map((x) => (
+      {[-76, -56, -44, -22, 22, 44, 56, 76].map((x) => (
         <mesh key={`rx-${x}`} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.018, 0]}>
           <planeGeometry args={[4.5, 0.3]} />
           <meshBasicMaterial color="#f8fafc" transparent opacity={0.7} />
@@ -965,7 +952,6 @@ function PhysicsScene({
         </mesh>
       ))}
 
-      {/* Flush-Entry Stunt Jump Ramps */}
       {RAMPS.map((r, i) => (
         <mesh key={i} position={r.pos} rotation={r.rot} castShadow receiveShadow>
           <boxGeometry args={r.size} />
@@ -973,7 +959,6 @@ function PhysicsScene({
         </mesh>
       ))}
 
-      {/* Boulders & Street Lamps */}
       {BOULDERS.map((rock, i) => (
         <mesh
           key={`rock-${i}`}
@@ -989,7 +974,6 @@ function PhysicsScene({
         <StreetLamp key={i} position={pos} isNight={isNight} />
       ))}
 
-      {/* Collectible Data Orbs */}
       {COLLECTIBLE_ORBS.map((orb) =>
         collectedOrbs.has(orb.id) ? null : (
           <mesh
@@ -1005,7 +989,6 @@ function PhysicsScene({
         )
       )}
 
-      {/* 4 Architectural Campus Buildings, Open-World Scenery, Grass, Trees & Activities */}
       <ZoneBuildings isNight={isNight} />
       <WorldScenery isNight={isNight} />
       <WorldActivities
@@ -1014,7 +997,6 @@ function PhysicsScene({
         currentCheckpoint={currentCheckpoint}
       />
 
-      {/* Knockable Textured Crates, Bowling Pins, Letter Blocks & Cones */}
       {DYNAMIC_PROPS.map((p) => (
         <mesh
           key={p.id}
@@ -1053,13 +1035,11 @@ function PhysicsScene({
         </mesh>
       ))}
 
-      {/* Pooled Tire Dust / Skid Particles */}
       <instancedMesh ref={dustMeshRef} args={[undefined, undefined, 28]}>
         <dodecahedronGeometry args={[1, 0]} />
         <meshBasicMaterial color={isNight ? "#38bdf8" : "#f5e6d3"} transparent opacity={0.45} />
       </instancedMesh>
 
-      {/* GLB Sports Car Chassis + 4 RaycastVehicle Suspension Wheels */}
       <SportsCarChassis
         ref={chassisGroupRef}
         isBraking={isBraking}
@@ -1096,8 +1076,8 @@ function PhysicsScene({
 }
 
 const DEFAULT_LEADERBOARD: LeaderboardEntry[] = [
-  { name: "Gaurav (Dev Best)", scoreLabel: "24.8s", numericValue: 24800 },
-  { name: "CertiOwn Bot", scoreLabel: "29.4s", numericValue: 29400 },
+  { name: "Gaurav (Dev Best)", scoreLabel: "48.2s", numericValue: 48200 },
+  { name: "CertiOwn Bot", scoreLabel: "56.9s", numericValue: 56900 },
 ];
 
 export default function PortfolioWorld() {
@@ -1124,13 +1104,27 @@ export default function PortfolioWorld() {
   const [roverPos, setRoverPos] = useState<[number, number]>([0, 14]);
   const [resetSignal, setResetSignal] = useState(0);
   const [resetBlocksSignal, setResetBlocksSignal] = useState(0);
-  const [teleportTarget, setTeleportTarget] = useState<[number, number, number] | null>(null);
+  const [teleportTarget, setTeleportTarget] = useState<TeleportSpec | null>(null);
   const [isNight, setIsNight] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [carColor, setCarColor] = useState<string>(CAR_COLORS[1].hex);
   const [cameraMode, setCameraMode] = useState<CameraMode>("chase");
 
-  // Race Timer & Leaderboard State
+  useEffect(() => {
+    soundEngine.setEnabled(soundEnabled);
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    const unlock = () => soundEngine.startContinuousAudio();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+      soundEngine.dispose();
+    };
+  }, []);
+
   const [raceActive, setRaceActive] = useState(false);
   const [currentCheckpoint, setCurrentCheckpoint] = useState(1);
   const [raceStartMs, setRaceStartMs] = useState<number | null>(null);
@@ -1140,7 +1134,7 @@ export default function PortfolioWorld() {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() => {
     if (typeof window === "undefined") return DEFAULT_LEADERBOARD;
     try {
-      const saved = localStorage.getItem("gaurav-3d-race-lb");
+      const saved = localStorage.getItem("gaurav-3d-race-lb-v2");
       return saved ? (JSON.parse(saved) as LeaderboardEntry[]) : DEFAULT_LEADERBOARD;
     } catch {
       return DEFAULT_LEADERBOARD;
@@ -1160,7 +1154,7 @@ export default function PortfolioWorld() {
     if (zone) {
       setDiscoveredZones((prev) => {
         if (prev.has(zone.id)) return prev;
-        if (soundEnabled) playSynthSound(520, 0.16);
+        soundEngine.playZoneDiscover();
         const next = new Set(prev);
         next.add(zone.id);
         return next;
@@ -1172,7 +1166,9 @@ export default function PortfolioWorld() {
     setActiveActivity(act);
     if (act === "computerLab") {
       setLabModalOpen(true);
-      if (soundEnabled) playSynthSound(640, 0.15);
+      soundEngine.playZoneDiscover();
+    } else if (act) {
+      soundEngine.playClick();
     }
   };
 
@@ -1183,32 +1179,33 @@ export default function PortfolioWorld() {
       setRaceStartMs(performance.now());
       setRaceElapsedMs(0);
       setFinishedLapMs(null);
-      if (soundEnabled) playSynthSound(680, 0.18);
+      soundEngine.playCheckpoint(1);
       return;
     }
     if (raceActive && cpId === currentCheckpoint) {
       if (cpId < RACE_CHECKPOINTS.length) {
         setCurrentCheckpoint(cpId + 1);
-        if (soundEnabled) playSynthSound(520 + cpId * 45, 0.12);
+        soundEngine.playCheckpoint(cpId);
       } else {
         const finalMs = raceStartMs ? performance.now() - raceStartMs : raceElapsedMs;
         setRaceActive(false);
         setCurrentCheckpoint(1);
         setFinishedLapMs(finalMs);
         setLeaderboardOpen(true);
-        if (soundEnabled) playSynthSound(880, 0.25);
+        soundEngine.playFanfare();
       }
     }
   };
 
+  // Spawn right onto the outer R=159m Race Track starting grid facing clockwise (+X)!
   const startCircuitRace = () => {
-    setTeleportTarget([0, 1.4, -52]);
+    setTeleportTarget({ pos: [-10, 1.4, -TRACK_RADIUS], yaw: -Math.PI / 2 });
     setRaceActive(true);
     setCurrentCheckpoint(1);
     setRaceStartMs(performance.now());
     setRaceElapsedMs(0);
     setFinishedLapMs(null);
-    if (soundEnabled) playSynthSound(680, 0.18);
+    soundEngine.playCheckpoint(1);
   };
 
   const saveLapScore = () => {
@@ -1223,7 +1220,7 @@ export default function PortfolioWorld() {
     setLeaderboard(next);
     setFinishedLapMs(null);
     try {
-      localStorage.setItem("gaurav-3d-race-lb", JSON.stringify(next));
+      localStorage.setItem("gaurav-3d-race-lb-v2", JSON.stringify(next));
     } catch {
       // ignore storage errors
     }
@@ -1232,7 +1229,7 @@ export default function PortfolioWorld() {
   const handleCollectOrb = (id: string) => {
     setCollectedOrbs((prev) => {
       if (prev.has(id)) return prev;
-      if (soundEnabled) playSynthSound(760, 0.14);
+      soundEngine.playOrb();
       const next = new Set(prev);
       next.add(id);
       return next;
@@ -1240,6 +1237,7 @@ export default function PortfolioWorld() {
   };
 
   const cycleCamera = () => {
+    soundEngine.playClick();
     setCameraMode((m) => (m === "chase" ? "iso" : m === "iso" ? "action" : "chase"));
   };
 
@@ -1258,6 +1256,7 @@ export default function PortfolioWorld() {
       if (e.key === "Shift" || e.code === "ShiftLeft" || e.code === "ShiftRight") controlsRef.current.boost = true;
       if (e.code === "KeyR" || k === "r") setResetSignal((n) => n + 1);
       if (e.code === "KeyC" || k === "c") cycleCamera();
+      if ((e.code === "KeyH" || k === "h") && !e.repeat) soundEngine.playHorn();
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
@@ -1369,7 +1368,7 @@ export default function PortfolioWorld() {
           </button>
         </div>
 
-        {/* Mini-Games, Zones, Car Paint & Camera/Atmosphere Toggles */}
+        {/* Mini-Games, Zones, Car Paint & Toggles */}
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -1382,7 +1381,7 @@ export default function PortfolioWorld() {
           >
             <Flag size={12} />
             {raceActive
-              ? `CP ${currentCheckpoint}/8 • ${(raceElapsedMs / 1000).toFixed(1)}s`
+              ? `CP ${currentCheckpoint}/10 • ${(raceElapsedMs / 1000).toFixed(1)}s`
               : "Start Race"}
           </button>
 
@@ -1422,7 +1421,7 @@ export default function PortfolioWorld() {
             <button
               key={z.id}
               type="button"
-              onClick={() => setTeleportTarget(z.spawnOffset)}
+              onClick={() => setTeleportTarget({ pos: z.spawnOffset })}
               className={`px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border backdrop-blur-md transition-all ${
                 activeZone?.id === z.id
                   ? "bg-cyan-500/20 border-cyan-400 text-cyan-300"
@@ -1441,6 +1440,14 @@ export default function PortfolioWorld() {
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 text-[10px] font-mono text-slate-300 hover:text-cyan-300 hover:border-cyan-400 transition-colors backdrop-blur-md uppercase"
           >
             <Camera size={12} /> {cameraMode}
+          </button>
+          <button
+            type="button"
+            onClick={() => soundEngine.playHorn()}
+            title="Car Horn (H)"
+            className="p-2 rounded-full bg-slate-950/80 border border-slate-700/80 text-slate-300 hover:text-amber-300 hover:border-amber-400 transition-colors backdrop-blur-md"
+          >
+            <Megaphone size={14} />
           </button>
           <button
             type="button"
@@ -1474,6 +1481,11 @@ export default function PortfolioWorld() {
         <div className="relative w-full h-full rounded-xl bg-slate-900/80 border border-slate-800 overflow-hidden">
           <div className="absolute left-1/2 top-0 bottom-0 w-1 -translate-x-1/2 bg-slate-800" />
           <div className="absolute top-1/2 left-0 right-0 h-1 -translate-y-1/2 bg-slate-800" />
+          {/* Outer Race Track circle indicator on mini-map */}
+          <div
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-500/40 pointer-events-none"
+            style={{ width: "66%", height: "66%" }}
+          />
           {COLLECTIBLE_ORBS.map((orb) =>
             collectedOrbs.has(orb.id) ? null : (
               <div
@@ -1488,30 +1500,30 @@ export default function PortfolioWorld() {
           )}
           <button
             type="button"
-            onClick={() => setTeleportTarget([68, 1.5, -68])}
-            title="Computer Lab (Typing & Coding)"
+            onClick={() => setTeleportTarget({ pos: [60, 1.5, -60] })}
+            title="Computer Lab & Bowling Alley"
             className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-cyan-400"
-            style={{ left: `${toMiniMapPct(82)}%`, top: `${toMiniMapPct(-82)}%` }}
+            style={{ left: `${toMiniMapPct(76)}%`, top: `${toMiniMapPct(-76)}%` }}
           />
           <button
             type="button"
-            onClick={() => setTeleportTarget([-68, 1.5, -68])}
+            onClick={() => setTeleportTarget({ pos: [-50, 1.5, -50] })}
             title="Lakeside Bonfire Camp"
             className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-400"
-            style={{ left: `${toMiniMapPct(-78)}%`, top: `${toMiniMapPct(-78)}%` }}
+            style={{ left: `${toMiniMapPct(-62)}%`, top: `${toMiniMapPct(-62)}%` }}
           />
           <button
             type="button"
-            onClick={() => setTeleportTarget([-68, 1.5, 68])}
+            onClick={() => setTeleportTarget({ pos: [-58, 1.5, 58] })}
             title="Chill House"
             className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-amber-400"
-            style={{ left: `${toMiniMapPct(-82)}%`, top: `${toMiniMapPct(82)}%` }}
+            style={{ left: `${toMiniMapPct(-76)}%`, top: `${toMiniMapPct(76)}%` }}
           />
           {WORLD_ZONES.map((z) => (
             <button
               key={z.id}
               type="button"
-              onClick={() => setTeleportTarget(z.spawnOffset)}
+              onClick={() => setTeleportTarget({ pos: z.spawnOffset })}
               title={`Drive to ${z.id}`}
               className="absolute w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-white/70 hover:scale-125 transition-transform"
               style={{
@@ -1571,7 +1583,6 @@ export default function PortfolioWorld() {
         </div>
       )}
 
-      {/* Bonfire / House Overlay Card */}
       {!activeZone && (activeActivity === "bonfire" || activeActivity === "house") && !labModalOpen && (
         <CampfireOrHouseCard
           mode={activeActivity}
@@ -1580,7 +1591,6 @@ export default function PortfolioWorld() {
         />
       )}
 
-      {/* Computer Lab Mini-Game Modal */}
       {labModalOpen && (
         <ComputerLabModal
           onClose={() => setLabModalOpen(false)}
@@ -1589,13 +1599,12 @@ export default function PortfolioWorld() {
         />
       )}
 
-      {/* Race Leaderboard Modal */}
       {leaderboardOpen && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-4 font-mono">
           <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-amber-400/40 shadow-2xl overflow-hidden">
             <div className="px-6 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2 text-amber-400 text-xs font-black uppercase tracking-widest">
-                <Trophy size={16} /> Ring Road Time Trial
+                <Trophy size={16} /> Grand Prix Circuit Leaderboard
               </div>
               <button
                 type="button"
@@ -1664,22 +1673,20 @@ export default function PortfolioWorld() {
         </div>
       )}
 
-      {/* Desktop Controls Hint */}
       {!activeZone && !activeActivity && (
         <div className="hidden md:flex fixed bottom-6 left-6 z-20 items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-950/85 border border-slate-800 text-[11px] font-mono text-slate-300 backdrop-blur-md">
           <span>Drive: <strong className="text-cyan-400">WASD / Arrows</strong></span>
           <span>•</span>
           <span>Brake: <strong className="text-rose-400">Space</strong></span>
           <span>•</span>
+          <span>Horn: <strong className="text-amber-400">H</strong></span>
+          <span>•</span>
           <span>Cam: <strong className="text-cyan-400">C</strong></span>
           <span>•</span>
-          <span>Reset: <strong className="text-cyan-400">R</strong></span>
-          <span>•</span>
-          <span>Max 50 km/h (65 Boost)</span>
+          <span>0–80 km/h in 5s</span>
         </div>
       )}
 
-      {/* Mobile Touch Controls */}
       <div className="md:hidden fixed bottom-5 left-4 right-4 z-20 flex items-end justify-between pointer-events-none">
         <div className="pointer-events-auto flex gap-2">
           <button

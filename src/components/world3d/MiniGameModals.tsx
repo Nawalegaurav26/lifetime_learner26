@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X, Keyboard, Code2, Trophy, RotateCcw, CheckCircle2, XCircle, Flame, Home } from "lucide-react";
+import { soundEngine } from "./soundEngine";
 
 export interface LeaderboardEntry {
   name: string;
@@ -90,12 +91,21 @@ export function ComputerLabModal({
     }
     setTyped(val);
 
-    // Compute live accuracy
+    // Compute live accuracy & play tactile typing feedback
     let correct = 0;
     for (let i = 0; i < val.length; i++) {
       if (val[i] === targetText[i]) correct++;
     }
     setAccuracy(val.length === 0 ? 100 : Math.round((correct / val.length) * 100));
+
+    if (val.length > typed.length) {
+      const lastIdx = val.length - 1;
+      if (val[lastIdx] === targetText[lastIdx]) {
+        soundEngine.playClick();
+      } else {
+        soundEngine.playError();
+      }
+    }
 
     // Completed prompt
     if (val === targetText && startTime) {
@@ -103,6 +113,7 @@ export function ComputerLabModal({
       const words = targetText.length / 5;
       const wpm = Math.round(words / minutes);
       setFinishedWpm(wpm);
+      soundEngine.playFanfare();
       if (wpm > bestWpm) onNewBestWpm(wpm);
     }
   };
@@ -120,6 +131,9 @@ export function ComputerLabModal({
     setSelectedOpt(optIdx);
     if (optIdx === CODING_QUIZ[qIdx].answer) {
       setQuizScore((s) => s + 1);
+      soundEngine.playOrb();
+    } else {
+      soundEngine.playError();
     }
     setTimeout(() => {
       if (qIdx + 1 < CODING_QUIZ.length) {
@@ -127,6 +141,7 @@ export function ComputerLabModal({
         setSelectedOpt(null);
       } else {
         setQuizDone(true);
+        soundEngine.playFanfare();
       }
     }, 650);
   };

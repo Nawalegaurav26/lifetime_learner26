@@ -92,6 +92,22 @@ const HORIZON_HILLS: { pos: [number, number, number]; r: number; h: number }[] =
   { pos: [-96, 12, -78], r: 29, h: 25 },
 ];
 
+const PARK_BENCHES: { pos: [number, number, number]; rotY: number }[] = [
+  { pos: [-22.5, 0, -29.2], rotY: -0.9 },
+  { pos: [-27.0, 0, -33.2], rotY: -0.45 },
+  { pos: [-7.2, 0, -30.5], rotY: 0.4 },
+  { pos: [7.2, 0, -30.5], rotY: -0.4 },
+];
+
+const BUSH_CLUSTERS: { pos: [number, number]; scale: number }[] = [
+  { pos: [-8.5, -8.5], scale: 1.0 },
+  { pos: [8.5, -13.2], scale: 0.9 },
+  { pos: [-28.5, 29.0], scale: 1.05 },
+  { pos: [-38.0, 29.0], scale: 0.95 },
+  { pos: [-7.5, 22.0], scale: 0.9 },
+  { pos: [14.0, -34.0], scale: 1.0 },
+];
+
 export const SCENERY_COLLIDERS: SceneryBoxCollider[] = [
   ...CONTAINERS.map((c) => {
     const rotated = Math.abs(Math.sin(c.rotY)) > 0.5;
@@ -103,6 +119,10 @@ export const SCENERY_COLLIDERS: SceneryBoxCollider[] = [
   ...WAYFINDING_SIGNS.map((s) => ({
     pos: [s.pos[0], 1.3, s.pos[2]] as [number, number, number],
     halfExtents: [0.22, 1.3, 0.22] as [number, number, number],
+  })),
+  ...PARK_BENCHES.map((b) => ({
+    pos: [b.pos[0], 0.45, b.pos[2]] as [number, number, number],
+    halfExtents: [0.9, 0.45, 0.5] as [number, number, number],
   })),
 ];
 
@@ -495,6 +515,48 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
           />
         </mesh>
       ))}
+
+      {/* Cozy Wooden Park Benches */}
+      {PARK_BENCHES.map((b, i) => (
+        <group key={`bench-${i}`} position={b.pos} rotation={[0, b.rotY, 0]}>
+          <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.8, 0.14, 0.68]} />
+            <meshStandardMaterial color="#b45309" roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 0.82, -0.26]} rotation={[0.15, 0, 0]} castShadow>
+            <boxGeometry args={[1.8, 0.45, 0.12]} />
+            <meshStandardMaterial color="#92400e" roughness={0.82} />
+          </mesh>
+          {[-0.72, 0.72].map((lx) => (
+            <mesh key={lx} position={[lx, 0.21, 0]} castShadow>
+              <boxGeometry args={[0.12, 0.42, 0.58]} />
+              <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.4} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* Stylized Flowering Bushes */}
+      {BUSH_CLUSTERS.map((b, i) => {
+        const bushCol = theme.canopyColors[i % theme.canopyColors.length];
+        const bloomCol = theme.leafColors[i % theme.leafColors.length];
+        return (
+          <group key={`bush-${i}`} position={[b.pos[0], 0, b.pos[1]]} scale={[b.scale, b.scale, b.scale]}>
+            <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
+              <dodecahedronGeometry args={[0.68, 1]} />
+              <meshStandardMaterial color={bushCol} roughness={0.88} />
+            </mesh>
+            <mesh position={[0.52, 0.3, 0.28]} castShadow>
+              <dodecahedronGeometry args={[0.48, 1]} />
+              <meshStandardMaterial color={bushCol} roughness={0.88} />
+            </mesh>
+            <mesh position={[-0.44, 0.34, -0.2]} castShadow>
+              <dodecahedronGeometry args={[0.44, 1]} />
+              <meshStandardMaterial color={bloomCol} roughness={0.75} />
+            </mesh>
+          </group>
+        );
+      })}
     </>
   );
 }

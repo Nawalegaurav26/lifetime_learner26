@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 
@@ -85,10 +86,34 @@ export const WheelMesh = React.forwardRef<
 
 export const SportsCarChassis = React.forwardRef<
   THREE.Group,
-  { isBraking: boolean; isReversing?: boolean; isBoosting: boolean; isNight: boolean; paintHex: string }
->(function SportsCarChassis({ isBraking, isReversing = false, isBoosting, isNight, paintHex }, ref) {
+  {
+    isBraking: boolean;
+    isReversing?: boolean;
+    isBoosting: boolean;
+    isNight: boolean;
+    paintHex: string;
+    steerAngle?: number;
+  }
+>(function SportsCarChassis(
+  { isBraking, isReversing = false, isBoosting, isNight, paintHex, steerAngle = 0 },
+  ref
+) {
   const { nodes } = useGLTF("/models/car.glb");
   const [baseImage, setBaseImage] = useState<HTMLImageElement | null>(null);
+  const antennaRef = useRef<THREE.Group>(null);
+  const antennaPitchRef = useRef(0);
+  const antennaRollRef = useRef(0);
+
+  useFrame((state, delta) => {
+    if (!antennaRef.current) return;
+    const dt = Math.min(delta, 0.05);
+    const targetPitch = isBoosting ? 0.36 : isBraking ? -0.26 : 0.08;
+    const targetRoll = -steerAngle * 0.45 + Math.sin(state.clock.elapsedTime * 5) * 0.03;
+    antennaPitchRef.current += (targetPitch - antennaPitchRef.current) * Math.min(1, dt * 10);
+    antennaRollRef.current += (targetRoll - antennaRollRef.current) * Math.min(1, dt * 10);
+    antennaRef.current.rotation.x = antennaPitchRef.current;
+    antennaRef.current.rotation.z = antennaRollRef.current;
+  });
 
   // Load colormap.png once for pixel-accurate paint swatch customization
   useEffect(() => {
@@ -171,6 +196,18 @@ export const SportsCarChassis = React.forwardRef<
         <planeGeometry args={[2.1, 3.8]} />
         <meshBasicMaterial color="#020617" transparent opacity={0.32} depthWrite={false} />
       </mesh>
+
+      {/* Spring-Whip Carbon Antenna + Cyan Roof Beacon (VisualVehicle inspired) */}
+      <group ref={antennaRef} position={[0.48, 0.46, 1.38]}>
+        <mesh position={[0, 0.46, 0]}>
+          <cylinderGeometry args={[0.014, 0.028, 0.92, 6]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.4} metalness={0.6} />
+        </mesh>
+        <mesh position={[0, 0.94, 0]}>
+          <sphereGeometry args={[0.055, 10, 10]} />
+          <meshBasicMaterial color={isBoosting ? "#facc15" : "#22d3ee"} />
+        </mesh>
+      </group>
 
       {/* Dynamic Brake & White Reverse Lights */}
       {[-0.64, 0.64].map((x, idx) => (

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { createLeaderboardBoardTexture, createSpeedTrapBoardTexture } from "./signTextures";
 
@@ -27,6 +28,8 @@ export const TRACK_COLLIDERS: TrackColliderSpec[] = [
   { pos: [0, 3.0, -64.5], halfExtents: [5.8, 3.0, 0.6] }, // Giant Leaderboard Billboard
   { pos: [26, 0.9, -64], halfExtents: [3.4, 0.9, 1.3] },  // Winner Podium
   { pos: [62.5, 2.0, -4], halfExtents: [0.8, 2.0, 1.8] }, // Speed Trap Radar Pylon
+  { pos: [0, 2.5, -49.5], halfExtents: [0.35, 2.5, 0.35] }, // Start Gantry inner post
+  { pos: [0, 2.5, -60.5], halfExtents: [0.35, 2.5, 0.35] }, // Start Gantry outer post
 ];
 
 function createCheckeredTexture(): THREE.CanvasTexture {
@@ -46,18 +49,62 @@ function createCheckeredTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function AIPaceDrone() {
+  const droneRef = useRef<THREE.Group>(null);
+  const rotorLRef = useRef<THREE.Mesh>(null);
+  const rotorRRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state, delta) => {
+    const t = state.clock.elapsedTime;
+    const angle = -Math.PI / 2 - t * 0.24; // ~13.2 m/s pace rhythm clockwise
+    if (droneRef.current) {
+      droneRef.current.position.set(
+        Math.cos(angle) * TRACK_RADIUS,
+        1.75 + Math.sin(t * 4.2) * 0.14,
+        Math.sin(angle) * TRACK_RADIUS
+      );
+      droneRef.current.rotation.y = -angle;
+    }
+    if (rotorLRef.current) rotorLRef.current.rotation.y += delta * 18;
+    if (rotorRRef.current) rotorRRef.current.rotation.y -= delta * 18;
+  });
+
+  return (
+    <group ref={droneRef} position={[0, 1.75, -TRACK_RADIUS]}>
+      <mesh castShadow>
+        <boxGeometry args={[1.4, 0.42, 0.9]} />
+        <meshStandardMaterial color="#0f172a" metalness={0.65} roughness={0.25} />
+      </mesh>
+      <mesh position={[0.72, 0.05, 0]}>
+        <sphereGeometry args={[0.14, 10, 10]} />
+        <meshBasicMaterial color="#38bdf8" />
+      </mesh>
+      <mesh ref={rotorLRef} position={[-0.2, 0.34, -0.75]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.32, 0.04, 8, 18]} />
+        <meshBasicMaterial color="#22d3ee" />
+      </mesh>
+      <mesh ref={rotorRRef} position={[-0.2, 0.34, 0.75]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.32, 0.04, 8, 18]} />
+        <meshBasicMaterial color="#22d3ee" />
+      </mesh>
+    </group>
+  );
+}
+
 export function RaceTrack({
   isNight,
   leaderboard = [],
   bestWpm = 0,
   bestTrapSpeed = 0,
   trapFlash = false,
+  raceCountdown = null,
 }: {
   isNight: boolean;
   leaderboard?: { name: string; scoreLabel: string }[];
   bestWpm?: number;
   bestTrapSpeed?: number;
   trapFlash?: boolean;
+  raceCountdown?: number | null;
 }) {
   const checkeredTex = useMemo(() => createCheckeredTexture(), []);
   const leaderboardTex = useMemo(
@@ -116,6 +163,40 @@ export function RaceTrack({
         <planeGeometry args={[9.4, 2.4]} />
         <meshBasicMaterial map={checkeredTex} />
       </mesh>
+
+      {/* Start / Finish Gantry Truss & 3-2-1-GO F1 Lights */}
+      <group position={[0, 0, -TRACK_RADIUS]} rotation={[0, Math.PI / 2, 0]}>
+        <mesh position={[-5.5, 2.5, 0]} castShadow>
+          <cylinderGeometry args={[0.22, 0.28, 5.0, 10]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.6} />
+        </mesh>
+        <mesh position={[5.5, 2.5, 0]} castShadow>
+          <cylinderGeometry args={[0.22, 0.28, 5.0, 10]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.6} />
+        </mesh>
+        <mesh position={[0, 5.0, 0]} castShadow>
+          <boxGeometry args={[11.4, 0.72, 0.65]} />
+          <meshStandardMaterial color="#0f172a" metalness={0.5} />
+        </mesh>
+        {[-2.2, 0, 2.2].map((lx, idx) => {
+          const redLit = raceCountdown !== null && raceCountdown > 0 && idx < 4 - raceCountdown;
+          const goLit = raceCountdown === 0;
+          const color = goLit ? "#22c55e" : redLit ? "#ef4444" : "#334155";
+          return (
+            <mesh key={idx} position={[lx, 5.0, 0.36]}>
+              <sphereGeometry args={[0.26, 14, 14]} />
+              <meshStandardMaterial
+                color={color}
+                emissive={color}
+                emissiveIntensity={goLit || redLit ? 1.6 : 0.1}
+              />
+            </mesh>
+          );
+        })}
+      </group>
+
+      {/* Moving Cyber Pace Drone circling the Pune GP Track */}
+      <AIPaceDrone />
 
       {BOOST_PADS.map((bp, i) => (
         <group key={`boost-${i}`} position={bp.pos} rotation={[0, bp.rotY, 0]}>

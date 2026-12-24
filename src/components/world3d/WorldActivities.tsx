@@ -22,9 +22,9 @@ export const RACE_CHECKPOINTS: { id: number; pos: [number, number, number]; rotY
   });
 
 export const ACTIVITY_TRIGGERS = {
-  computerLab: { pos: [24, 0, -24] as [number, number, number], radius: 4.5 },
+  computerLab: { pos: [23.5, 0, -23.5] as [number, number, number], radius: 4.5 },
   bonfire: { pos: [-22, 0, -22] as [number, number, number], radius: 4.5 },
-  house: { pos: [-24, 0, 24] as [number, number, number], radius: 4.5 },
+  house: { pos: [-34.0, 0, 28.6] as [number, number, number], radius: 3.2 },
   explodePad: { pos: [19.5, 0, 18.5] as [number, number, number], radius: 2.3 },
   rebuildPad: { pos: [19.5, 0, 24.5] as [number, number, number], radius: 2.1 },
   resetPinsPad: { pos: [14.5, 0, -19.5] as [number, number, number], radius: 2.1 },
@@ -47,8 +47,8 @@ export const GOAL_BOX = {
 };
 
 export const ACTIVITY_COLLIDERS: ActivityCollider[] = [
-  { pos: [31, 2.2, -31], halfExtents: [4.8, 2.2, 3.6] },
-  { pos: [-34, 2.2, 33], halfExtents: [4.8, 2.2, 3.8] },
+  { pos: [29.5, 2.2, -29.5], halfExtents: [4.6, 2.2, 3.4] },
+  { pos: [-27.5, 2.2, 33.2], halfExtents: [4.2, 2.2, 3.2] },
   { pos: [-25, 0.5, -25], halfExtents: [0.9, 0.5, 0.9] },
   { pos: [-29.6, 1.3, 20.0], halfExtents: [0.22, 1.3, 0.22] },
   { pos: [-29.6, 1.3, 25.0], halfExtents: [0.22, 1.3, 0.22] },
@@ -235,34 +235,34 @@ export function WorldActivities({
         </group>
       ))}
 
-      {/* 1. NE COMPUTER LAB [31, 0, -31] */}
-      <group position={[31, 0, -31]}>
+      {/* 1. NE COMPUTER LAB [29.5, 0, -29.5] */}
+      <group position={[29.5, 0, -29.5]}>
         <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[10.2, 0.4, 7.8]} />
+          <boxGeometry args={[9.6, 0.4, 7.2]} />
           <meshStandardMaterial color="#f6eee3" roughness={0.8} />
         </mesh>
         <mesh position={[0, 2.2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[9.4, 3.8, 7.0]} />
+          <boxGeometry args={[8.8, 3.8, 6.4]} />
           <meshStandardMaterial color="#0f172a" roughness={0.45} metalness={0.5} />
         </mesh>
-        <mesh position={[-2.1, 2.3, 3.55]}>
-          <boxGeometry args={[3.6, 2.0, 0.1]} />
+        <mesh position={[-2.0, 2.3, 3.25]}>
+          <boxGeometry args={[3.4, 2.0, 0.1]} />
           <meshStandardMaterial color="#06b6d4" emissive="#06b6d4" emissiveIntensity={isNight ? 1.1 : 0.45} />
         </mesh>
-        <mesh position={[2.1, 2.3, 3.55]}>
-          <boxGeometry args={[3.6, 2.0, 0.1]} />
+        <mesh position={[2.0, 2.3, 3.25]}>
+          <boxGeometry args={[3.4, 2.0, 0.1]} />
           <meshStandardMaterial color="#6366f1" emissive="#6366f1" emissiveIntensity={isNight ? 1.1 : 0.45} />
         </mesh>
         <mesh position={[0, 4.3, 0]} castShadow>
-          <boxGeometry args={[10.0, 0.32, 7.6]} />
+          <boxGeometry args={[9.4, 0.32, 7.0]} />
           <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={0.35} />
         </mesh>
-        <mesh position={[0, 5.4, 3.2]} castShadow>
-          <boxGeometry args={[6.4, 1.6, 0.28]} />
+        <mesh position={[0, 5.4, 2.9]} castShadow>
+          <boxGeometry args={[6.0, 1.6, 0.28]} />
           <meshStandardMaterial color="#0f172a" />
         </mesh>
-        <mesh position={[0, 5.4, 3.36]}>
-          <planeGeometry args={[6.1, 1.4]} />
+        <mesh position={[0, 5.4, 3.06]}>
+          <planeGeometry args={[5.7, 1.4]} />
           <meshStandardMaterial
             map={textures.labSign}
             emissive="#ffffff"
@@ -271,7 +271,7 @@ export function WorldActivities({
           />
         </mesh>
       </group>
-      <group position={[24, 0.03, -24]}>
+      <group position={[23.5, 0.03, -23.5]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[3.0, 3.5, 36]} />
           <meshBasicMaterial color="#06b6d4" transparent opacity={0.9} />
@@ -321,34 +321,34 @@ export function WorldActivities({
         </mesh>
       </group>
 
-      {/* 3. SW CHILL VILLA [-34, 0, 33] */}
-      <group position={[-34, 0, 33]}>
+      {/* 3. SW CHILL VILLA [-27.5, 0, 33.2] */}
+      <group position={[-27.5, 0, 33.2]}>
         <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
-          <boxGeometry args={[9.6, 0.36, 7.6]} />
+          <boxGeometry args={[8.4, 0.36, 6.4]} />
           <meshStandardMaterial color="#f6eee3" roughness={0.8} />
         </mesh>
         <mesh position={[0, 2.0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[8.8, 3.4, 6.8]} />
+          <boxGeometry args={[7.8, 3.4, 5.8]} />
           <meshStandardMaterial color="#fef3c7" roughness={0.7} />
         </mesh>
         <mesh position={[0, 4.5, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-          <coneGeometry args={[6.8, 2.0, 4]} />
+          <coneGeometry args={[6.0, 1.9, 4]} />
           <meshStandardMaterial color="#b91c1c" roughness={0.75} />
         </mesh>
-        <mesh position={[2.0, 2.0, -3.45]}>
-          <boxGeometry args={[2.1, 1.5, 0.1]} />
+        <mesh position={[1.8, 2.0, -2.95]}>
+          <boxGeometry args={[2.0, 1.4, 0.1]} />
           <meshStandardMaterial color="#fde047" emissive="#f59e0b" emissiveIntensity={isNight ? 1.1 : 0.35} />
         </mesh>
-        <mesh position={[-2.0, 2.0, -3.45]}>
-          <boxGeometry args={[2.1, 1.5, 0.1]} />
+        <mesh position={[-1.8, 2.0, -2.95]}>
+          <boxGeometry args={[2.0, 1.4, 0.1]} />
           <meshStandardMaterial color="#fde047" emissive="#f59e0b" emissiveIntensity={isNight ? 1.1 : 0.35} />
         </mesh>
-        <mesh position={[0, 5.8, -3.2]} rotation={[0, Math.PI, 0]} castShadow>
-          <boxGeometry args={[6.4, 1.6, 0.28]} />
+        <mesh position={[0, 5.6, -2.7]} rotation={[0, Math.PI, 0]} castShadow>
+          <boxGeometry args={[5.8, 1.5, 0.28]} />
           <meshStandardMaterial color="#0f172a" />
         </mesh>
-        <mesh position={[0, 5.8, -3.36]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[6.1, 1.4]} />
+        <mesh position={[0, 5.6, -2.86]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[5.5, 1.3]} />
           <meshStandardMaterial
             map={textures.villaSign}
             emissive="#ffffff"
@@ -357,9 +357,9 @@ export function WorldActivities({
           />
         </mesh>
       </group>
-      <group position={[-24, 0.03, 24]}>
+      <group position={[-34.0, 0.03, 28.6]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[2.6, 3.1, 36]} />
+          <ringGeometry args={[2.4, 2.9, 36]} />
           <meshBasicMaterial color="#f59e0b" transparent opacity={0.85} />
         </mesh>
       </group>

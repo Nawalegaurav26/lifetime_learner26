@@ -9,6 +9,8 @@ export interface WorldVfxHandle {
   triggerExplosion: (pos: [number, number, number]) => void;
   triggerConfetti: (pos: [number, number, number], count?: number) => void;
   triggerHornPulse: (pos: [number, number, number]) => void;
+  triggerReveal: (pos: [number, number, number]) => void;
+  updateSpeedStreaks: (pos: [number, number, number], fwd: [number, number, number], intensity: number) => void;
   addSkidMark: (pos: [number, number, number], yaw: number, offRoad: boolean) => void;
 }
 
@@ -16,6 +18,7 @@ const WEATHER_COUNT = 380;
 const SPARK_COUNT = 64;
 const CONFETTI_COUNT = 90;
 const SKID_COUNT = 120;
+const SPEED_LINE_COUNT = 26;
 
 const CONFETTI_COLORS = [
   new THREE.Color("#38bdf8"),
@@ -34,12 +37,16 @@ export const WorldVFX = React.forwardRef<
   const sparkMeshRef = useRef<THREE.InstancedMesh>(null);
   const confettiMeshRef = useRef<THREE.InstancedMesh>(null);
   const skidMeshRef = useRef<THREE.InstancedMesh>(null);
+  const speedLineMeshRef = useRef<THREE.InstancedMesh>(null);
   const shockRingRef = useRef<THREE.Mesh>(null);
   const hornRingRef = useRef<THREE.Mesh>(null);
+  const revealRingRef = useRef<THREE.Mesh>(null);
   const lakeRippleRef = useRef<THREE.Mesh>(null);
 
   const shockState = useRef({ active: false, time: 0, pos: new THREE.Vector3(25, 0.16, 22) });
   const hornState = useRef({ active: false, time: 0, pos: new THREE.Vector3(0, 0.6, 0) });
+  const revealState = useRef({ active: false, time: 0, pos: new THREE.Vector3(0, 0.04, 9.5) });
+  const speedState = useRef({ pos: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), intensity: 0 });
 
   const weatherPool = useMemo(
     () =>
@@ -129,7 +136,25 @@ export const WorldVFX = React.forwardRef<
     triggerHornPulse([x, y, z]) {
       hornState.current = { active: true, time: 0, pos: new THREE.Vector3(x, Math.max(0.25, y), z) };
     },
+    triggerReveal([x, y, z]) {
+      revealState.current = { active: true, time: 0, pos: new THREE.Vector3(x, Math.max(0.05, y), z) };
+    },
+    updateSpeedStreaks([px, py, pz], [fx, fy, fz], intensity) {
+      speedState.current.pos.set(px, py, pz);
+      speedState.current.fwd.set(fx, fy, fz);
+      speedState.current.intensity = intensity;
+    },
   }));
+
+  const speedOffsets = useMemo(
+    () =>
+      Array.from({ length: SPEED_LINE_COUNT }, (_, i) => ({
+        rx: ((i * 37) % 100) / 10 - 5,
+        ry: ((i * 19) % 40) / 10 + 0.4,
+        rz: ((i * 53) % 140) / 10 - 7,
+      })),
+    []
+  );
 
   // Apply instance colors cleanly and ensure shader compiles USE_INSTANCING_COLOR on first attach
   useEffect(() => {
@@ -268,6 +293,55 @@ export const WorldVFX = React.forwardRef<
       }
     }
 
+    // 2C. Ground Reveal Expanding Wave + Speed Boost Lines
+    if (revealRingRef.current) {
+      if (revealState.current.active) {
+        revealState.current.time += dt;
+        const p = revealState.current.time / 1.35;
+        if (p >= 1) {
+          revealState.current.active = false;
+          revealRingRef.current.visible = false;
+        } else {
+          revealRingRef.current.visible = true;
+          revealRingRef.current.position.copy(revealState.current.pos);
+          const s = 1 + p * 22;
+          revealRingRef.current.scale.set(s, s, 1);
+          const rmat = revealRingRef.current.material as THREE.MeshBasicMaterial;
+          rmat.opacity = Math.max(0, (1 - p) * 0.78);
+        }
+      } else {
+        revealRingRef.current.visible = false;
+      }
+    }
+
+    if (speedLineMeshRef.current) {
+      const inten = speedState.current.intensity;
+      if (inten > 0.05) {
+        const headingYaw = Math.atan2(speedState.current.fwd.x, speedState.current.fwd.z);
+        for (let i = 0; i < SPEED_LINE_COUNT; i++) {
+          const o = speedOffsets[i];
+          const phase = ((t * 18 + i * 1.7) % 14) - 7;
+          dummy.position.set(
+            speedState.current.pos.x + o.rx * 1.15 - speedState.current.fwd.x * phase,
+            speedState.current.pos.y + o.ry,
+            speedState.current.pos.z + o.rz * 0.45 - speedState.current.fwd.z * phase
+          );
+          dummy.rotation.set(0, headingYaw, 0);
+          dummy.scale.set(0.035, 0.035, 1.8 * inten);
+          dummy.updateMatrix();
+          speedLineMeshRef.current.setMatrixAt(i, dummy.matrix);
+        }
+      } else {
+        for (let i = 0; i < SPEED_LINE_COUNT; i++) {
+          dummy.position.set(0, -40, 0);
+          dummy.scale.set(0.001, 0.001, 0.001);
+          dummy.updateMatrix();
+          speedLineMeshRef.current.setMatrixAt(i, dummy.matrix);
+        }
+      }
+      speedLineMeshRef.current.instanceMatrix.needsUpdate = true;
+    }
+
     // 3. Explosion Sparks
     if (sparkMeshRef.current) {
       for (let i = 0; i < SPARK_COUNT; i++) {
@@ -384,6 +458,14 @@ export const WorldVFX = React.forwardRef<
         <ringGeometry args={[0.8, 1.0, 32]} />
         <meshBasicMaterial color="#facc15" transparent opacity={0.88} />
       </mesh>
+      <mesh ref={revealRingRef} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+        <ringGeometry args={[0.82, 1.0, 48]} />
+        <meshBasicMaterial color="#38bdf8" transparent opacity={0.75} />
+      </mesh>
+      <instancedMesh ref={speedLineMeshRef} args={[undefined, undefined, SPEED_LINE_COUNT]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.5} />
+      </instancedMesh>
 
       {/* Shimmering Lake Ripple */}
       <mesh ref={lakeRippleRef} rotation={[-Math.PI / 2, 0, 0]} position={[-33, 0.032, -29]}>

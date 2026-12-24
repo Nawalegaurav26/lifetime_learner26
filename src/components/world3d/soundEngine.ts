@@ -283,6 +283,14 @@ class WorldSoundEngine {
     this.playTone(320 + pitchShift * 18, 0.065, "triangle", 0.06, 0.72);
   }
 
+  public playCountdownBeep(isGo = false) {
+    this.playTone(isGo ? 880 : 440, isGo ? 0.28 : 0.14, "triangle", 0.09, isGo ? 1.1 : 1.0);
+  }
+
+  public playSuspensionTap() {
+    this.playTone(145, 0.11, "sine", 0.08, 0.55);
+  }
+
   public dispose() {
     try {
       this.engineOsc?.stop();

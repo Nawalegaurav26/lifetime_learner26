@@ -124,7 +124,7 @@ function SystemCorePedestal({ pings, isNight }: { pings: number; isNight: boolea
   });
 
   const tex = useMemo(
-    () => createGroundLabelTexture(`AI CORE // ${pings} PINGS`, "#22d3ee"),
+    () => createGroundLabelTexture(`BCI & AI CORE // ${pings} PINGS`, "#22d3ee"),
     [pings]
   );
 
@@ -203,10 +203,10 @@ export function WorldActivities({
       rebuildPad: createGroundLabelTexture("REBUILD", "#0ea5e9"),
       whisperLabel: createGroundLabelTexture("WHISPERS CAMP", "#f97316"),
       behindScene: createBannerTexture({
-        eyebrow: "BEHIND THE BUILD",
-        title: "RAPIER3D STACK",
-        lines: ["Three.js R3F + Rapier WASM", "0-80 km/h + Procedural Synth"],
-        footer: "BRUNO FOLIO-2025 INSPIRED",
+        eyebrow: "GAURAV'S ENGINE // GNR_026",
+        title: "LIFETIME LEARNER",
+        lines: ["Next.js + Three.js + Rapier3D", "BCI Exploration • Pune ICEM"],
+        footer: "BUILT BY GAURAV NAWALE",
         accent: "#22d3ee",
         border: "#22d3ee",
       }),

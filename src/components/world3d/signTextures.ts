@@ -122,8 +122,8 @@ export function createLeaderboardBoardTexture(
   ctx.fillStyle = "#f59e0b";
   ctx.fillRect(10, 10, 1004, 88);
   ctx.fillStyle = "#090d16";
-  ctx.font = "900 42px ui-monospace, SFMono-Regular, Menlo, monospace";
-  ctx.fillText("CIRCUIT LEADERBOARD // LIVE", 40, 68);
+  ctx.font = "900 40px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.fillText("PUNE GP // GAURAV CIRCUIT TOP LAPS", 40, 68);
 
   const top = entries.slice(0, 5);
   top.forEach((row, i) => {
@@ -147,7 +147,7 @@ export function createLeaderboardBoardTexture(
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = "700 24px ui-monospace, SFMono-Regular, Menlo, monospace";
-  ctx.fillText(`CODING LAB RECORD: ${bestWpm} WPM`, 40, 476);
+  ctx.fillText(`CODING LAB RECORD: ${bestWpm} WPM • ICEM PUNE`, 40, 476);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

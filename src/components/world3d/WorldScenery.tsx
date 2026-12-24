@@ -16,6 +16,7 @@ interface ShippingContainerSpec {
   pos: [number, number, number];
   rotY: number;
   color: string;
+  label: string;
 }
 
 // Guarantees zero trees/grass overlap any road, Race Track (R = 50..60m), ramps, pitch, demolition yard, or buildings
@@ -59,11 +60,11 @@ export const PARK_TREES: { pos: [number, number]; scale: number; kind: "oak" | "
   }));
 
 const CONTAINERS: ShippingContainerSpec[] = [
-  { pos: [27.5, 1.15, 32.0], rotY: 0, color: "#dc2626" },
-  { pos: [33.5, 1.15, 32.0], rotY: 0, color: "#0284c7" },
-  { pos: [30.5, 3.45, 32.0], rotY: 0, color: "#d97706" },
-  { pos: [34.0, 1.15, 24.5], rotY: Math.PI / 2, color: "#0f766e" },
-  { pos: [35.5, 1.15, -26.5], rotY: 0, color: "#1d4ed8" },
+  { pos: [27.5, 1.15, 32.0], rotY: 0, color: "#dc2626", label: "CERTIOWN.SYS" },
+  { pos: [33.5, 1.15, 32.0], rotY: 0, color: "#0284c7", label: "SDETM-2026" },
+  { pos: [30.5, 3.45, 32.0], rotY: 0, color: "#d97706", label: "GNR-026" },
+  { pos: [34.0, 1.15, 24.5], rotY: Math.PI / 2, color: "#0f766e", label: "UBA-ICEM" },
+  { pos: [35.5, 1.15, -26.5], rotY: 0, color: "#1d4ed8", label: "ICEM-PUNE" },
 ];
 
 const WAYFINDING_SIGNS: { pos: [number, number, number]; rotY: number; text: string; color: string }[] = [
@@ -105,7 +106,7 @@ export const SCENERY_COLLIDERS: SceneryBoxCollider[] = [
   })),
 ];
 
-function createContainerTexture(baseHex: string): THREE.CanvasTexture {
+function createContainerTexture(baseHex: string, label: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 128;
@@ -122,6 +123,14 @@ function createContainerTexture(baseHex: string): THREE.CanvasTexture {
   ctx.strokeStyle = "rgba(15,23,42,0.45)";
   ctx.lineWidth = 8;
   ctx.strokeRect(4, 4, 248, 120);
+
+  ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+  ctx.fillRect(36, 40, 184, 48);
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "900 22px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, 128, 65);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -314,13 +323,10 @@ function SwayingGrassField({ theme }: { theme: WorldThemeConfig }) {
 }
 
 export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
-  const containerTextures = useMemo(() => {
-    const map: Record<string, THREE.CanvasTexture> = {};
-    CONTAINERS.forEach((c) => {
-      if (!map[c.color]) map[c.color] = createContainerTexture(c.color);
-    });
-    return map;
-  }, []);
+  const containerTextures = useMemo(
+    () => CONTAINERS.map((c) => createContainerTexture(c.color, c.label)),
+    []
+  );
 
   const signTextures = useMemo(
     () => WAYFINDING_SIGNS.map((s) => createGroundLabelTexture(s.text, s.color)),
@@ -328,11 +334,11 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
   );
 
   const heroFloorTex = useMemo(
-    () => createFloorSignTexture("GAURAV NAWALE", "SYSTEMS ARCHITECT • CERTIOWN FOUNDER", theme.isNight),
+    () => createFloorSignTexture("GAURAV NAWALE", "LIFETIME LEARNER • ID: GNR_026 • ICEM PUNE", theme.isNight),
     [theme.isNight]
   );
   const controlsFloorTex = useMemo(
-    () => createFloorSignTexture("DRIVE TO EXPLORE", "WASD / ARROWS  •  SPACE BRAKE  •  SHIFT BOOST", theme.isNight),
+    () => createFloorSignTexture("CERTIOWN FOUNDER", "WASD DRIVE  •  SPACE DRIFT  •  SHIFT NITRO", theme.isNight),
     [theme.isNight]
   );
 
@@ -483,7 +489,7 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
         <mesh key={`cont-${i}`} position={c.pos} rotation={[0, c.rotY, 0]} castShadow receiveShadow>
           <boxGeometry args={[5.2, 2.3, 2.2]} />
           <meshStandardMaterial
-            map={containerTextures[c.color]}
+            map={containerTextures[i]}
             roughness={0.55}
             metalness={0.25}
           />

@@ -20,8 +20,8 @@ export const WORLD_ZONES: WorldZone[] = [
   {
     id: "about",
     label: "01 // ABOUT STUDIO",
-    title: "Gaurav Raju Nawale",
-    subtitle: "Computer Engineering @ ICEM Pune • Systems Builder & SaaS Founder",
+    title: "Gaurav Raju Nawale (GNR_026)",
+    subtitle: "Lifetime Learner • Computer Engineering @ ICEM Pune • CertiOwn Founder",
     position: [0, 0, -34],
     triggerOffset: [0, 0, 9.5],
     spawnOffset: [0, 1.2, -21],
@@ -29,13 +29,13 @@ export const WORLD_ZONES: WorldZone[] = [
     pageHref: "/about",
     items: [
       {
-        heading: "CertiOwn Founder",
-        detail: "Built an async Flask + Celery + Docker certificate issuance and verification platform used at ICEM Pune & SPPU-sponsored events.",
+        heading: "From First-Year Pain Point to SaaS",
+        detail: "Built CertiOwn (Flask + Celery + Docker) after seeing manual institutional certificate workflows bottleneck ICEM Pune & SPPU events.",
         href: "/projects/certiown",
       },
       {
-        heading: "Core Focus",
-        detail: "Backend architecture, automation workflows, Next.js production portals, and exploring Brain-Computer Interfaces (BCI).",
+        heading: "Systems & BCI Curiosity",
+        detail: "Focused on scalable backend automation, Next.js production portals, GATE CS foundations, and Brain-Computer Interfaces (BCI).",
         href: "/about",
       },
     ],

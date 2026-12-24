@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { WORLD_ZONES, type WorldZone } from "./worldData";
 import { createBannerTexture, createGroundLabelTexture } from "./signTextures";
@@ -12,6 +12,7 @@ export interface BuildingColliderSpec {
 
 interface ExhibitionSlabSpec {
   id: string;
+  imageKey?: "certiown" | "sdetm" | "uba";
   pos: [number, number, number];
   rotY: number;
   eyebrow: string;
@@ -39,7 +40,7 @@ export const SOCIAL_PADS: SocialPadSpec[] = [
     color: "#6366f1",
     href: "https://github.com/Nawalegaurav26",
     external: true,
-    subtitle: "Explore CertiOwn, portfolio & backend repos on GitHub",
+    subtitle: "github.com/Nawalegaurav26 — CertiOwn, SDETM, UBA & 3D World source",
   },
   {
     id: "linkedin",
@@ -48,7 +49,7 @@ export const SOCIAL_PADS: SocialPadSpec[] = [
     color: "#0ea5e9",
     href: "https://www.linkedin.com/in/nawalegaurav26/",
     external: true,
-    subtitle: "View verified roles, IITB Techfest & Google GSA timeline",
+    subtitle: "Techfest IIT Bombay Rank 5, Pune Zonals SPOC & Google Student Ambassador",
   },
   {
     id: "resume",
@@ -57,7 +58,7 @@ export const SOCIAL_PADS: SocialPadSpec[] = [
     color: "#10b981",
     href: "/Mr_Gaurav_Raju_Nawale.pdf",
     external: true,
-    subtitle: "Open Gaurav Nawale's latest single-page resume PDF",
+    subtitle: "Download Gaurav Raju Nawale's latest CV (Mr_Gaurav_Raju_Nawale.pdf)",
   },
   {
     id: "email",
@@ -66,33 +67,36 @@ export const SOCIAL_PADS: SocialPadSpec[] = [
     color: "#f43f5e",
     href: "/contact",
     external: false,
-    subtitle: "Direct contact form, WhatsApp & collaboration uplink",
+    subtitle: "nawalegaurav26@gmail.com — ICEM Pune • Collaborations & Engineering Roles",
   },
 ];
 
 const PROJECT_SLABS: ExhibitionSlabSpec[] = [
   {
     id: "proj-certiown",
+    imageKey: "certiown",
     pos: [29.5, 0, -9.2],
     rotY: -0.6,
     eyebrow: "01 // SAAS PLATFORM",
     title: "CERTIOWN",
-    lines: ["Flask • Celery • Redis", "Bulk PDF + Instant Verify"],
+    lines: ["Flask • Celery • Redis • Docker", "Bulk PDF + Instant Verify"],
     footer: "CERTIOWN.GAURAVNAWALE.IN",
     accent: "#6366f1",
   },
   {
     id: "proj-sdetm",
+    imageKey: "sdetm",
     pos: [29.5, 0, 9.2],
     rotY: -2.4,
     eyebrow: "02 // INTL CONF",
     title: "SDETM 2026",
-    lines: ["Next.js • Structured SEO", "Full Committee Workflows"],
+    lines: ["Next.js • Structured SEO", "ICEM Pune Conference Portal"],
     footer: "SDETM.INDIRAICEM.AC.IN",
     accent: "#38bdf8",
   },
   {
     id: "proj-uba",
+    imageKey: "uba",
     pos: [36.5, 0, 12.2],
     rotY: -Math.PI / 2,
     eyebrow: "03 // GOVT INITIATIVE",
@@ -108,9 +112,9 @@ const CAREER_SLABS: ExhibitionSlabSpec[] = [
     id: "car-iitb",
     pos: [-29.5, 0, -9.2],
     rotY: 0.65,
-    eyebrow: "MAY–DEC 2026 // RANK #5",
-    title: "IITB TECHFEST",
-    lines: ["5,955 Pts • Judge RoboReach", "Pune Zonals SPOC & MoU"],
+    eyebrow: "MAY–DEC 2026 // CA-052915150550",
+    title: "IITB TECHFEST #5",
+    lines: ["5,955 Pts • RoboReach Judge", "Pune Zonals SPOC & ICEM MoU"],
     footer: "ALL-INDIA TOP 5 CA",
     accent: "#10b981",
   },
@@ -131,18 +135,17 @@ const CAREER_SLABS: ExhibitionSlabSpec[] = [
     eyebrow: "AY 2025–26 // SR. NO 17",
     title: "TECH SECRETARY",
     lines: ["ICEM Student Council", "TechFest Head & SDC Audit"],
-    footer: "INSTITUTIONAL LEAD",
+    footer: "SAVITRIBAI PHULE PUNE UNIV",
     accent: "#22d3ee",
   },
 ];
 
-// Compact miniature-scale campus buildings + Achievements Vault + exhibition monoliths
 export const BUILDING_COLLIDERS: BuildingColliderSpec[] = [
-  { pos: [0, 2.4, -38.5], halfExtents: [6.2, 2.4, 3.6] },    // 01 About
-  { pos: [38.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.4] },     // 02 Projects
-  { pos: [-38.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.6] },    // 03 Experience
-  { pos: [0, 2.6, 38.5], halfExtents: [5.8, 2.6, 3.5] },     // 04 Contact
-  { pos: [-15, 2.1, 41.5], halfExtents: [4.2, 2.1, 2.6] },   // 05 Achievements Vault
+  { pos: [0, 2.4, -38.5], halfExtents: [6.2, 2.4, 3.6] },
+  { pos: [38.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.4] },
+  { pos: [-38.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.6] },
+  { pos: [0, 2.6, 38.5], halfExtents: [5.8, 2.6, 3.5] },
+  { pos: [-15, 2.1, 41.5], halfExtents: [4.2, 2.1, 2.6] },
   ...[...PROJECT_SLABS, ...CAREER_SLABS].map((s) => ({
     pos: [s.pos[0], 1.6, s.pos[2]] as [number, number, number],
     halfExtents: [1.6, 1.6, 1.6] as [number, number, number],
@@ -152,51 +155,91 @@ export const BUILDING_COLLIDERS: BuildingColliderSpec[] = [
 function ExhibitionMonolith({
   spec,
   tex,
+  screenshotTex,
   isNight,
 }: {
   spec: ExhibitionSlabSpec;
   tex: THREE.CanvasTexture;
+  screenshotTex?: THREE.Texture;
   isNight: boolean;
 }) {
+  const showScreenshot = Boolean(screenshotTex);
   return (
     <group position={spec.pos} rotation={[0, spec.rotY, 0]}>
       <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
         <boxGeometry args={[4.4, 0.4, 1.2]} />
         <meshStandardMaterial color="#1e293b" roughness={0.6} />
       </mesh>
-      <mesh position={[0, 1.9, 0]} castShadow>
-        <boxGeometry args={[4.1, 2.8, 0.34]} />
+      <mesh position={[0, 2.25, 0]} castShadow>
+        <boxGeometry args={[4.2, 3.5, 0.34]} />
         <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.4} />
       </mesh>
-      <mesh position={[0, 1.9, 0.19]}>
-        <planeGeometry args={[3.8, 2.5]} />
-        <meshStandardMaterial
-          map={tex}
-          emissive="#ffffff"
-          emissiveMap={tex}
-          emissiveIntensity={isNight ? 0.75 : 0.28}
-          roughness={0.4}
-        />
-      </mesh>
-      <mesh position={[0, 1.9, -0.19]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[3.8, 2.5]} />
-        <meshStandardMaterial
-          map={tex}
-          emissive="#ffffff"
-          emissiveMap={tex}
-          emissiveIntensity={isNight ? 0.75 : 0.28}
-          roughness={0.4}
-        />
-      </mesh>
+      {showScreenshot && screenshotTex ? (
+        <>
+          <mesh position={[0, 2.95, 0.19]}>
+            <planeGeometry args={[3.8, 1.85]} />
+            <meshBasicMaterial map={screenshotTex} />
+          </mesh>
+          <mesh position={[0, 2.95, -0.19]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[3.8, 1.85]} />
+            <meshBasicMaterial map={screenshotTex} />
+          </mesh>
+          <mesh position={[0, 1.25, 0.19]}>
+            <planeGeometry args={[3.8, 1.3]} />
+            <meshStandardMaterial
+              map={tex}
+              emissive="#ffffff"
+              emissiveMap={tex}
+              emissiveIntensity={isNight ? 0.75 : 0.28}
+              roughness={0.4}
+            />
+          </mesh>
+          <mesh position={[0, 1.25, -0.19]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[3.8, 1.3]} />
+            <meshStandardMaterial
+              map={tex}
+              emissive="#ffffff"
+              emissiveMap={tex}
+              emissiveIntensity={isNight ? 0.75 : 0.28}
+              roughness={0.4}
+            />
+          </mesh>
+        </>
+      ) : (
+        <>
+          <mesh position={[0, 2.25, 0.19]}>
+            <planeGeometry args={[3.85, 3.0]} />
+            <meshStandardMaterial
+              map={tex}
+              emissive="#ffffff"
+              emissiveMap={tex}
+              emissiveIntensity={isNight ? 0.75 : 0.28}
+              roughness={0.4}
+            />
+          </mesh>
+          <mesh position={[0, 2.25, -0.19]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[3.85, 3.0]} />
+            <meshStandardMaterial
+              map={tex}
+              emissive="#ffffff"
+              emissiveMap={tex}
+              emissiveIntensity={isNight ? 0.75 : 0.28}
+              roughness={0.4}
+            />
+          </mesh>
+        </>
+      )}
     </group>
   );
 }
 
 function AboutStudioBuilding({
   signTex,
+  portraitTex,
   isNight,
 }: {
   signTex: THREE.CanvasTexture;
+  portraitTex?: THREE.Texture;
   isNight: boolean;
 }) {
   return (
@@ -209,8 +252,9 @@ function AboutStudioBuilding({
         <boxGeometry args={[12.2, 4.0, 6.8]} />
         <meshStandardMaterial color="#fff8f0" roughness={0.55} />
       </mesh>
-      <mesh position={[0, 2.5, 3.46]}>
-        <boxGeometry args={[9.8, 2.5, 0.14]} />
+      {/* Main Studio Window + Framed Gaurav Portrait */}
+      <mesh position={[1.4, 2.5, 3.46]}>
+        <boxGeometry args={[7.2, 2.5, 0.14]} />
         <meshPhysicalMaterial
           color={isNight ? "#0284c7" : "#38bdf8"}
           emissive={isNight ? "#0ea5e9" : "#0284c7"}
@@ -220,16 +264,39 @@ function AboutStudioBuilding({
           clearcoat={1}
         />
       </mesh>
+      <group position={[-3.8, 2.4, 3.48]}>
+        <mesh>
+          <boxGeometry args={[2.5, 2.5, 0.14]} />
+          <meshStandardMaterial color="#0f172a" />
+        </mesh>
+        {portraitTex && (
+          <mesh position={[0, 0, 0.08]}>
+            <planeGeometry args={[2.2, 2.2]} />
+            <meshBasicMaterial map={portraitTex} />
+          </mesh>
+        )}
+      </group>
       <mesh position={[0, 4.55, 0.4]} castShadow>
         <boxGeometry args={[13.4, 0.35, 8.0]} />
         <meshStandardMaterial color="#1e293b" roughness={0.4} metalness={0.5} />
       </mesh>
-      {[-3.2, 0, 3.2].map((sx, idx) => (
+      {/* Rooftop Solar Panels & BCI Neural Wave Dish */}
+      {[-3.2, 0].map((sx, idx) => (
         <mesh key={idx} position={[sx, 4.85, 0]} rotation={[0.25, 0, 0]} castShadow>
           <boxGeometry args={[2.4, 0.1, 1.8]} />
           <meshStandardMaterial color="#1d4ed8" metalness={0.7} roughness={0.2} />
         </mesh>
       ))}
+      <group position={[3.8, 4.75, 0]}>
+        <mesh position={[0, 0.65, 0]} castShadow>
+          <cylinderGeometry args={[0.1, 0.18, 1.3, 10]} />
+          <meshStandardMaterial color="#64748b" metalness={0.7} />
+        </mesh>
+        <mesh position={[0, 1.35, 0]} rotation={[Math.PI / 4, 0, 0]}>
+          <torusGeometry args={[0.55, 0.07, 10, 24]} />
+          <meshStandardMaterial color="#a855f7" emissive="#a855f7" emissiveIntensity={1.1} />
+        </mesh>
+      </group>
       <mesh position={[0, 5.85, 3.2]} castShadow>
         <boxGeometry args={[7.4, 1.9, 0.32]} />
         <meshStandardMaterial color="#0f172a" roughness={0.45} />
@@ -408,7 +475,6 @@ function AchievementsVaultBuilding({
 }) {
   return (
     <group position={[0, 0, 1.5]}>
-      {/* Terraced golden-marble vault plinth */}
       <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
         <boxGeometry args={[8.8, 0.4, 5.4]} />
         <meshStandardMaterial color="#f6eee3" roughness={0.7} />
@@ -417,7 +483,6 @@ function AchievementsVaultBuilding({
         <boxGeometry args={[7.8, 3.2, 4.4]} />
         <meshStandardMaterial color="#1e293b" roughness={0.45} metalness={0.35} />
       </mesh>
-      {/* 3 Golden Recognition Trophy Columns */}
       {[-2.3, 0, 2.3].map((x, idx) => (
         <group key={idx} position={[x, 3.8, 0]}>
           <mesh castShadow>
@@ -450,6 +515,25 @@ function AchievementsVaultBuilding({
 }
 
 export function ZoneBuildings({ isNight }: { isNight: boolean }) {
+  const [photoTextures, setPhotoTextures] = useState<Record<string, THREE.Texture>>({});
+
+  useEffect(() => {
+    const loader = new THREE.TextureLoader();
+    const assets: [string, string][] = [
+      ["profile", "/profile.jpg"],
+      ["certiown", "/certiown.png"],
+      ["sdetm", "/sdetm.png"],
+      ["uba", "/uba.png"],
+    ];
+    assets.forEach(([key, url]) => {
+      loader.load(url, (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        setPhotoTextures((prev) => ({ ...prev, [key]: tex }));
+      });
+    });
+  }, []);
+
   const textures = useMemo(() => {
     const facadeMap: Record<WorldZone["id"], THREE.CanvasTexture> = {
       about: createBannerTexture({
@@ -457,7 +541,7 @@ export function ZoneBuildings({ isNight }: { isNight: boolean }) {
         height: 128,
         accent: "#38bdf8",
         border: "#38bdf8",
-        eyebrow: "01 // ORIGIN STORY",
+        eyebrow: "LIFETIME LEARNER • ID GNR_026",
         title: "GAURAV STUDIO HQ",
       }),
       projects: createBannerTexture({
@@ -465,7 +549,7 @@ export function ZoneBuildings({ isNight }: { isNight: boolean }) {
         height: 128,
         accent: "#6366f1",
         border: "#6366f1",
-        eyebrow: "02 // PRODUCTION APPS",
+        eyebrow: "02 // PRODUCTION SYSTEMS",
         title: "CERTIOWN • SDETM • UBA",
       }),
       experience: createBannerTexture({
@@ -481,7 +565,7 @@ export function ZoneBuildings({ isNight }: { isNight: boolean }) {
         height: 128,
         accent: "#f43f5e",
         border: "#f43f5e",
-        eyebrow: "04 // DIRECT CHANNELS",
+        eyebrow: "04 // PUNE • MH-12 UPLINK",
         title: "CONNECT STATION",
       }),
       achievements: createBannerTexture({
@@ -489,8 +573,8 @@ export function ZoneBuildings({ isNight }: { isNight: boolean }) {
         height: 128,
         accent: "#f59e0b",
         border: "#f59e0b",
-        eyebrow: "05 // VERIFIED HONORS",
-        title: "ACHIEVEMENTS VAULT",
+        eyebrow: "05 // DR. UKE & DR. SHANKAR",
+        title: "VERIFIED HONORS",
       }),
     };
 
@@ -535,7 +619,11 @@ export function ZoneBuildings({ isNight }: { isNight: boolean }) {
           <group key={zone.id}>
             <group position={zone.position}>
               {zone.id === "about" && (
-                <AboutStudioBuilding signTex={textures.facadeMap.about} isNight={isNight} />
+                <AboutStudioBuilding
+                  signTex={textures.facadeMap.about}
+                  portraitTex={photoTextures.profile}
+                  isNight={isNight}
+                />
               )}
               {zone.id === "projects" && (
                 <EngineeringLabBuilding signTex={textures.facadeMap.projects} isNight={isNight} />
@@ -572,7 +660,6 @@ export function ZoneBuildings({ isNight }: { isNight: boolean }) {
         );
       })}
 
-      {/* Physical 3D Social Link Floor Buttons beside Comms Hub */}
       {SOCIAL_PADS.map((pad) => (
         <group key={pad.id} position={pad.pos}>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
@@ -586,12 +673,12 @@ export function ZoneBuildings({ isNight }: { isNight: boolean }) {
         </group>
       ))}
 
-      {/* Physical 3D Project & Career Exhibition Gallery Slabs */}
       {[...PROJECT_SLABS, ...CAREER_SLABS].map((slab) => (
         <ExhibitionMonolith
           key={slab.id}
           spec={slab}
           tex={textures.slabMap[slab.id]}
+          screenshotTex={slab.imageKey ? photoTextures[slab.imageKey] : undefined}
           isNight={isNight}
         />
       ))}

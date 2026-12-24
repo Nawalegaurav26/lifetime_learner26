@@ -6,6 +6,7 @@ import { Environment, Lightformer, Sky, Stars } from "@react-three/drei";
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft,
   ArrowUp,
@@ -1518,8 +1519,9 @@ function RapierPhysicsScene({
 }
 
 const DEFAULT_LEADERBOARD: LeaderboardEntry[] = [
-  { name: "Gaurav (Dev Best)", scoreLabel: "22.4s", numericValue: 22400 },
-  { name: "CertiOwn Bot", scoreLabel: "28.9s", numericValue: 28900 },
+  { name: "Gaurav (MH-12 Best)", scoreLabel: "22.4s", numericValue: 22400 },
+  { name: "CertiOwn Worker", scoreLabel: "26.8s", numericValue: 26800 },
+  { name: "Gemini #7979", scoreLabel: "29.5s", numericValue: 29500 },
 ];
 
 export default function PortfolioWorld() {
@@ -1622,7 +1624,7 @@ export default function PortfolioWorld() {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() => {
     if (typeof window === "undefined") return DEFAULT_LEADERBOARD;
     try {
-      const saved = localStorage.getItem("gaurav-3d-race-lb-v3");
+      const saved = localStorage.getItem("gaurav-3d-race-lb-v4");
       return saved ? (JSON.parse(saved) as LeaderboardEntry[]) : DEFAULT_LEADERBOARD;
     } catch {
       return DEFAULT_LEADERBOARD;
@@ -1761,7 +1763,7 @@ export default function PortfolioWorld() {
     setLeaderboard(next);
     setFinishedLapMs(null);
     try {
-      localStorage.setItem("gaurav-3d-race-lb-v3", JSON.stringify(next));
+      localStorage.setItem("gaurav-3d-race-lb-v4", JSON.stringify(next));
     } catch {
       // ignore storage errors
     }
@@ -1984,25 +1986,36 @@ export default function PortfolioWorld() {
         </Canvas>
       )}
 
-      {/* Bruno-Style Entry Welcome Screen over Orbiting 3D Diorama */}
+      {/* Personalized Entry Welcome Screen over Orbiting 3D Diorama */}
       {!hasStarted && rapierReady && (
         <div className="fixed inset-0 z-40 flex items-end md:items-center justify-center p-4 bg-slate-950/35 backdrop-blur-[2px]">
-          <div className="w-full max-w-lg rounded-3xl bg-slate-950/88 border border-amber-400/40 p-6 md:p-8 shadow-2xl font-mono text-center space-y-5 backdrop-blur-xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-[10px] font-black tracking-[0.22em] text-amber-300 uppercase">
-              Rapier3D Physics Portfolio • v3
+          <div className="w-full max-w-lg rounded-3xl bg-slate-950/90 border border-amber-400/40 p-6 md:p-8 shadow-2xl font-mono text-center space-y-5 backdrop-blur-xl">
+            <div className="flex flex-col items-center gap-3">
+              <div className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-amber-400 shadow-lg shadow-amber-500/20">
+                <Image
+                  src="/profile.jpg"
+                  alt="Gaurav Raju Nawale"
+                  fill
+                  sizes="80px"
+                  className="object-cover"
+                />
+              </div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-[10px] font-black tracking-[0.22em] text-amber-300 uppercase">
+                Lifetime Learner • ID: GNR_026 • ICEM Pune
+              </div>
             </div>
             <div>
               <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight">
                 GAURAV RAJU NAWALE
               </h1>
               <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
-                Drive through a 140m × 140m interactive island to explore Projects, Achievements, Experience, Racing, Coding Lab, Soccer &amp; Demolition Yard.
+                CertiOwn Founder, Computer Engineering Builder &amp; Techfest IIT Bombay Rank 5. Drive around to explore my Projects, Verified Honors, Coding Lab, Soccer &amp; Demolition Yard.
               </p>
             </div>
             <div className="grid grid-cols-3 gap-2 text-[10px] text-slate-300">
               <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
                 <div className="text-cyan-400 font-black">WASD / ↑↓←→</div>
-                <div className="mt-0.5">Drive &amp; Steer</div>
+                <div className="mt-0.5">Drive MH-12 GNR</div>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
                 <div className="text-rose-400 font-black">SPACE / SHIFT</div>
@@ -2010,7 +2023,7 @@ export default function PortfolioWorld() {
               </div>
               <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
                 <div className="text-amber-400 font-black">T / V / X</div>
-                <div className="mt-0.5">Theme / Rain / Boom</div>
+                <div className="mt-0.5">Theme / Weather / Boom</div>
               </div>
             </div>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">

@@ -22,32 +22,36 @@ const TYPING_PROMPTS = [
   "celery -A certiown.worker worker --loglevel=info --concurrency=4",
   "docker compose up --build -d nginx flask_app redis_broker",
   "const vehicle = world.createVehicleController(chassisBody);",
-  "git checkout -b feature/3d-portfolio && npm run build",
-  "SELECT id, recipient, verified_at FROM certificates WHERE status = 'VALID';",
+  "npx next build && git push origin feature/3d-portfolio",
+  "SELECT id, recipient, verified_at FROM certiown_records WHERE status = 'VALID';",
 ];
 
 const CODING_QUIZ = [
   {
-    q: "Why does CertiOwn offload PDF generation & SMTP dispatch to Celery + Redis?",
+    q: "Why does Gaurav's CertiOwn offload PDF generation & SMTP dispatch to Celery + Redis?",
     options: [
       "To store CSS stylesheets in memory",
-      "To avoid blocking HTTP request workers on large batches",
+      "To keep Flask web requests non-blocking during large institutional batches",
       "To bypass HTTPS certificates",
     ],
     answer: 1,
   },
   {
-    q: "In JavaScript, what does `[1, 2, 3].map(x => x * 2)` return?",
-    options: ["[2, 4, 6]", "6", "[1, 2, 3, 1, 2, 3]"],
-    answer: 0,
-  },
-  {
-    q: "Which HTTP status code indicates a newly created resource in a REST API?",
-    options: ["200 OK", "201 Created", "204 No Content"],
+    q: "Which official role did Gaurav hold for IIT Bombay Techfest at ICEM, Pune?",
+    options: [
+      "External Catering Vendor",
+      "Rank 5 All-India College Ambassador & Pune Zonals MoU SPOC",
+      "Database Administrator only",
+    ],
     answer: 1,
   },
   {
-    q: "What makes server-side ID lookup safer than trusting client-side PDF metadata?",
+    q: "Which Google student program cohort was Gaurav (GID: 7979) selected for in 2026?",
+    options: ["Google Student Ambassador — Team Gemini", "Android Studio Hardware QA", "YouTube Partner Support"],
+    answer: 0,
+  },
+  {
+    q: "What makes CertiOwn's server-side ID lookup safer than trusting client-side PDF metadata?",
     options: [
       "PDFs are always encrypted by browsers",
       "Users can edit local PDF files, whereas server records remain authoritative",
@@ -56,9 +60,9 @@ const CODING_QUIZ = [
     answer: 1,
   },
   {
-    q: "In Next.js App Router, why load Three.js physics with `ssr: false`?",
+    q: "In Next.js App Router, why load this Rapier3D Three.js world with `ssr: false`?",
     options: [
-      "Browser WebGL/window APIs only exist on the client",
+      "Browser WebGL and WASM canvas APIs execute on the client",
       "Next.js blocks TypeScript on the server",
       "CSS Tailwind requires client-side rendering",
     ],
@@ -343,8 +347,8 @@ interface WhisperNote {
 }
 
 const DEFAULT_WHISPERS: WhisperNote[] = [
-  { author: "Gaurav", message: "Hit the red EXPLODE pad in the SE yard or blast down the East straight past the speed trap!" },
-  { author: "Visitor", message: "Smashed the GAURAV letters and scored 2 goals on the SW pitch!" },
+  { author: "Gaurav (GNR_026)", message: "Late-night builds from ICEM Pune — drive to the East Lab for CertiOwn or test the red EXPLODE pad!" },
+  { author: "Pune Zonals Crew", message: "IIT Bombay x ICEM Pune MoU made campus history. GG!" },
 ];
 
 export function CampfireOrHouseCard({
@@ -386,7 +390,7 @@ export function CampfireOrHouseCard({
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-orange-400">
           {mode === "bonfire" ? <Flame size={14} /> : <Home size={14} />}
-          {mode === "bonfire" ? "WHISPERS BONFIRE CAMP" : "CHILL VILLA & GARAGE"}
+          {mode === "bonfire" ? "PUNE LAKESIDE WHISPERS" : "GAURAV'S STUDY VILLA"}
         </div>
         <button
           type="button"
@@ -397,12 +401,12 @@ export function CampfireOrHouseCard({
         </button>
       </div>
       <h3 className="text-base font-bold text-white mb-1.5">
-        {mode === "bonfire" ? "Leave a Campfire Whisper" : "Welcome to the Creator Villa"}
+        {mode === "bonfire" ? "Leave a Campfire Note" : "Lifetime Learner // Study Desk"}
       </h3>
       {mode === "bonfire" ? (
         <div className="space-y-3">
           <p className="text-[11px] text-slate-400 leading-relaxed">
-            Plant a note by the lake lantern (inspired by Bruno&apos;s Whisper camp).
+            Warm up by the water and leave a note in the sand for fellow builders.
           </p>
           <div className="flex gap-2">
             <input
@@ -436,7 +440,7 @@ export function CampfireOrHouseCard({
         </div>
       ) : (
         <p className="text-xs text-slate-300 leading-relaxed">
-          Drive the SW Football Pitch right next door to score goals, smash the domino trail, trigger the SE EXPLODE pad, or clock top speed on the East straight!
+          From ICEM Pune GATE CS prep &amp; BCI research notes to shipping CertiOwn and SDETM — take a lap around the SW pitch next door or jump across the 5 portfolio districts!
         </p>
       )}
     </div>

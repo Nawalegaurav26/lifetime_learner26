@@ -7,13 +7,43 @@ import * as THREE from "three";
 const CAR_SCALE = 1.45;
 
 export const CAR_COLORS = [
-  { id: "crimson", label: "Racing Red", hex: "#ef4444" },
-  { id: "cyan", label: "Cyber Blue", hex: "#0ea5e9" },
-  { id: "gold", label: "Solar Gold", hex: "#f59e0b" },
-  { id: "emerald", label: "Nitro Green", hex: "#10b981" },
-  { id: "violet", label: "Hyper Violet", hex: "#8b5cf6" },
-  { id: "stealth", label: "Stealth Slate", hex: "#334155" },
+  { id: "crimson", label: "Techfest Crimson", hex: "#ef4444" },
+  { id: "cyan", label: "Gaurav Cyber Blue", hex: "#0ea5e9" },
+  { id: "gold", label: "Pune Terracotta Gold", hex: "#f59e0b" },
+  { id: "emerald", label: "UBA Nitro Emerald", hex: "#10b981" },
+  { id: "violet", label: "CertiOwn Indigo", hex: "#8b5cf6" },
+  { id: "stealth", label: "Stealth GNR_026", hex: "#334155" },
 ] as const;
+
+function createLicensePlateTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d")!;
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, 256, 64);
+
+  // Left IND blue band
+  ctx.fillStyle = "#1d4ed8";
+  ctx.fillRect(0, 0, 26, 64);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 12px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("IND", 13, 46);
+
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 252, 60);
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "900 28px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.fillText("MH12 GNR", 142, 42);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 export type CarColorId = (typeof CAR_COLORS)[number]["id"];
 
@@ -100,6 +130,8 @@ export const SportsCarChassis = React.forwardRef<
     });
   }, [baseImage, paintHex]);
 
+  const plateTex = useMemo(() => createLicensePlateTexture(), []);
+
   const bodyClone = useMemo(() => {
     const cloned = nodes["body"].clone();
     cloned.traverse((obj) => {
@@ -123,6 +155,16 @@ export const SportsCarChassis = React.forwardRef<
         rotation={[0, Math.PI, 0]}
         scale={[CAR_SCALE, CAR_SCALE, CAR_SCALE]}
       />
+
+      {/* Personalized Pune MH12 GNR Rear License Plate & Hood Emblem */}
+      <mesh position={[0, 0.08, 1.88]}>
+        <planeGeometry args={[0.72, 0.18]} />
+        <meshStandardMaterial map={plateTex} roughness={0.35} metalness={0.1} />
+      </mesh>
+      <mesh position={[0, 0.34, -1.58]} rotation={[-0.22, 0, 0]}>
+        <boxGeometry args={[0.18, 0.03, 0.12]} />
+        <meshStandardMaterial color="#facc15" metalness={0.8} roughness={0.2} />
+      </mesh>
 
       {/* Ground Contact Shadow under Chassis */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.44, 0]}>

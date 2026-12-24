@@ -11,7 +11,6 @@ export interface ActivityCollider {
   halfExtents: [number, number, number];
 }
 
-// 8 Checkpoints along the R = 55m compact Grand Prix Circuit
 export const RACE_CHECKPOINTS: { id: number; pos: [number, number, number]; rotY: number }[] =
   Array.from({ length: 8 }, (_, idx) => {
     const angle = -Math.PI / 2 + (idx / 8) * Math.PI * 2;
@@ -29,7 +28,16 @@ export const ACTIVITY_TRIGGERS = {
   explodePad: { pos: [19.5, 0, 18.5] as [number, number, number], radius: 2.3 },
   rebuildPad: { pos: [19.5, 0, 24.5] as [number, number, number], radius: 2.1 },
   resetPinsPad: { pos: [14.5, 0, -19.5] as [number, number, number], radius: 2.1 },
+  corePad: { pos: [10.0, 0, -7.8] as [number, number, number], radius: 2.2 },
 };
+
+// Aerial Stunt Rings aligned cleanly with the 4 Stunt Ramps
+export const AERIAL_HOOPS: { id: string; pos: [number, number, number]; rotY: number; color: string }[] = [
+  { id: "hoop-1", pos: [12, 2.7, -25.8], rotY: 0, color: "#0ea5e9" },
+  { id: "hoop-2", pos: [-12, 2.7, -25.8], rotY: 0, color: "#6366f1" },
+  { id: "hoop-3", pos: [9.2, 2.7, 12], rotY: Math.PI / 2, color: "#10b981" },
+  { id: "hoop-4", pos: [-16, 2.7, 17.5], rotY: 0, color: "#f59e0b" },
+];
 
 export const GOAL_BOX = {
   xMin: -31.8,
@@ -39,13 +47,14 @@ export const GOAL_BOX = {
 };
 
 export const ACTIVITY_COLLIDERS: ActivityCollider[] = [
-  { pos: [31, 2.2, -31], halfExtents: [4.8, 2.2, 3.6] },    // Computer Lab
-  { pos: [-34, 2.2, 33], halfExtents: [4.8, 2.2, 3.8] },    // Chill House (moved slightly SW to make room for pitch!)
-  { pos: [-25, 0.5, -25], halfExtents: [0.9, 0.5, 0.9] },   // Bonfire pit
-  { pos: [-29.6, 1.3, 20.0], halfExtents: [0.22, 1.3, 0.22] }, // Goalpost left post
-  { pos: [-29.6, 1.3, 25.0], halfExtents: [0.22, 1.3, 0.22] }, // Goalpost right post
-  { pos: [-31.0, 1.3, 22.5], halfExtents: [0.22, 1.3, 2.6] },  // Goalpost back net wall
-  { pos: [-9.5, 1.4, 8.5], halfExtents: [2.1, 1.4, 0.4] },  // Behind-the-Build plaque
+  { pos: [31, 2.2, -31], halfExtents: [4.8, 2.2, 3.6] },
+  { pos: [-34, 2.2, 33], halfExtents: [4.8, 2.2, 3.8] },
+  { pos: [-25, 0.5, -25], halfExtents: [0.9, 0.5, 0.9] },
+  { pos: [-29.6, 1.3, 20.0], halfExtents: [0.22, 1.3, 0.22] },
+  { pos: [-29.6, 1.3, 25.0], halfExtents: [0.22, 1.3, 0.22] },
+  { pos: [-31.0, 1.3, 22.5], halfExtents: [0.22, 1.3, 2.6] },
+  { pos: [-9.5, 1.4, 8.5], halfExtents: [2.1, 1.4, 0.4] },
+  { pos: [10.0, 1.5, -10.5], halfExtents: [1.1, 1.5, 1.1] }, // AI System Core Pedestal
 ];
 
 function AnimatedBonfire({ position }: { position: [number, number, number] }) {
@@ -100,18 +109,75 @@ function AnimatedBonfire({ position }: { position: [number, number, number] }) {
   );
 }
 
+function SystemCorePedestal({ pings, isNight }: { pings: number; isNight: boolean }) {
+  const crystalRef = useRef<THREE.Mesh>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state, delta) => {
+    if (crystalRef.current) {
+      crystalRef.current.rotation.y += delta * 1.6;
+      crystalRef.current.position.y = 2.15 + Math.sin(state.clock.elapsedTime * 3.2) * 0.16;
+    }
+    if (ringRef.current) {
+      ringRef.current.rotation.z += delta * 1.1;
+    }
+  });
+
+  const tex = useMemo(
+    () => createGroundLabelTexture(`AI CORE // ${pings} PINGS`, "#22d3ee"),
+    [pings]
+  );
+
+  return (
+    <>
+      <group position={[10.0, 0, -10.5]}>
+        <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.9, 1.15, 1.1, 14]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.35} />
+        </mesh>
+        <mesh ref={crystalRef} position={[0, 2.15, 0]} castShadow>
+          <octahedronGeometry args={[0.62, 0]} />
+          <meshStandardMaterial
+            color="#22d3ee"
+            emissive="#0ea5e9"
+            emissiveIntensity={isNight ? 1.4 : 0.7}
+            metalness={0.4}
+            roughness={0.15}
+          />
+        </mesh>
+        <mesh ref={ringRef} position={[0, 2.15, 0]} rotation={[Math.PI / 3, 0, 0]}>
+          <torusGeometry args={[0.95, 0.05, 8, 28]} />
+          <meshBasicMaterial color="#38bdf8" />
+        </mesh>
+      </group>
+      <group position={ACTIVITY_TRIGGERS.corePad.pos}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.65, 1.95, 28]} />
+          <meshBasicMaterial color="#22d3ee" transparent opacity={0.9} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, -Math.PI / 4]} position={[0, 0.008, 0]}>
+          <planeGeometry args={[3.5, 0.88]} />
+          <meshBasicMaterial map={tex} transparent />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
 export function WorldActivities({
   isNight,
   raceActive,
   currentCheckpoint,
   explodeFlash = false,
   goalsScored = 0,
+  corePings = 0,
 }: {
   isNight: boolean;
   raceActive: boolean;
   currentCheckpoint: number;
   explodeFlash?: boolean;
   goalsScored?: number;
+  corePings?: number;
 }) {
   const textures = useMemo(() => {
     return {
@@ -157,6 +223,18 @@ export function WorldActivities({
 
   return (
     <>
+      <SystemCorePedestal pings={corePings} isNight={isNight} />
+
+      {/* Aerial Neon Stunt Hoops */}
+      {AERIAL_HOOPS.map((h) => (
+        <group key={h.id} position={h.pos} rotation={[0, h.rotY, 0]}>
+          <mesh>
+            <torusGeometry args={[1.9, 0.12, 12, 32]} />
+            <meshStandardMaterial color={h.color} emissive={h.color} emissiveIntensity={1.1} />
+          </mesh>
+        </group>
+      ))}
+
       {/* 1. NE COMPUTER LAB [31, 0, -31] */}
       <group position={[31, 0, -31]}>
         <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
@@ -216,7 +294,6 @@ export function WorldActivities({
         </mesh>
       </group>
       <AnimatedBonfire position={[-25, 0, -25]} />
-      {/* Whisper lantern stones around lake camp */}
       {[
         [-22.5, -26.5],
         [-27.5, -23.0],
@@ -287,13 +364,12 @@ export function WorldActivities({
         </mesh>
       </group>
 
-      {/* 3A. SW MINI FOOTBALL PITCH & GOALPOST [-24, 0, 22.5] */}
+      {/* 3A. SW MINI FOOTBALL PITCH & GOALPOST [-23, 0, 22.5] */}
       <group position={[-23, 0.015, 22.5]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[14.5, 9.6]} />
           <meshStandardMaterial color="#15803d" roughness={0.88} />
         </mesh>
-        {/* Crisp pitch chalk border & halfway line */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
           <planeGeometry args={[0.16, 9.2]} />
           <meshBasicMaterial color="#ffffff" transparent opacity={0.85} />
@@ -303,7 +379,6 @@ export function WorldActivities({
           <meshBasicMaterial color="#ffffff" transparent opacity={0.85} />
         </mesh>
       </group>
-      {/* Goalpost Structure [-29.6, 0, 22.5] */}
       <group position={[-29.6, 0, 22.5]}>
         <mesh position={[0, 1.3, -2.5]} castShadow>
           <cylinderGeometry args={[0.12, 0.14, 2.6, 10]} />
@@ -317,7 +392,6 @@ export function WorldActivities({
           <cylinderGeometry args={[0.12, 0.12, 5.2, 10]} />
           <meshStandardMaterial color="#ffffff" metalness={0.4} roughness={0.3} />
         </mesh>
-        {/* Back net */}
         <mesh position={[-1.4, 1.3, 0]}>
           <boxGeometry args={[0.12, 2.6, 5.0]} />
           <meshStandardMaterial color="#cbd5e1" wireframe transparent opacity={0.75} />
@@ -354,7 +428,7 @@ export function WorldActivities({
         </mesh>
       </group>
 
-      {/* 3C. SE EXPLODE & REBUILD PRESSURE PLATES [19.5, 0, 18.5] & [19.5, 0, 24.5] */}
+      {/* 3C. SE EXPLODE & REBUILD PRESSURE PLATES */}
       <group position={[19.5, 0.04, 18.5]}>
         <mesh castShadow receiveShadow>
           <cylinderGeometry args={[2.1, 2.3, 0.14, 24]} />

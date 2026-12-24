@@ -21,6 +21,55 @@ interface ExhibitionSlabSpec {
   accent: string;
 }
 
+export interface SocialPadSpec {
+  id: "github" | "linkedin" | "resume" | "email";
+  label: string;
+  pos: [number, number, number];
+  color: string;
+  href: string;
+  external: boolean;
+  subtitle: string;
+}
+
+export const SOCIAL_PADS: SocialPadSpec[] = [
+  {
+    id: "github",
+    label: "GITHUB ↗",
+    pos: [-8.5, 0.03, 29.5],
+    color: "#6366f1",
+    href: "https://github.com/Nawalegaurav26",
+    external: true,
+    subtitle: "Explore CertiOwn, portfolio & backend repos on GitHub",
+  },
+  {
+    id: "linkedin",
+    label: "LINKEDIN ↗",
+    pos: [8.5, 0.03, 29.5],
+    color: "#0ea5e9",
+    href: "https://www.linkedin.com/in/nawalegaurav26/",
+    external: true,
+    subtitle: "View verified roles, IITB Techfest & Google GSA timeline",
+  },
+  {
+    id: "resume",
+    label: "RESUME PDF",
+    pos: [10.5, 0.03, 35.5],
+    color: "#10b981",
+    href: "/Mr_Gaurav_Raju_Nawale.pdf",
+    external: true,
+    subtitle: "Open Gaurav Nawale's latest single-page resume PDF",
+  },
+  {
+    id: "email",
+    label: "EMAIL / PING",
+    pos: [6.0, 0.03, 25.0],
+    color: "#f43f5e",
+    href: "/contact",
+    external: false,
+    subtitle: "Direct contact form, WhatsApp & collaboration uplink",
+  },
+];
+
 const PROJECT_SLABS: ExhibitionSlabSpec[] = [
   {
     id: "proj-certiown",
@@ -87,16 +136,13 @@ const CAREER_SLABS: ExhibitionSlabSpec[] = [
   },
 ];
 
-// Compact miniature-scale campus buildings + exhibition monoliths inside R = 50m Track
+// Compact miniature-scale campus buildings + Achievements Vault + exhibition monoliths
 export const BUILDING_COLLIDERS: BuildingColliderSpec[] = [
-  // 01 // ABOUT STUDIO [0, 0, -34] -> building centered at z = -38.5
-  { pos: [0, 2.4, -38.5], halfExtents: [6.2, 2.4, 3.6] },
-  // 02 // ENGINEERING LAB [34, 0, 0] -> building centered at x = +38.5
-  { pos: [38.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.4] },
-  // 03 // LEADERSHIP HALL [-34, 0, 0] -> building centered at x = -38.5
-  { pos: [-38.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.6] },
-  // 04 // COMMS HUB [0, 0, 34] -> building centered at z = +38.5
-  { pos: [0, 2.6, 38.5], halfExtents: [5.8, 2.6, 3.5] },
+  { pos: [0, 2.4, -38.5], halfExtents: [6.2, 2.4, 3.6] },    // 01 About
+  { pos: [38.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.4] },     // 02 Projects
+  { pos: [-38.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.6] },    // 03 Experience
+  { pos: [0, 2.6, 38.5], halfExtents: [5.8, 2.6, 3.5] },     // 04 Contact
+  { pos: [-15, 2.1, 41.5], halfExtents: [4.2, 2.1, 2.6] },   // 05 Achievements Vault
   ...[...PROJECT_SLABS, ...CAREER_SLABS].map((s) => ({
     pos: [s.pos[0], 1.6, s.pos[2]] as [number, number, number],
     halfExtents: [1.6, 1.6, 1.6] as [number, number, number],
@@ -353,6 +399,56 @@ function CommsHubBuilding({
   );
 }
 
+function AchievementsVaultBuilding({
+  signTex,
+  isNight,
+}: {
+  signTex: THREE.CanvasTexture;
+  isNight: boolean;
+}) {
+  return (
+    <group position={[0, 0, 1.5]}>
+      {/* Terraced golden-marble vault plinth */}
+      <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[8.8, 0.4, 5.4]} />
+        <meshStandardMaterial color="#f6eee3" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 2.0, 0]} castShadow receiveShadow>
+        <boxGeometry args={[7.8, 3.2, 4.4]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.45} metalness={0.35} />
+      </mesh>
+      {/* 3 Golden Recognition Trophy Columns */}
+      {[-2.3, 0, 2.3].map((x, idx) => (
+        <group key={idx} position={[x, 3.8, 0]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.36, 0.2, 0.9, 14]} />
+            <meshStandardMaterial
+              color="#facc15"
+              emissive="#f59e0b"
+              emissiveIntensity={isNight ? 0.65 : 0.25}
+              metalness={0.85}
+              roughness={0.2}
+            />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 5.1, -2.1]} rotation={[0, Math.PI, 0]} castShadow>
+        <boxGeometry args={[6.8, 1.65, 0.28]} />
+        <meshStandardMaterial color="#0f172a" />
+      </mesh>
+      <mesh position={[0, 5.1, -2.26]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[6.4, 1.45]} />
+        <meshStandardMaterial
+          map={signTex}
+          emissive="#ffffff"
+          emissiveMap={signTex}
+          emissiveIntensity={isNight ? 0.85 : 0.35}
+        />
+      </mesh>
+    </group>
+  );
+}
+
 export function ZoneBuildings({ isNight }: { isNight: boolean }) {
   const textures = useMemo(() => {
     const facadeMap: Record<WorldZone["id"], THREE.CanvasTexture> = {
@@ -388,6 +484,14 @@ export function ZoneBuildings({ isNight }: { isNight: boolean }) {
         eyebrow: "04 // DIRECT CHANNELS",
         title: "CONNECT STATION",
       }),
+      achievements: createBannerTexture({
+        width: 512,
+        height: 128,
+        accent: "#f59e0b",
+        border: "#f59e0b",
+        eyebrow: "05 // VERIFIED HONORS",
+        title: "ACHIEVEMENTS VAULT",
+      }),
     };
 
     const groundMap: Record<WorldZone["id"], THREE.CanvasTexture> = {
@@ -395,7 +499,13 @@ export function ZoneBuildings({ isNight }: { isNight: boolean }) {
       projects: createGroundLabelTexture("02 // PROJECTS", "#6366f1"),
       experience: createGroundLabelTexture("03 // EXPERIENCE", "#10b981"),
       contact: createGroundLabelTexture("04 // CONTACT", "#f43f5e"),
+      achievements: createGroundLabelTexture("05 // HONORS", "#f59e0b"),
     };
+
+    const socialMap: Record<string, THREE.CanvasTexture> = {};
+    SOCIAL_PADS.forEach((p) => {
+      socialMap[p.id] = createGroundLabelTexture(p.label, p.color);
+    });
 
     const slabMap: Record<string, THREE.CanvasTexture> = {};
     [...PROJECT_SLABS, ...CAREER_SLABS].forEach((s) => {
@@ -409,7 +519,7 @@ export function ZoneBuildings({ isNight }: { isNight: boolean }) {
       });
     });
 
-    return { facadeMap, groundMap, slabMap };
+    return { facadeMap, groundMap, socialMap, slabMap };
   }, []);
 
   return (
@@ -436,28 +546,45 @@ export function ZoneBuildings({ isNight }: { isNight: boolean }) {
               {zone.id === "contact" && (
                 <CommsHubBuilding signTex={textures.facadeMap.contact} isNight={isNight} />
               )}
+              {zone.id === "achievements" && (
+                <AchievementsVaultBuilding signTex={textures.facadeMap.achievements} isNight={isNight} />
+              )}
             </group>
 
             <group position={triggerPos}>
               <mesh rotation={[-Math.PI / 2, 0, 0]}>
-                <ringGeometry args={[3.4, 3.9, 40]} />
+                <ringGeometry args={[3.2, 3.7, 40]} />
                 <meshBasicMaterial color={zone.color} transparent opacity={0.9} />
               </mesh>
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
-                <circleGeometry args={[3.4, 40]} />
+                <circleGeometry args={[3.2, 40]} />
                 <meshBasicMaterial color={zone.color} transparent opacity={0.18} />
               </mesh>
               <mesh
                 rotation={[-Math.PI / 2, 0, isEastWest ? Math.PI / 2 : 0]}
                 position={[0, 0.008, 0]}
               >
-                <planeGeometry args={[5.2, 1.3]} />
+                <planeGeometry args={[5.0, 1.25]} />
                 <meshBasicMaterial map={textures.groundMap[zone.id]} transparent />
               </mesh>
             </group>
           </group>
         );
       })}
+
+      {/* Physical 3D Social Link Floor Buttons beside Comms Hub */}
+      {SOCIAL_PADS.map((pad) => (
+        <group key={pad.id} position={pad.pos}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[1.65, 1.95, 28]} />
+            <meshBasicMaterial color={pad.color} transparent opacity={0.9} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]}>
+            <planeGeometry args={[3.5, 0.88]} />
+            <meshBasicMaterial map={textures.socialMap[pad.id]} transparent />
+          </mesh>
+        </group>
+      ))}
 
       {/* Physical 3D Project & Career Exhibition Gallery Slabs */}
       {[...PROJECT_SLABS, ...CAREER_SLABS].map((slab) => (

@@ -1,13 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, Keyboard, Code2, Trophy, RotateCcw, CheckCircle2, XCircle, Flame, Home } from "lucide-react";
+import { X, Keyboard, Code2, Trophy, RotateCcw, CheckCircle2, XCircle, Flame, Home, Compass } from "lucide-react";
 import { soundEngine } from "./soundEngine";
 
 export interface LeaderboardEntry {
   name: string;
   scoreLabel: string;
   numericValue: number;
+}
+
+export interface MissionItem {
+  id: string;
+  label: string;
+  done: boolean;
+  hint: string;
+  jumpPos?: [number, number, number];
 }
 
 const TYPING_PROMPTS = [
@@ -431,6 +439,86 @@ export function CampfireOrHouseCard({
           Drive the SW Football Pitch right next door to score goals, smash the domino trail, trigger the SE EXPLODE pad, or clock top speed on the East straight!
         </p>
       )}
+    </div>
+  );
+}
+
+export function MissionsModal({
+  missions,
+  onJump,
+  onClose,
+}: {
+  missions: MissionItem[];
+  onJump: (pos: [number, number, number]) => void;
+  onClose: () => void;
+}) {
+  const completed = missions.filter((m) => m.done).length;
+  const pct = Math.round((completed / Math.max(1, missions.length)) * 100);
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-4 font-mono">
+      <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-cyan-500/40 shadow-2xl overflow-hidden">
+        <div className="px-6 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-cyan-400 text-xs font-black uppercase tracking-widest">
+            <Compass size={16} /> World Explorer Missions ({completed}/{missions.length})
+          </div>
+          <button type="button" onClick={onClose} className="p-1 text-slate-400 hover:text-white">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="p-5 space-y-4">
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-[11px] text-slate-400">
+              <span>World Completion</span>
+              <span className="text-cyan-300 font-bold">{pct}%</span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-slate-950 overflow-hidden border border-slate-800">
+              <div
+                className="h-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-400 transition-all duration-300"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+            {missions.map((m) => (
+              <div
+                key={m.id}
+                className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
+                  m.done
+                    ? "bg-emerald-500/10 border-emerald-500/40"
+                    : "bg-slate-950/70 border-slate-800"
+                }`}
+              >
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2
+                    size={16}
+                    className={`mt-0.5 shrink-0 ${m.done ? "text-emerald-400" : "text-slate-600"}`}
+                  />
+                  <div>
+                    <p className={`text-xs font-bold ${m.done ? "text-emerald-200 line-through" : "text-slate-100"}`}>
+                      {m.label}
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">{m.hint}</p>
+                  </div>
+                </div>
+                {m.jumpPos && !m.done && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onJump(m.jumpPos!);
+                      onClose();
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-[10px] font-bold text-cyan-300 hover:bg-cyan-500/30 shrink-0"
+                  >
+                    Go ↗
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

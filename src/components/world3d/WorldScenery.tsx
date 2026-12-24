@@ -33,8 +33,10 @@ export function isClearParkSpot(x: number, z: number): boolean {
   if (x > 13 && x < 40 && z < -15 && z > -40) return false;
   if (x < -14 && x > -42 && z > 15 && z < 40) return false;
   if (x > 16 && x < 39 && z > 16 && z < 38) return false;
+  // Zone Buildings & Exhibition Slabs (East, West & SW Achievements Vault)
   if (Math.abs(x) > 25 && Math.abs(x) < 44 && Math.abs(z) < 15) return false;
   if (Math.abs(z) > 25 && Math.abs(z) < 44 && Math.abs(x) < 10) return false;
+  if (x > -21 && x < -9 && z > 30 && z < 46) return false;
   if (Math.abs(x) > 66 || Math.abs(z) > 66) return false;
   return true;
 }

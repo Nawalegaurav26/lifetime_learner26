@@ -1,5 +1,5 @@
 export interface WorldZone {
-  id: "about" | "projects" | "experience" | "contact";
+  id: "about" | "projects" | "experience" | "contact" | "achievements";
   label: string;
   title: string;
   subtitle: string;
@@ -7,6 +7,7 @@ export interface WorldZone {
   triggerOffset: [number, number, number];
   spawnOffset: [number, number, number];
   color: string;
+  pageHref: string;
   items: {
     heading: string;
     detail: string;
@@ -25,6 +26,7 @@ export const WORLD_ZONES: WorldZone[] = [
     triggerOffset: [0, 0, 9.5],
     spawnOffset: [0, 1.2, -21],
     color: "#0ea5e9",
+    pageHref: "/about",
     items: [
       {
         heading: "CertiOwn Founder",
@@ -47,6 +49,7 @@ export const WORLD_ZONES: WorldZone[] = [
     triggerOffset: [-9.5, 0, 0],
     spawnOffset: [21, 1.2, 0],
     color: "#6366f1",
+    pageHref: "/projects",
     items: [
       {
         heading: "CertiOwn (Glass-Box Architecture)",
@@ -74,6 +77,7 @@ export const WORLD_ZONES: WorldZone[] = [
     triggerOffset: [9.5, 0, 0],
     spawnOffset: [-21, 1.2, 0],
     color: "#10b981",
+    pageHref: "/experience",
     items: [
       {
         heading: "Techfest, IIT Bombay — All-India Rank 5",
@@ -88,7 +92,7 @@ export const WORLD_ZONES: WorldZone[] = [
       {
         heading: "Technical Secretary — ICEM Student Council",
         detail: "Sr. No. 17, TechFest 2026 Managing Head & SPPU SDC Assistant Internal Auditor.",
-        href: "/achievements",
+        href: "/experience",
       },
     ],
   },
@@ -101,6 +105,7 @@ export const WORLD_ZONES: WorldZone[] = [
     triggerOffset: [0, 0, -9.5],
     spawnOffset: [0, 1.2, 21],
     color: "#f43f5e",
+    pageHref: "/contact",
     items: [
       {
         heading: "Email",
@@ -124,6 +129,34 @@ export const WORLD_ZONES: WorldZone[] = [
         heading: "WhatsApp / Full Contact Page",
         detail: "Open interactive contact form",
         href: "/contact",
+      },
+    ],
+  },
+  {
+    id: "achievements",
+    label: "05 // RECOGNITION VAULT",
+    title: "Honors & Institutional Letters",
+    subtitle: "Official institutional appreciation, national rankings & verified awards",
+    position: [-15, 0, 40],
+    triggerOffset: [0, 0, -6.5],
+    spawnOffset: [-15, 1.2, 30],
+    color: "#f59e0b",
+    pageHref: "/achievements",
+    items: [
+      {
+        heading: "CertiOwn Letters of Appreciation",
+        detail: "Signed institutional commendations from Director Dr. Nilesh Uke & Dean Dr. Poorna Shankar (ICEM Pune).",
+        href: "/achievements",
+      },
+      {
+        heading: "Techfest IIT Bombay — Rank 5 India",
+        detail: "Top-tier national College Ambassador (5,955 pts) & Pune Zonals MoU SPOC.",
+        href: "/achievements",
+      },
+      {
+        heading: "Google Student Ambassador & Library Award",
+        detail: "Team Gemini (#7979) selection & ICEM Best Library User Institutional Honor.",
+        href: "/achievements",
       },
     ],
   },

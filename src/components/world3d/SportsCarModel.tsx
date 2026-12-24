@@ -55,8 +55,8 @@ export const WheelMesh = React.forwardRef<
 
 export const SportsCarChassis = React.forwardRef<
   THREE.Group,
-  { isBraking: boolean; isBoosting: boolean; isNight: boolean; paintHex: string }
->(function SportsCarChassis({ isBraking, isBoosting, isNight, paintHex }, ref) {
+  { isBraking: boolean; isReversing?: boolean; isBoosting: boolean; isNight: boolean; paintHex: string }
+>(function SportsCarChassis({ isBraking, isReversing = false, isBoosting, isNight, paintHex }, ref) {
   const { nodes } = useGLTF("/models/car.glb");
   const [baseImage, setBaseImage] = useState<HTMLImageElement | null>(null);
 
@@ -124,11 +124,23 @@ export const SportsCarChassis = React.forwardRef<
         scale={[CAR_SCALE, CAR_SCALE, CAR_SCALE]}
       />
 
-      {/* Dynamic Brake Lights */}
+      {/* Ground Contact Shadow under Chassis */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.44, 0]}>
+        <planeGeometry args={[2.1, 3.8]} />
+        <meshBasicMaterial color="#020617" transparent opacity={0.32} depthWrite={false} />
+      </mesh>
+
+      {/* Dynamic Brake & White Reverse Lights */}
       {[-0.64, 0.64].map((x, idx) => (
         <mesh key={idx} position={[x, 0.24, 1.85]}>
           <boxGeometry args={[0.38, 0.1, 0.05]} />
           <meshBasicMaterial color={isBraking ? "#ff1e42" : "#7f1d1d"} />
+        </mesh>
+      ))}
+      {[-0.36, 0.36].map((x, idx) => (
+        <mesh key={`rev-${idx}`} position={[x, 0.24, 1.85]}>
+          <boxGeometry args={[0.16, 0.09, 0.05]} />
+          <meshBasicMaterial color={isReversing ? "#ffffff" : "#334155"} />
         </mesh>
       ))}
 

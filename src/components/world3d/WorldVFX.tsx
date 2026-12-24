@@ -8,6 +8,7 @@ import { type WeatherType, type WorldThemeConfig } from "./worldThemes";
 export interface WorldVfxHandle {
   triggerExplosion: (pos: [number, number, number]) => void;
   triggerConfetti: (pos: [number, number, number], count?: number) => void;
+  triggerHornPulse: (pos: [number, number, number]) => void;
   addSkidMark: (pos: [number, number, number], yaw: number, offRoad: boolean) => void;
 }
 
@@ -34,9 +35,11 @@ export const WorldVFX = React.forwardRef<
   const confettiMeshRef = useRef<THREE.InstancedMesh>(null);
   const skidMeshRef = useRef<THREE.InstancedMesh>(null);
   const shockRingRef = useRef<THREE.Mesh>(null);
+  const hornRingRef = useRef<THREE.Mesh>(null);
   const lakeRippleRef = useRef<THREE.Mesh>(null);
 
   const shockState = useRef({ active: false, time: 0, pos: new THREE.Vector3(25, 0.16, 22) });
+  const hornState = useRef({ active: false, time: 0, pos: new THREE.Vector3(0, 0.6, 0) });
 
   const weatherPool = useMemo(
     () =>
@@ -122,6 +125,9 @@ export const WorldVFX = React.forwardRef<
       m.yaw = yaw;
       m.life = 1.0;
       m.offRoad = offRoad;
+    },
+    triggerHornPulse([x, y, z]) {
+      hornState.current = { active: true, time: 0, pos: new THREE.Vector3(x, Math.max(0.25, y), z) };
     },
   }));
 
@@ -241,6 +247,27 @@ export const WorldVFX = React.forwardRef<
       }
     }
 
+    // 2B. Car Horn Sonic Wave Ring
+    if (hornRingRef.current) {
+      if (hornState.current.active) {
+        hornState.current.time += dt;
+        const p = hornState.current.time / 0.45;
+        if (p >= 1) {
+          hornState.current.active = false;
+          hornRingRef.current.visible = false;
+        } else {
+          hornRingRef.current.visible = true;
+          hornRingRef.current.position.copy(hornState.current.pos);
+          const s = 0.8 + p * 6.5;
+          hornRingRef.current.scale.set(s, s, 1);
+          const hmat = hornRingRef.current.material as THREE.MeshBasicMaterial;
+          hmat.opacity = Math.max(0, (1 - p) * 0.9);
+        }
+      } else {
+        hornRingRef.current.visible = false;
+      }
+    }
+
     // 3. Explosion Sparks
     if (sparkMeshRef.current) {
       for (let i = 0; i < SPARK_COUNT; i++) {
@@ -348,10 +375,14 @@ export const WorldVFX = React.forwardRef<
         <meshBasicMaterial color={theme.isNight ? "#020617" : "#1e293b"} transparent opacity={0.42} />
       </instancedMesh>
 
-      {/* Expanding Shockwave Ring */}
+      {/* Expanding Shockwave & Horn Sonic Rings */}
       <mesh ref={shockRingRef} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
         <ringGeometry args={[0.75, 1.0, 40]} />
         <meshBasicMaterial color="#fb923c" transparent opacity={0.85} />
+      </mesh>
+      <mesh ref={hornRingRef} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+        <ringGeometry args={[0.8, 1.0, 32]} />
+        <meshBasicMaterial color="#facc15" transparent opacity={0.88} />
       </mesh>
 
       {/* Shimmering Lake Ripple */}

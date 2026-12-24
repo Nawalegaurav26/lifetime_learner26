@@ -12,7 +12,6 @@ import {
   ArrowDown,
   RotateCcw,
   Zap,
-  Compass,
   ExternalLink,
   Gamepad2,
   Palette,
@@ -26,6 +25,7 @@ import {
   Flame,
   Camera,
   Megaphone,
+  ListChecks,
   X,
 } from "lucide-react";
 import { WORLD_ZONES, type WorldZone } from "./worldData";
@@ -40,11 +40,17 @@ import {
   SportsCarChassis,
   WheelMesh,
 } from "./SportsCarModel";
-import { BUILDING_COLLIDERS, ZoneBuildings } from "./ZoneBuildings";
+import {
+  BUILDING_COLLIDERS,
+  SOCIAL_PADS,
+  ZoneBuildings,
+  type SocialPadSpec,
+} from "./ZoneBuildings";
 import { PARK_TREES, SCENERY_COLLIDERS, WorldScenery } from "./WorldScenery";
 import {
   ACTIVITY_COLLIDERS,
   ACTIVITY_TRIGGERS,
+  AERIAL_HOOPS,
   GOAL_BOX,
   RACE_CHECKPOINTS,
   WorldActivities,
@@ -52,7 +58,9 @@ import {
 import {
   CampfireOrHouseCard,
   ComputerLabModal,
+  MissionsModal,
   type LeaderboardEntry,
+  type MissionItem,
 } from "./MiniGameModals";
 import { BOOST_PADS, RaceTrack, TRACK_COLLIDERS, TRACK_RADIUS } from "./RaceTrack";
 import { WorldVFX, type WorldVfxHandle } from "./WorldVFX";
@@ -257,23 +265,30 @@ function StreetLamp({ position, isNight }: { position: [number, number]; isNight
 export type CameraMode = "iso" | "chase" | "action";
 
 function RapierPhysicsScene({
+  hasStarted,
   controlsRef,
   teleportTarget,
   onTeleportHandled,
   resetSignal,
   resetBlocksSignal,
   explodeSignal,
+  hornSignal,
   onTriggerExplosion,
   onTriggerRebuild,
+  onCorePing,
   onZoneChange,
+  onSocialPadChange,
   onActivityChange,
   onSpeedChange,
+  onNitroChange,
   onGearChange,
   onPositionChange,
   onBlocksSmashedChange,
   onPinsDownChange,
   onGoalScored,
   onTrapSpeed,
+  onHoopCleared,
+  onStuntAir,
   collectedOrbs,
   onCollectOrb,
   raceActive,
@@ -285,28 +300,36 @@ function RapierPhysicsScene({
   trapFlash,
   explodeFlash,
   goalsScored,
+  corePings,
   theme,
   weather,
   paintHex,
   cameraMode,
 }: {
+  hasStarted: boolean;
   controlsRef: React.MutableRefObject<ControlState>;
   teleportTarget: TeleportSpec | null;
   onTeleportHandled: () => void;
   resetSignal: number;
   resetBlocksSignal: number;
   explodeSignal: number;
+  hornSignal: number;
   onTriggerExplosion: () => void;
   onTriggerRebuild: () => void;
+  onCorePing: () => void;
   onZoneChange: (zone: WorldZone | null) => void;
+  onSocialPadChange: (pad: SocialPadSpec | null) => void;
   onActivityChange: (act: "computerLab" | "bonfire" | "house" | null) => void;
   onSpeedChange: (speed: number) => void;
+  onNitroChange: (pct: number) => void;
   onGearChange: (gear: "D" | "R" | "N" | "BRK") => void;
   onPositionChange: (pos: [number, number]) => void;
   onBlocksSmashedChange: (count: number) => void;
   onPinsDownChange: (count: number) => void;
   onGoalScored: () => void;
   onTrapSpeed: (kmh: number) => void;
+  onHoopCleared: (id: string) => void;
+  onStuntAir: (sec: number) => void;
   collectedOrbs: Set<string>;
   onCollectOrb: (id: string) => void;
   raceActive: boolean;
@@ -318,6 +341,7 @@ function RapierPhysicsScene({
   trapFlash: boolean;
   explodeFlash: boolean;
   goalsScored: number;
+  corePings: number;
   theme: WorldThemeConfig;
   weather: WeatherType;
   paintHex: string;
@@ -344,6 +368,7 @@ function RapierPhysicsScene({
   const dummyObj = useMemo(() => new THREE.Object3D(), []);
   const accumulatorRef = useRef(0);
   const lastZoneIdRef = useRef<string | null>(null);
+  const lastSocialIdRef = useRef<string | null>(null);
   const lastActivityRef = useRef<string | null>(null);
   const lastSpeedRef = useRef<number>(-1);
   const lastGearRef = useRef<string>("N");
@@ -352,18 +377,24 @@ function RapierPhysicsScene({
   const lastMiniMapUpdateRef = useRef<number>(0);
   const currentSteerRef = useRef(0);
   const boostPadTimerRef = useRef(0);
+  const nitroRef = useRef(100);
+  const lastReportedNitroRef = useRef(100);
   const prevVelRef = useRef(new THREE.Vector3());
   const lastHitTimeRef = useRef(0);
   const explodeCooldownRef = useRef(0);
   const rebuildCooldownRef = useRef(0);
   const resetPinsCooldownRef = useRef(0);
+  const coreCooldownRef = useRef(0);
+  const hoopCooldownRef = useRef(0);
   const trapCooldownRef = useRef(0);
   const goalResetTimerRef = useRef(0);
   const shakeTraumaRef = useRef(0);
   const lastSkidTimeRef = useRef(0);
+  const airStartRef = useRef<number | null>(null);
 
   const [isBoosting, setIsBoosting] = useState(false);
   const [isBraking, setIsBraking] = useState(false);
+  const [isReversing, setIsReversing] = useState(false);
 
   const asphaltTex = useMemo(() => {
     const t = createAsphaltTexture();
@@ -628,14 +659,37 @@ function RapierPhysicsScene({
   };
 
   useEffect(() => {
+    if (hornSignal === 0) return;
+    const cp = physics.chassisBody.translation();
+    vfxRef.current?.triggerHornPulse([cp.x, 0.28, cp.z]);
+    DYNAMIC_PROPS.forEach((p) => {
+      if (p.type === "cone" || p.type === "pin") {
+        const b = physics.propBodies[p.id];
+        if (!b) return;
+        const bp = b.translation();
+        const dist = Math.hypot(bp.x - cp.x, bp.z - cp.z);
+        if (dist < 4.8 && dist > 0.2) {
+          b.wakeUp();
+          b.applyImpulse(
+            { x: ((bp.x - cp.x) / dist) * 5.5, y: 4.5, z: ((bp.z - cp.z) / dist) * 5.5 },
+            true
+          );
+        }
+      }
+    });
+  }, [hornSignal, physics]);
+
+  useEffect(() => {
     if (resetSignal === 0) return;
     const { chassisBody } = physics;
     chassisBody.setTranslation({ x: SPAWN_POS[0], y: SPAWN_POS[1], z: SPAWN_POS[2] }, true);
     chassisBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
     chassisBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
     chassisBody.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+    nitroRef.current = 100;
+    onNitroChange(100);
     prevVelRef.current.set(0, 0, 0);
-  }, [resetSignal, physics]);
+  }, [resetSignal, physics, onNitroChange]);
 
   useEffect(() => {
     if (resetBlocksSignal === 0) return;
@@ -691,6 +745,8 @@ function RapierPhysicsScene({
     if (explodeCooldownRef.current > 0) explodeCooldownRef.current -= dt;
     if (rebuildCooldownRef.current > 0) rebuildCooldownRef.current -= dt;
     if (resetPinsCooldownRef.current > 0) resetPinsCooldownRef.current -= dt;
+    if (coreCooldownRef.current > 0) coreCooldownRef.current -= dt;
+    if (hoopCooldownRef.current > 0) hoopCooldownRef.current -= dt;
     if (trapCooldownRef.current > 0) trapCooldownRef.current -= dt;
     if (shakeTraumaRef.current > 0) shakeTraumaRef.current = Math.max(0, shakeTraumaRef.current - dt * 1.9);
 
@@ -713,6 +769,7 @@ function RapierPhysicsScene({
         if (boostPadTimerRef.current <= 0) {
           soundEngine.playBoostPad();
           vfxRef.current?.triggerConfetti([bp.pos[0], 0.8, bp.pos[2]], 18);
+          nitroRef.current = Math.min(100, nitroRef.current + 35);
         }
         boostPadTimerRef.current = 1.5;
       }
@@ -742,7 +799,20 @@ function RapierPhysicsScene({
     vehicle.setWheelSteering(0, currentSteerRef.current);
     vehicle.setWheelSteering(1, currentSteerRef.current);
 
-    const isBoost = ctrl.boost || padBoostActive;
+    const canManualBoost = ctrl.boost && nitroRef.current > 2 && (ctrl.forward || absSpeed > 2);
+    const isBoost = padBoostActive || canManualBoost;
+    if (canManualBoost && !padBoostActive) {
+      nitroRef.current = Math.max(0, nitroRef.current - dt * 15);
+    } else {
+      const recharge = ctrl.brake && absSpeed > 3 ? 22 : 12;
+      nitroRef.current = Math.min(100, nitroRef.current + dt * recharge);
+    }
+    const roundedNitro = Math.round(nitroRef.current);
+    if (Math.abs(roundedNitro - lastReportedNitroRef.current) >= 2) {
+      lastReportedNitroRef.current = roundedNitro;
+      onNitroChange(roundedNitro);
+    }
+
     const maxEngine = isBoost ? -1350 : -960;
     const speedLimit = isBoost ? 26.4 : 22.22;
     let brakeForce = 0;
@@ -794,10 +864,10 @@ function RapierPhysicsScene({
       }
     }
 
-    if ((isBoost && (ctrl.forward || padBoostActive)) !== isBoosting) {
-      setIsBoosting(isBoost && (ctrl.forward || padBoostActive));
-    }
+    const activeBoostVisual = isBoost && (ctrl.forward || padBoostActive);
+    if (activeBoostVisual !== isBoosting) setIsBoosting(activeBoostVisual);
     if (brakingVisual !== isBraking) setIsBraking(brakingVisual);
+    if ((nextGear === "R") !== isReversing) setIsReversing(nextGear === "R");
     if (nextGear !== lastGearRef.current) {
       lastGearRef.current = nextGear;
       onGearChange(nextGear);
@@ -839,7 +909,32 @@ function RapierPhysicsScene({
       wheelGroup.quaternion.copy(chassisQuat).multiply(qSteer).multiply(qSpin);
     }
 
-    // Check Soccer Ball + Goal Sensor + Confetti
+    // Track Air Time & Aerial Stunt Hoops
+    if (!inContact && finalPos.y > 1.32) {
+      if (airStartRef.current === null) airStartRef.current = nowMs;
+    } else if (inContact && airStartRef.current !== null) {
+      const airSec = (nowMs - airStartRef.current) / 1000;
+      airStartRef.current = null;
+      if (airSec > 0.36) {
+        soundEngine.playOrb();
+        vfxRef.current?.triggerConfetti([finalPos.x, 1.0, finalPos.z], 26);
+        onStuntAir(airSec);
+      }
+    }
+
+    if (hoopCooldownRef.current <= 0) {
+      for (const h of AERIAL_HOOPS) {
+        if (Math.hypot(finalPos.x - h.pos[0], finalPos.z - h.pos[2]) < 2.2 && Math.abs(finalPos.y - h.pos[1]) < 1.8) {
+          hoopCooldownRef.current = 1.4;
+          soundEngine.playFanfare();
+          vfxRef.current?.triggerConfetti(h.pos, 48);
+          onHoopCleared(h.id);
+          break;
+        }
+      }
+    }
+
+    // Soccer Ball & Goal Sensor
     const sp = soccerBody.translation();
     const sr = soccerBody.rotation();
     if (soccerMeshRef.current) {
@@ -865,6 +960,7 @@ function RapierPhysicsScene({
       onGoalScored();
     }
 
+    // Interactive Pressure Plates: Explode, Rebuild, Reset Pins, AI Core Ping, Speed Trap
     if (
       explodeCooldownRef.current <= 0 &&
       Math.hypot(finalPos.x - ACTIVITY_TRIGGERS.explodePad.pos[0], finalPos.z - ACTIVITY_TRIGGERS.explodePad.pos[2]) <
@@ -890,6 +986,16 @@ function RapierPhysicsScene({
       resetPinsCooldownRef.current = 1.5;
       soundEngine.playOrb();
       resetPropsByType(["pin"]);
+    }
+    if (
+      coreCooldownRef.current <= 0 &&
+      Math.hypot(finalPos.x - ACTIVITY_TRIGGERS.corePad.pos[0], finalPos.z - ACTIVITY_TRIGGERS.corePad.pos[2]) <
+        ACTIVITY_TRIGGERS.corePad.radius
+    ) {
+      coreCooldownRef.current = 1.5;
+      soundEngine.playZoneDiscover();
+      vfxRef.current?.triggerConfetti([10.0, 2.4, -10.5], 24);
+      onCorePing();
     }
     if (
       trapCooldownRef.current <= 0 &&
@@ -1014,45 +1120,54 @@ function RapierPhysicsScene({
       dustMeshRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    const shakeMag = shakeTraumaRef.current * shakeTraumaRef.current * 0.65;
-    const shakeX = Math.sin(state.clock.elapsedTime * 44) * shakeMag;
-    const shakeY = Math.cos(state.clock.elapsedTime * 38) * shakeMag;
-
-    if (cameraMode === "iso") {
-      cameraTargetPos.set(finalPos.x + 14.5 + shakeX, finalPos.y + 15.0 + shakeY, finalPos.z + 14.5);
-      camera.position.lerp(cameraTargetPos, 0.09);
-      cameraLookAt.set(
-        finalPos.x + forwardVec.x * 1.6,
-        finalPos.y + 0.4,
-        finalPos.z + forwardVec.z * 1.6
-      );
-    } else if (cameraMode === "action") {
-      cameraTargetPos.set(
-        finalPos.x - forwardVec.x * 6.8 + shakeX,
-        finalPos.y + 3.2 + shakeY,
-        finalPos.z - forwardVec.z * 6.8
-      );
-      camera.position.lerp(cameraTargetPos, 0.14);
-      cameraLookAt.set(
-        finalPos.x + forwardVec.x * 5.5,
-        finalPos.y + 0.75,
-        finalPos.z + forwardVec.z * 5.5
-      );
+    // Smooth Intro Scenic Orbit before Engine Start, otherwise Isometric / Chase / Action Camera
+    if (!hasStarted) {
+      const a = state.clock.elapsedTime * 0.18;
+      cameraTargetPos.set(Math.sin(a) * 20, 14, Math.cos(a) * 20);
+      camera.position.lerp(cameraTargetPos, 0.05);
+      cameraLookAt.set(0, 1.0, 2);
+      camera.lookAt(cameraLookAt);
     } else {
-      const camDist = 10.2 + Math.min(3.0, absSpeed * 0.12);
-      cameraTargetPos.set(
-        finalPos.x - forwardVec.x * camDist + 2.2 + shakeX,
-        finalPos.y + 5.6 + shakeY,
-        finalPos.z - forwardVec.z * camDist + 2.2
-      );
-      camera.position.lerp(cameraTargetPos, 0.09);
-      cameraLookAt.set(
-        finalPos.x + forwardVec.x * 3.0,
-        finalPos.y + 0.65,
-        finalPos.z + forwardVec.z * 3.0
-      );
+      const shakeMag = shakeTraumaRef.current * shakeTraumaRef.current * 0.65;
+      const shakeX = Math.sin(state.clock.elapsedTime * 44) * shakeMag;
+      const shakeY = Math.cos(state.clock.elapsedTime * 38) * shakeMag;
+
+      if (cameraMode === "iso") {
+        cameraTargetPos.set(finalPos.x + 14.5 + shakeX, finalPos.y + 15.0 + shakeY, finalPos.z + 14.5);
+        camera.position.lerp(cameraTargetPos, 0.09);
+        cameraLookAt.set(
+          finalPos.x + forwardVec.x * 1.6,
+          finalPos.y + 0.4,
+          finalPos.z + forwardVec.z * 1.6
+        );
+      } else if (cameraMode === "action") {
+        cameraTargetPos.set(
+          finalPos.x - forwardVec.x * 6.8 + shakeX,
+          finalPos.y + 3.2 + shakeY,
+          finalPos.z - forwardVec.z * 6.8
+        );
+        camera.position.lerp(cameraTargetPos, 0.14);
+        cameraLookAt.set(
+          finalPos.x + forwardVec.x * 5.5,
+          finalPos.y + 0.75,
+          finalPos.z + forwardVec.z * 5.5
+        );
+      } else {
+        const camDist = 10.2 + Math.min(3.0, absSpeed * 0.12);
+        cameraTargetPos.set(
+          finalPos.x - forwardVec.x * camDist + 2.2 + shakeX,
+          finalPos.y + 5.6 + shakeY,
+          finalPos.z - forwardVec.z * camDist + 2.2
+        );
+        camera.position.lerp(cameraTargetPos, 0.09);
+        cameraLookAt.set(
+          finalPos.x + forwardVec.x * 3.0,
+          finalPos.y + 0.65,
+          finalPos.z + forwardVec.z * 3.0
+        );
+      }
+      camera.lookAt(cameraLookAt);
     }
-    camera.lookAt(cameraLookAt);
 
     if (kmh !== lastSpeedRef.current) {
       lastSpeedRef.current = kmh;
@@ -1068,7 +1183,7 @@ function RapierPhysicsScene({
     for (const z of WORLD_ZONES) {
       const tx = z.position[0] + z.triggerOffset[0];
       const tz = z.position[2] + z.triggerOffset[2];
-      if (Math.hypot(finalPos.x - tx, finalPos.z - tz) < 5.8) {
+      if (Math.hypot(finalPos.x - tx, finalPos.z - tz) < 5.2) {
         activeZone = z;
         break;
       }
@@ -1080,6 +1195,21 @@ function RapierPhysicsScene({
       }
       lastZoneIdRef.current = nextId;
       onZoneChange(activeZone);
+    }
+
+    // Social Launch Pads beside Contact Hub
+    let activePad: SocialPadSpec | null = null;
+    for (const spPad of SOCIAL_PADS) {
+      if (Math.hypot(finalPos.x - spPad.pos[0], finalPos.z - spPad.pos[2]) < 2.2) {
+        activePad = spPad;
+        break;
+      }
+    }
+    const nextSocialId = activePad?.id ?? null;
+    if (nextSocialId !== lastSocialIdRef.current) {
+      lastSocialIdRef.current = nextSocialId;
+      if (activePad) soundEngine.playClick();
+      onSocialPadChange(activePad);
     }
 
     let act: "computerLab" | "bonfire" | "house" | null = null;
@@ -1308,6 +1438,7 @@ function RapierPhysicsScene({
         currentCheckpoint={currentCheckpoint}
         explodeFlash={explodeFlash}
         goalsScored={goalsScored}
+        corePings={corePings}
       />
       <WorldVFX ref={vfxRef} theme={theme} weather={weather} />
 
@@ -1373,6 +1504,7 @@ function RapierPhysicsScene({
       <SportsCarChassis
         ref={chassisGroupRef}
         isBraking={isBraking}
+        isReversing={isReversing}
         isBoosting={isBoosting}
         isNight={theme.isNight}
         paintHex={paintHex}
@@ -1400,27 +1532,38 @@ export default function PortfolioWorld() {
     brake: false,
   });
 
+  const [hasStarted, setHasStarted] = useState(false);
   const [rapierReady, setRapierReady] = useState(false);
   const [activeZone, setActiveZone] = useState<WorldZone | null>(null);
+  const [zoneDismissed, setZoneDismissed] = useState(false);
+  const [activeSocialPad, setActiveSocialPad] = useState<SocialPadSpec | null>(null);
   const [activeActivity, setActiveActivity] = useState<"computerLab" | "bonfire" | "house" | null>(null);
   const [labModalOpen, setLabModalOpen] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [missionsOpen, setMissionsOpen] = useState(false);
   const [discoveredZones, setDiscoveredZones] = useState<Set<string>>(() => new Set());
   const [collectedOrbs, setCollectedOrbs] = useState<Set<string>>(() => new Set());
+  const [clearedHoops, setClearedHoops] = useState<Set<string>>(() => new Set());
+  const [hasExploded, setHasExploded] = useState(false);
+  const [hasFinishedLap, setHasFinishedLap] = useState(false);
   const [blocksSmashed, setBlocksSmashed] = useState(0);
   const [pinsDown, setPinsDown] = useState(0);
+  const [maxPinsDown, setMaxPinsDown] = useState(0);
   const [goalsScored, setGoalsScored] = useState(0);
+  const [corePings, setCorePings] = useState(0);
   const [bestTrapSpeed, setBestTrapSpeed] = useState(0);
   const [trapFlash, setTrapFlash] = useState(false);
   const [explodeFlash, setExplodeFlash] = useState(false);
   const [worldBanner, setWorldBanner] = useState<string | null>(null);
   const [bestWpm, setBestWpm] = useState(0);
   const [speed, setSpeed] = useState(0);
+  const [nitroPct, setNitroPct] = useState(100);
   const [gear, setGear] = useState<"D" | "R" | "N" | "BRK">("N");
   const [roverPos, setRoverPos] = useState<[number, number]>([SPAWN_POS[0], SPAWN_POS[2]]);
   const [resetSignal, setResetSignal] = useState(0);
   const [resetBlocksSignal, setResetBlocksSignal] = useState(0);
   const [explodeSignal, setExplodeSignal] = useState(0);
+  const [hornSignal, setHornSignal] = useState(0);
   const [teleportTarget, setTeleportTarget] = useState<TeleportSpec | null>(null);
   const [themeId, setThemeId] = useState<WorldThemeId>("terracotta");
   const [weather, setWeather] = useState<WeatherType>("breeze");
@@ -1433,6 +1576,12 @@ export default function PortfolioWorld() {
   const showTempBanner = (text: string) => {
     setWorldBanner(text);
     setTimeout(() => setWorldBanner((curr) => (curr === text ? null : curr)), 2400);
+  };
+
+  const enterWorld = () => {
+    setHasStarted(true);
+    soundEngine.startContinuousAudio();
+    soundEngine.playThemeSwitch();
   };
 
   useEffect(() => {
@@ -1508,11 +1657,17 @@ export default function PortfolioWorld() {
   };
 
   const triggerExplosion = () => {
+    setHasExploded(true);
     setExplodeSignal((n) => n + 1);
     setExplodeFlash(true);
     soundEngine.playExplosion();
     showTempBanner("BOOM! DEMOLITION DETONATED!");
     setTimeout(() => setExplodeFlash(false), 600);
+  };
+
+  const triggerHorn = () => {
+    soundEngine.playHorn();
+    setHornSignal((n) => n + 1);
   };
 
   const handleTrapSpeed = (kmh: number) => {
@@ -1535,6 +1690,7 @@ export default function PortfolioWorld() {
 
   const handleZoneChange = (zone: WorldZone | null) => {
     setActiveZone(zone);
+    setZoneDismissed(false);
     if (zone) {
       setDiscoveredZones((prev) => {
         if (prev.has(zone.id)) return prev;
@@ -1573,6 +1729,7 @@ export default function PortfolioWorld() {
       } else {
         const finalMs = raceStartMs ? performance.now() - raceStartMs : raceElapsedMs;
         setRaceActive(false);
+        setHasFinishedLap(true);
         setCurrentCheckpoint(1);
         setFinishedLapMs(finalMs);
         setLeaderboardOpen(true);
@@ -1582,6 +1739,7 @@ export default function PortfolioWorld() {
   };
 
   const startCircuitRace = () => {
+    setHasStarted(true);
     setTeleportTarget({ pos: [-8, 1.3, -TRACK_RADIUS], yaw: -Math.PI / 2 });
     setRaceActive(true);
     setCurrentCheckpoint(1);
@@ -1626,7 +1784,10 @@ export default function PortfolioWorld() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (labModalOpen || leaderboardOpen) return;
+      if (labModalOpen || leaderboardOpen || missionsOpen) return;
+      if (!hasStarted && (e.code === "Enter" || e.code === "KeyW" || e.code === "ArrowUp")) {
+        enterWorld();
+      }
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
         e.preventDefault();
       }
@@ -1642,7 +1803,7 @@ export default function PortfolioWorld() {
       if ((e.code === "KeyT" || k === "t") && !e.repeat) cycleTheme();
       if ((e.code === "KeyV" || k === "v") && !e.repeat) cycleWeather();
       if ((e.code === "KeyX" || k === "x") && !e.repeat) triggerExplosion();
-      if ((e.code === "KeyH" || k === "h") && !e.repeat) soundEngine.playHorn();
+      if ((e.code === "KeyH" || k === "h") && !e.repeat) triggerHorn();
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
@@ -1668,13 +1829,80 @@ export default function PortfolioWorld() {
       window.removeEventListener("blur", onBlur);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [labModalOpen, leaderboardOpen]);
+  }, [labModalOpen, leaderboardOpen, missionsOpen, hasStarted]);
 
   const setControl = (key: keyof ControlState, value: boolean) => {
     controlsRef.current[key] = value;
   };
 
   const toMiniMapPct = (val: number) => Math.max(5, Math.min(95, ((val + WORLD_HALF) / (WORLD_HALF * 2)) * 100));
+
+  const missions: MissionItem[] = [
+    {
+      id: "zones",
+      label: "Discover all 5 Portfolio Zones",
+      done: discoveredZones.size === WORLD_ZONES.length,
+      hint: `${discoveredZones.size}/${WORLD_ZONES.length} visited (About, Projects, Experience, Contact, Achievements)`,
+      jumpPos: [-15, 1.3, 30],
+    },
+    {
+      id: "orbs",
+      label: "Collect all 8 Golden Knowledge Orbs",
+      done: collectedOrbs.size === COLLECTIBLE_ORBS.length,
+      hint: `${collectedOrbs.size}/${COLLECTIBLE_ORBS.length} orbs gathered`,
+      jumpPos: [0, 1.3, -15],
+    },
+    {
+      id: "strike",
+      label: "Knock down all 10 Bowling Pins",
+      done: maxPinsDown >= 10,
+      hint: `Best throw: ${maxPinsDown}/10 pins at NE Alley`,
+      jumpPos: [18, 1.3, -18],
+    },
+    {
+      id: "goal",
+      label: "Score a Soccer Goal",
+      done: goalsScored > 0,
+      hint: `Push the ball into the SW Pitch goalpost (${goalsScored} scored)`,
+      jumpPos: [-18, 1.3, 22.5],
+    },
+    {
+      id: "explode",
+      label: "Detonate the SE Demolition Yard",
+      done: hasExploded,
+      hint: "Drive onto the red EXPLODE pad or press X",
+      jumpPos: [16, 1.3, 18.5],
+    },
+    {
+      id: "hoop",
+      label: "Jump through an Aerial Stunt Hoop",
+      done: clearedHoops.size > 0,
+      hint: `Boost off a ramp into a neon air ring (${clearedHoops.size}/4)`,
+      jumpPos: [12, 1.3, -38],
+    },
+    {
+      id: "trap",
+      label: "Clock 65+ KM/H on the Speed Trap",
+      done: bestTrapSpeed >= 65,
+      hint: `Peak trap record: ${bestTrapSpeed} KM/H (East Track Straight)`,
+      jumpPos: [TRACK_RADIUS, 1.3, -24],
+    },
+    {
+      id: "lap",
+      label: "Complete 1 Circuit Race Lap",
+      done: hasFinishedLap,
+      hint: "Clear all 8 checkpoints around the R=55m circuit",
+      jumpPos: [-8, 1.3, -TRACK_RADIUS],
+    },
+    {
+      id: "lab",
+      label: "Complete a Coding Lab Typing Test",
+      done: bestWpm > 0,
+      hint: bestWpm > 0 ? `Personal record: ${bestWpm} WPM` : "Visit the NE Coding Lab",
+      jumpPos: [22, 1.3, -22],
+    },
+  ];
+  const completedMissions = missions.filter((m) => m.done).length;
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-[#1a100a] select-none">
@@ -1692,26 +1920,49 @@ export default function PortfolioWorld() {
         >
           <Suspense fallback={null}>
             <RapierPhysicsScene
+              hasStarted={hasStarted}
               controlsRef={controlsRef}
               teleportTarget={teleportTarget}
               onTeleportHandled={() => setTeleportTarget(null)}
               resetSignal={resetSignal}
               resetBlocksSignal={resetBlocksSignal}
               explodeSignal={explodeSignal}
+              hornSignal={hornSignal}
               onTriggerExplosion={triggerExplosion}
               onTriggerRebuild={() => {
                 setResetBlocksSignal((n) => n + 1);
                 showTempBanner("REBUILT PROPS & PINS");
               }}
+              onCorePing={() => {
+                setCorePings((c) => {
+                  const next = c + 1;
+                  showTempBanner(`AI CORE PING #${next} // SYSTEM ONLINE`);
+                  return next;
+                });
+              }}
               onZoneChange={handleZoneChange}
+              onSocialPadChange={setActiveSocialPad}
               onActivityChange={handleActivityChange}
               onSpeedChange={setSpeed}
+              onNitroChange={setNitroPct}
               onGearChange={setGear}
               onPositionChange={setRoverPos}
               onBlocksSmashedChange={setBlocksSmashed}
-              onPinsDownChange={setPinsDown}
+              onPinsDownChange={(p) => {
+                setPinsDown(p);
+                setMaxPinsDown((m) => Math.max(m, p));
+              }}
               onGoalScored={handleGoalScored}
               onTrapSpeed={handleTrapSpeed}
+              onHoopCleared={(id) => {
+                setClearedHoops((prev) => {
+                  const next = new Set(prev);
+                  next.add(id);
+                  showTempBanner(`STUNT HOOP CLEARED! (${next.size}/4)`);
+                  return next;
+                });
+              }}
+              onStuntAir={(sec) => showTempBanner(`BIG AIR! ${sec.toFixed(2)}s`)}
               collectedOrbs={collectedOrbs}
               onCollectOrb={handleCollectOrb}
               raceActive={raceActive}
@@ -1723,6 +1974,7 @@ export default function PortfolioWorld() {
               trapFlash={trapFlash}
               explodeFlash={explodeFlash}
               goalsScored={goalsScored}
+              corePings={corePings}
               theme={theme}
               weather={weather}
               paintHex={carColor}
@@ -1732,6 +1984,54 @@ export default function PortfolioWorld() {
         </Canvas>
       )}
 
+      {/* Bruno-Style Entry Welcome Screen over Orbiting 3D Diorama */}
+      {!hasStarted && rapierReady && (
+        <div className="fixed inset-0 z-40 flex items-end md:items-center justify-center p-4 bg-slate-950/35 backdrop-blur-[2px]">
+          <div className="w-full max-w-lg rounded-3xl bg-slate-950/88 border border-amber-400/40 p-6 md:p-8 shadow-2xl font-mono text-center space-y-5 backdrop-blur-xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-[10px] font-black tracking-[0.22em] text-amber-300 uppercase">
+              Rapier3D Physics Portfolio • v3
+            </div>
+            <div>
+              <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight">
+                GAURAV RAJU NAWALE
+              </h1>
+              <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                Drive through a 140m × 140m interactive island to explore Projects, Achievements, Experience, Racing, Coding Lab, Soccer &amp; Demolition Yard.
+              </p>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-[10px] text-slate-300">
+              <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                <div className="text-cyan-400 font-black">WASD / ↑↓←→</div>
+                <div className="mt-0.5">Drive &amp; Steer</div>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                <div className="text-rose-400 font-black">SPACE / SHIFT</div>
+                <div className="mt-0.5">Drift / Nitro</div>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                <div className="text-amber-400 font-black">T / V / X</div>
+                <div className="mt-0.5">Theme / Rain / Boom</div>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={enterWorld}
+                className="w-full sm:w-auto px-7 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black uppercase tracking-widest hover:brightness-110 transition-all shadow-lg shadow-amber-500/25"
+              >
+                Start Engine →
+              </button>
+              <Link
+                href="/"
+                className="w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-colors"
+              >
+                Classic Portfolio
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       {worldBanner && (
         <div className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-30 px-5 py-2 rounded-full bg-slate-950/90 border border-amber-400 text-xs font-mono font-black tracking-widest text-amber-300 shadow-2xl animate-bounce">
           {worldBanner}
@@ -1739,248 +2039,274 @@ export default function PortfolioWorld() {
       )}
 
       {/* Top HUD */}
-      <div className="pointer-events-none fixed top-0 left-0 right-0 z-20 p-3 md:p-5 flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-700/80 text-[11px] font-mono font-bold uppercase tracking-widest text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-colors backdrop-blur-md"
-          >
-            <ArrowLeft size={13} /> Classic
-          </Link>
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-cyan-400 backdrop-blur-md">
-            <Gamepad2 size={14} />
-            <span
-              className={`px-1.5 py-0.5 rounded text-[10px] font-black ${
-                gear === "BRK"
-                  ? "bg-rose-500/20 text-rose-400"
-                  : gear === "R"
-                  ? "bg-amber-500/20 text-amber-400"
-                  : "bg-cyan-500/20 text-cyan-300"
-              }`}
+      {hasStarted && (
+        <div className="pointer-events-none fixed top-0 left-0 right-0 z-20 p-3 md:p-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-700/80 text-[11px] font-mono font-bold uppercase tracking-widest text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-colors backdrop-blur-md"
             >
-              {gear}
-            </span>
-            <span className="w-16">{speed} KM/H</span>
-          </div>
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-amber-400 backdrop-blur-md">
-            <Trophy size={13} />
-            <span>
-              ORBS {collectedOrbs.size}/{COLLECTIBLE_ORBS.length} • PINS {pinsDown}/10 • GOALS {goalsScored}
-            </span>
-          </div>
-        </div>
-
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={startCircuitRace}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border backdrop-blur-md transition-all ${
-              raceActive
-                ? "bg-emerald-500/25 border-emerald-400 text-emerald-300 animate-pulse"
-                : "bg-slate-950/80 border-amber-500/60 text-amber-300 hover:bg-amber-500/20"
-            }`}
-          >
-            <Flag size={12} />
-            {raceActive
-              ? `CP ${currentCheckpoint}/${RACE_CHECKPOINTS.length} • ${(raceElapsedMs / 1000).toFixed(1)}s`
-              : "Race"}
-          </button>
-
-          <button
-            type="button"
-            onClick={triggerExplosion}
-            title="Detonate Demolition Yard (X)"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border border-rose-500/60 bg-slate-950/80 text-rose-400 hover:bg-rose-500/20 backdrop-blur-md"
-          >
-            <Flame size={12} /> Explode
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setLabModalOpen(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border border-cyan-500/60 bg-slate-950/80 text-cyan-300 hover:bg-cyan-500/20 backdrop-blur-md"
-          >
-            <Terminal size={12} /> Lab
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setLeaderboardOpen(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border border-slate-700 bg-slate-950/80 text-slate-200 hover:border-amber-400 backdrop-blur-md"
-          >
-            <Trophy size={12} className="text-amber-400" /> Ranks
-          </button>
-
-          <div className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 backdrop-blur-md">
-            {CAR_COLORS.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setCarColor(c.hex)}
-                title={c.label}
-                aria-label={`Paint car ${c.label}`}
-                className={`w-3 h-3 rounded-full border transition-transform ${
-                  carColor === c.hex ? "border-white scale-125" : "border-white/30 hover:scale-110"
+              <ArrowLeft size={13} /> Classic
+            </Link>
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-cyan-400 backdrop-blur-md">
+              <Gamepad2 size={14} />
+              <span
+                className={`px-1.5 py-0.5 rounded text-[10px] font-black ${
+                  gear === "BRK"
+                    ? "bg-rose-500/20 text-rose-400"
+                    : gear === "R"
+                    ? "bg-amber-500/20 text-amber-400"
+                    : "bg-cyan-500/20 text-cyan-300"
                 }`}
-                style={{ backgroundColor: c.hex }}
-              />
-            ))}
+              >
+                {gear}
+              </span>
+              <span className="w-16">{speed} KM/H</span>
+              <div className="w-12 h-1.5 rounded-full bg-slate-800 overflow-hidden" title={`Nitro ${nitroPct}%`}>
+                <div
+                  className="h-full bg-gradient-to-r from-cyan-400 to-amber-400 transition-all duration-100"
+                  style={{ width: `${nitroPct}%` }}
+                />
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMissionsOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/80 border border-cyan-500/40 text-[11px] font-mono text-cyan-300 hover:border-cyan-400 backdrop-blur-md"
+            >
+              <ListChecks size={13} />
+              <span>Quests {completedMissions}/{missions.length}</span>
+            </button>
           </div>
 
-          {WORLD_ZONES.map((z) => (
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
             <button
-              key={z.id}
               type="button"
-              onClick={() => setTeleportTarget({ pos: z.spawnOffset })}
-              className={`px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border backdrop-blur-md transition-all ${
-                activeZone?.id === z.id
-                  ? "bg-cyan-500/20 border-cyan-400 text-cyan-300"
-                  : discoveredZones.has(z.id)
-                  ? "bg-emerald-500/10 border-emerald-500/50 text-emerald-300"
-                  : "bg-slate-950/80 border-slate-700/80 text-slate-300 hover:border-slate-500"
+              onClick={startCircuitRace}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border backdrop-blur-md transition-all ${
+                raceActive
+                  ? "bg-emerald-500/25 border-emerald-400 text-emerald-300 animate-pulse"
+                  : "bg-slate-950/80 border-amber-500/60 text-amber-300 hover:bg-amber-500/20"
               }`}
             >
-              {z.id}
+              <Flag size={12} />
+              {raceActive
+                ? `CP ${currentCheckpoint}/${RACE_CHECKPOINTS.length} • ${(raceElapsedMs / 1000).toFixed(1)}s`
+                : "Race"}
             </button>
-          ))}
 
-          {/* Theme & Weather Switchers */}
-          <button
-            type="button"
-            onClick={cycleTheme}
-            title="Cycle Bruno Theme (T)"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 text-[10px] font-mono font-bold text-slate-200 hover:border-amber-400 transition-colors backdrop-blur-md"
-          >
-            <Palette size={12} style={{ color: theme.swatch }} />
-            <span className="hidden lg:inline">{theme.label}</span>
-          </button>
+            <button
+              type="button"
+              onClick={triggerExplosion}
+              title="Detonate Demolition Yard (X)"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border border-rose-500/60 bg-slate-950/80 text-rose-400 hover:bg-rose-500/20 backdrop-blur-md"
+            >
+              <Flame size={12} /> Explode
+            </button>
 
-          <button
-            type="button"
-            onClick={cycleWeather}
-            title="Cycle Weather (V)"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 text-[10px] font-mono font-bold text-sky-300 hover:border-sky-400 transition-colors backdrop-blur-md uppercase"
-          >
-            <CloudRain size={12} />
-            {WEATHER_MODES.find((m) => m.id === weather)?.label}
-          </button>
+            <button
+              type="button"
+              onClick={() => setLabModalOpen(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border border-cyan-500/60 bg-slate-950/80 text-cyan-300 hover:bg-cyan-500/20 backdrop-blur-md"
+            >
+              <Terminal size={12} /> Lab
+            </button>
 
-          <button
-            type="button"
-            onClick={cycleCamera}
-            title={`Camera Mode: ${cameraMode.toUpperCase()} (C)`}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 text-[10px] font-mono text-slate-300 hover:text-cyan-300 hover:border-cyan-400 transition-colors backdrop-blur-md uppercase"
-          >
-            <Camera size={12} /> {cameraMode}
-          </button>
-          <button
-            type="button"
-            onClick={() => soundEngine.playHorn()}
-            title="Car Horn (H)"
-            className="p-2 rounded-full bg-slate-950/80 border border-slate-700/80 text-slate-300 hover:text-amber-300 hover:border-amber-400 transition-colors backdrop-blur-md"
-          >
-            <Megaphone size={13} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setSoundEnabled((v) => !v)}
-            title={soundEnabled ? "Mute Synth SFX" : "Unmute Synth SFX"}
-            className="p-2 rounded-full bg-slate-950/80 border border-slate-700/80 text-slate-300 hover:text-cyan-300 hover:border-cyan-400 transition-colors backdrop-blur-md"
-          >
-            {soundEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
-          </button>
-          <button
-            type="button"
-            onClick={() => setResetSignal((n) => n + 1)}
-            title="Reset Car (R)"
-            className="p-2 rounded-full bg-slate-950/80 border border-slate-700/80 text-slate-300 hover:text-cyan-300 hover:border-cyan-400 transition-colors backdrop-blur-md"
-          >
-            <RotateCcw size={13} />
-          </button>
+            <button
+              type="button"
+              onClick={() => setLeaderboardOpen(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border border-slate-700 bg-slate-950/80 text-slate-200 hover:border-amber-400 backdrop-blur-md"
+            >
+              <Trophy size={12} className="text-amber-400" /> Ranks
+            </button>
+
+            <div className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 backdrop-blur-md">
+              {CAR_COLORS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCarColor(c.hex)}
+                  title={c.label}
+                  aria-label={`Paint car ${c.label}`}
+                  className={`w-3 h-3 rounded-full border transition-transform ${
+                    carColor === c.hex ? "border-white scale-125" : "border-white/30 hover:scale-110"
+                  }`}
+                  style={{ backgroundColor: c.hex }}
+                />
+              ))}
+            </div>
+
+            {WORLD_ZONES.map((z) => (
+              <button
+                key={z.id}
+                type="button"
+                onClick={() => setTeleportTarget({ pos: z.spawnOffset })}
+                className={`px-2.5 py-1.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest border backdrop-blur-md transition-all ${
+                  activeZone?.id === z.id
+                    ? "bg-cyan-500/20 border-cyan-400 text-cyan-300"
+                    : discoveredZones.has(z.id)
+                    ? "bg-emerald-500/10 border-emerald-500/50 text-emerald-300"
+                    : "bg-slate-950/80 border-slate-700/80 text-slate-300 hover:border-slate-500"
+                }`}
+              >
+                {z.id}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={cycleTheme}
+              title="Cycle Bruno Theme (T)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 text-[10px] font-mono font-bold text-slate-200 hover:border-amber-400 transition-colors backdrop-blur-md"
+            >
+              <Palette size={12} style={{ color: theme.swatch }} />
+              <span className="hidden xl:inline">{theme.label}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={cycleWeather}
+              title="Cycle Weather (V)"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 text-[10px] font-mono font-bold text-sky-300 hover:border-sky-400 transition-colors backdrop-blur-md uppercase"
+            >
+              <CloudRain size={12} />
+              {WEATHER_MODES.find((m) => m.id === weather)?.label}
+            </button>
+
+            <button
+              type="button"
+              onClick={cycleCamera}
+              title={`Camera Mode: ${cameraMode.toUpperCase()} (C)`}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-950/80 border border-slate-700/80 text-[10px] font-mono text-slate-300 hover:text-cyan-300 hover:border-cyan-400 transition-colors backdrop-blur-md uppercase"
+            >
+              <Camera size={12} /> {cameraMode}
+            </button>
+            <button
+              type="button"
+              onClick={triggerHorn}
+              title="Car Horn (H)"
+              className="p-2 rounded-full bg-slate-950/80 border border-slate-700/80 text-slate-300 hover:text-amber-300 hover:border-amber-400 transition-colors backdrop-blur-md"
+            >
+              <Megaphone size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSoundEnabled((v) => !v)}
+              title={soundEnabled ? "Mute Synth SFX" : "Unmute Synth SFX"}
+              className="p-2 rounded-full bg-slate-950/80 border border-slate-700/80 text-slate-300 hover:text-cyan-300 hover:border-cyan-400 transition-colors backdrop-blur-md"
+            >
+              {soundEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setResetSignal((n) => n + 1)}
+              title="Reset Car (R)"
+              className="p-2 rounded-full bg-slate-950/80 border border-slate-700/80 text-slate-300 hover:text-cyan-300 hover:border-cyan-400 transition-colors backdrop-blur-md"
+            >
+              <RotateCcw size={13} />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Live Compact Mini-Map Radar */}
-      <div className="hidden md:block fixed bottom-5 right-5 z-20 w-36 h-36 rounded-2xl bg-slate-950/82 border border-slate-700/80 backdrop-blur-md p-2 shadow-2xl">
-        <div className="relative w-full h-full rounded-xl bg-slate-900/80 border border-slate-800 overflow-hidden">
-          <div className="absolute left-1/2 top-0 bottom-0 w-1 -translate-x-1/2 bg-slate-800" />
-          <div className="absolute top-1/2 left-0 right-0 h-1 -translate-y-1/2 bg-slate-800" />
-          <div
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-500/40 pointer-events-none"
-            style={{ width: "78%", height: "78%" }}
-          />
-          {COLLECTIBLE_ORBS.map((orb) =>
-            collectedOrbs.has(orb.id) ? null : (
-              <div
-                key={orb.id}
-                className="absolute w-1.5 h-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400"
+      {hasStarted && (
+        <div className="hidden md:block fixed bottom-5 right-5 z-20 w-36 h-36 rounded-2xl bg-slate-950/82 border border-slate-700/80 backdrop-blur-md p-2 shadow-2xl">
+          <div className="relative w-full h-full rounded-xl bg-slate-900/80 border border-slate-800 overflow-hidden">
+            <div className="absolute left-1/2 top-0 bottom-0 w-1 -translate-x-1/2 bg-slate-800" />
+            <div className="absolute top-1/2 left-0 right-0 h-1 -translate-y-1/2 bg-slate-800" />
+            <div
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-500/40 pointer-events-none"
+              style={{ width: "78%", height: "78%" }}
+            />
+            {COLLECTIBLE_ORBS.map((orb) =>
+              collectedOrbs.has(orb.id) ? null : (
+                <div
+                  key={orb.id}
+                  className="absolute w-1.5 h-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400"
+                  style={{
+                    left: `${toMiniMapPct(orb.position[0])}%`,
+                    top: `${toMiniMapPct(orb.position[2])}%`,
+                  }}
+                />
+              )
+            )}
+            <button
+              type="button"
+              onClick={() => setTeleportTarget({ pos: [22, 1.3, -22] })}
+              title="Computer Lab & Bowling Alley"
+              className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-cyan-400"
+              style={{ left: `${toMiniMapPct(31)}%`, top: `${toMiniMapPct(-31)}%` }}
+            />
+            <button
+              type="button"
+              onClick={() => setTeleportTarget({ pos: [-20, 1.3, -20] })}
+              title="Whisper Lake Camp"
+              className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-400"
+              style={{ left: `${toMiniMapPct(-25)}%`, top: `${toMiniMapPct(-25)}%` }}
+            />
+            <button
+              type="button"
+              onClick={() => setTeleportTarget({ pos: [-17, 1.3, 22.5] })}
+              title="SW Soccer Pitch & Villa"
+              className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-emerald-400"
+              style={{ left: `${toMiniMapPct(-23)}%`, top: `${toMiniMapPct(22.5)}%` }}
+            />
+            <button
+              type="button"
+              onClick={() => setTeleportTarget({ pos: [19.5, 1.3, 18.5] })}
+              title="SE Demolition & Explode Yard"
+              className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-500"
+              style={{ left: `${toMiniMapPct(25)}%`, top: `${toMiniMapPct(22)}%` }}
+            />
+            {WORLD_ZONES.map((z) => (
+              <button
+                key={z.id}
+                type="button"
+                onClick={() => setTeleportTarget({ pos: z.spawnOffset })}
+                title={`Drive to ${z.id}`}
+                className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-white/70 hover:scale-125 transition-transform"
                 style={{
-                  left: `${toMiniMapPct(orb.position[0])}%`,
-                  top: `${toMiniMapPct(orb.position[2])}%`,
+                  left: `${toMiniMapPct(z.position[0])}%`,
+                  top: `${toMiniMapPct(z.position[2])}%`,
+                  backgroundColor: z.color,
                 }}
               />
-            )
-          )}
-          <button
-            type="button"
-            onClick={() => setTeleportTarget({ pos: [22, 1.3, -22] })}
-            title="Computer Lab & Bowling Alley"
-            className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-cyan-400"
-            style={{ left: `${toMiniMapPct(31)}%`, top: `${toMiniMapPct(-31)}%` }}
-          />
-          <button
-            type="button"
-            onClick={() => setTeleportTarget({ pos: [-20, 1.3, -20] })}
-            title="Whisper Lake Camp"
-            className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-400"
-            style={{ left: `${toMiniMapPct(-25)}%`, top: `${toMiniMapPct(-25)}%` }}
-          />
-          <button
-            type="button"
-            onClick={() => setTeleportTarget({ pos: [-17, 1.3, 22.5] })}
-            title="SW Soccer Pitch & Villa"
-            className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-emerald-400"
-            style={{ left: `${toMiniMapPct(-23)}%`, top: `${toMiniMapPct(22.5)}%` }}
-          />
-          <button
-            type="button"
-            onClick={() => setTeleportTarget({ pos: [19.5, 1.3, 18.5] })}
-            title="SE Demolition & Explode Yard"
-            className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-500"
-            style={{ left: `${toMiniMapPct(25)}%`, top: `${toMiniMapPct(22)}%` }}
-          />
-          {WORLD_ZONES.map((z) => (
-            <button
-              key={z.id}
-              type="button"
-              onClick={() => setTeleportTarget({ pos: z.spawnOffset })}
-              title={`Drive to ${z.id}`}
-              className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-white/70 hover:scale-125 transition-transform"
+            ))}
+            <div
+              className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_8px_#22d3ee]"
               style={{
-                left: `${toMiniMapPct(z.position[0])}%`,
-                top: `${toMiniMapPct(z.position[2])}%`,
-                backgroundColor: z.color,
+                left: `${toMiniMapPct(roverPos[0])}%`,
+                top: `${toMiniMapPct(roverPos[1])}%`,
               }}
             />
-          ))}
-          <div
-            className="absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_8px_#22d3ee]"
-            style={{
-              left: `${toMiniMapPct(roverPos[0])}%`,
-              top: `${toMiniMapPct(roverPos[1])}%`,
-            }}
-          />
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Active Zone Card */}
-      {activeZone && !labModalOpen && (
-        <div className="fixed bottom-24 md:bottom-5 left-4 right-4 md:left-5 md:right-auto md:w-[400px] z-20 p-5 rounded-2xl bg-slate-950/92 border border-cyan-500/40 backdrop-blur-xl shadow-2xl">
+      {/* Active Zone Card with Dismiss & Direct Route Link */}
+      {hasStarted && activeZone && !zoneDismissed && !labModalOpen && (
+        <div className="fixed bottom-24 md:bottom-5 left-4 right-4 md:left-5 md:right-auto md:w-[410px] z-20 p-5 rounded-2xl bg-slate-950/92 border border-cyan-500/40 backdrop-blur-xl shadow-2xl">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[10px] font-mono font-black uppercase tracking-[0.25em] text-cyan-400">
               {activeZone.label}
             </span>
-            <Compass size={14} className="text-cyan-400" />
+            <div className="flex items-center gap-2">
+              <Link
+                href={activeZone.pageHref}
+                className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-slate-300 hover:text-cyan-300"
+              >
+                Full Page <ExternalLink size={10} />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setZoneDismissed(true)}
+                className="p-0.5 text-slate-400 hover:text-white"
+                aria-label="Close Zone Card"
+              >
+                <X size={14} />
+              </button>
+            </div>
           </div>
           <h2 className="text-lg font-bold font-mono text-white uppercase">{activeZone.title}</h2>
           <p className="text-xs font-mono text-slate-400 mt-1 mb-3">{activeZone.subtitle}</p>
@@ -2013,7 +2339,35 @@ export default function PortfolioWorld() {
         </div>
       )}
 
-      {!activeZone && (activeActivity === "bonfire" || activeActivity === "house") && !labModalOpen && (
+      {/* Interactive Social Launch Card when parked on a floor button */}
+      {hasStarted && activeSocialPad && !activeZone && !labModalOpen && (
+        <div className="fixed bottom-24 md:bottom-5 left-4 right-4 md:left-5 md:right-auto md:w-[360px] z-20 p-4 rounded-2xl bg-slate-950/92 border border-sky-400/50 backdrop-blur-xl shadow-2xl font-mono">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[10px] font-black tracking-[0.22em] text-sky-400 uppercase">
+              3D SOCIAL UPLINK
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveSocialPad(null)}
+              className="text-slate-400 hover:text-white"
+            >
+              <X size={14} />
+            </button>
+          </div>
+          <p className="text-sm font-bold text-white">{activeSocialPad.label}</p>
+          <p className="text-[11px] text-slate-300 mt-1 mb-3">{activeSocialPad.subtitle}</p>
+          <Link
+            href={activeSocialPad.href}
+            target={activeSocialPad.external ? "_blank" : undefined}
+            rel={activeSocialPad.external ? "noopener noreferrer" : undefined}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-500 text-slate-950 text-xs font-black uppercase hover:bg-sky-400"
+          >
+            Launch {activeSocialPad.id} <ExternalLink size={12} />
+          </Link>
+        </div>
+      )}
+
+      {hasStarted && !activeZone && !activeSocialPad && (activeActivity === "bonfire" || activeActivity === "house") && !labModalOpen && (
         <CampfireOrHouseCard
           mode={activeActivity}
           isNight={theme.isNight}
@@ -2026,6 +2380,14 @@ export default function PortfolioWorld() {
           onClose={() => setLabModalOpen(false)}
           bestWpm={bestWpm}
           onNewBestWpm={(wpm) => setBestWpm(wpm)}
+        />
+      )}
+
+      {missionsOpen && (
+        <MissionsModal
+          missions={missions}
+          onJump={(pos) => setTeleportTarget({ pos })}
+          onClose={() => setMissionsOpen(false)}
         />
       )}
 
@@ -2103,91 +2465,89 @@ export default function PortfolioWorld() {
         </div>
       )}
 
-      {!activeZone && !activeActivity && (
+      {hasStarted && !activeZone && !activeSocialPad && !activeActivity && (
         <div className="hidden md:flex fixed bottom-5 left-5 z-20 items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-slate-300 backdrop-blur-md">
-          <span><strong className="text-cyan-400">WASD</strong> Drive</span>
+          <span><strong className="text-cyan-400">ORBS</strong> {collectedOrbs.size}/8</span>
           <span>•</span>
-          <span><strong className="text-rose-400">Space</strong> Brake</span>
+          <span><strong className="text-amber-400">PINS</strong> {pinsDown}/10</span>
           <span>•</span>
-          <span><strong className="text-rose-400">X</strong> Explode</span>
+          <span><strong className="text-emerald-400">GOALS</strong> {goalsScored}</span>
           <span>•</span>
-          <span><strong className="text-amber-400">T</strong> Theme</span>
+          <span><strong className="text-rose-400">SMASH</strong> {blocksSmashed}/{TOTAL_SMASHABLE}</span>
           <span>•</span>
-          <span><strong className="text-sky-400">V</strong> Weather</span>
-          <span>•</span>
-          <span><strong className="text-cyan-400">C</strong> Cam</span>
-          <span>•</span>
-          <span>Smash {blocksSmashed}/{TOTAL_SMASHABLE}</span>
+          <span><strong className="text-sky-400">T</strong> Theme • <strong className="text-sky-400">V</strong> Weather</span>
         </div>
       )}
 
-      <div className="md:hidden fixed bottom-5 left-4 right-4 z-20 flex items-end justify-between pointer-events-none">
-        <div className="pointer-events-auto flex gap-2">
-          <button
-            type="button"
-            onPointerDown={() => setControl("left", true)}
-            onPointerUp={() => setControl("left", false)}
-            onPointerLeave={() => setControl("left", false)}
-            className="w-12 h-12 rounded-xl bg-slate-900/85 border border-slate-700 text-slate-200 flex items-center justify-center active:bg-cyan-500/30"
-            aria-label="Steer Left"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <button
-            type="button"
-            onPointerDown={() => setControl("right", true)}
-            onPointerUp={() => setControl("right", false)}
-            onPointerLeave={() => setControl("right", false)}
-            className="w-12 h-12 rounded-xl bg-slate-900/85 border border-slate-700 text-slate-200 flex items-center justify-center active:bg-cyan-500/30"
-            aria-label="Steer Right"
-          >
-            <ArrowLeft size={18} className="rotate-180" />
-          </button>
-        </div>
+      {hasStarted && (
+        <div className="md:hidden fixed bottom-5 left-4 right-4 z-20 flex items-end justify-between pointer-events-none">
+          <div className="pointer-events-auto flex gap-2">
+            <button
+              type="button"
+              onPointerDown={() => setControl("left", true)}
+              onPointerUp={() => setControl("left", false)}
+              onPointerLeave={() => setControl("left", false)}
+              className="w-12 h-12 rounded-xl bg-slate-900/85 border border-slate-700 text-slate-200 flex items-center justify-center active:bg-cyan-500/30"
+              aria-label="Steer Left"
+            >
+              <ArrowLeft size={18} />
+            </button>
+            <button
+              type="button"
+              onPointerDown={() => setControl("right", true)}
+              onPointerUp={() => setControl("right", false)}
+              onPointerLeave={() => setControl("right", false)}
+              className="w-12 h-12 rounded-xl bg-slate-900/85 border border-slate-700 text-slate-200 flex items-center justify-center active:bg-cyan-500/30"
+              aria-label="Steer Right"
+            >
+              <ArrowLeft size={18} className="rotate-180" />
+            </button>
+          </div>
 
-        <div className="pointer-events-auto flex gap-2">
-          <button
-            type="button"
-            onPointerDown={() => setControl("brake", true)}
-            onPointerUp={() => setControl("brake", false)}
-            onPointerLeave={() => setControl("brake", false)}
-            className="w-12 h-12 rounded-xl bg-rose-500/20 border border-rose-500/60 text-rose-400 flex items-center justify-center active:bg-rose-500/40"
-            aria-label="Handbrake"
-          >
-            <OctagonAlert size={18} />
-          </button>
-          <button
-            type="button"
-            onPointerDown={() => setControl("boost", true)}
-            onPointerUp={() => setControl("boost", false)}
-            onPointerLeave={() => setControl("boost", false)}
-            className="w-12 h-12 rounded-xl bg-slate-900/85 border border-amber-500/40 text-amber-400 flex items-center justify-center active:bg-amber-500/30"
-            aria-label="Boost"
-          >
-            <Zap size={18} />
-          </button>
-          <button
-            type="button"
-            onPointerDown={() => setControl("backward", true)}
-            onPointerUp={() => setControl("backward", false)}
-            onPointerLeave={() => setControl("backward", false)}
-            className="w-12 h-12 rounded-xl bg-slate-900/85 border border-slate-700 text-slate-200 flex items-center justify-center active:bg-cyan-500/30"
-            aria-label="Brake / Reverse"
-          >
-            <ArrowDown size={18} />
-          </button>
-          <button
-            type="button"
-            onPointerDown={() => setControl("forward", true)}
-            onPointerUp={() => setControl("forward", false)}
-            onPointerLeave={() => setControl("forward", false)}
-            className="w-12 h-12 rounded-xl bg-cyan-500/20 border border-cyan-400 text-cyan-300 flex items-center justify-center active:bg-cyan-500/40"
-            aria-label="Accelerate"
-          >
-            <ArrowUp size={18} />
-          </button>
+          <div className="pointer-events-auto flex gap-2">
+            <button
+              type="button"
+              onPointerDown={() => setControl("brake", true)}
+              onPointerUp={() => setControl("brake", false)}
+              onPointerLeave={() => setControl("brake", false)}
+              className="w-12 h-12 rounded-xl bg-rose-500/20 border border-rose-500/60 text-rose-400 flex items-center justify-center active:bg-rose-500/40"
+              aria-label="Handbrake"
+            >
+              <OctagonAlert size={18} />
+            </button>
+            <button
+              type="button"
+              onPointerDown={() => setControl("boost", true)}
+              onPointerUp={() => setControl("boost", false)}
+              onPointerLeave={() => setControl("boost", false)}
+              className="w-12 h-12 rounded-xl bg-slate-900/85 border border-amber-500/40 text-amber-400 flex items-center justify-center active:bg-amber-500/30"
+              aria-label="Boost"
+            >
+              <Zap size={18} />
+            </button>
+            <button
+              type="button"
+              onPointerDown={() => setControl("backward", true)}
+              onPointerUp={() => setControl("backward", false)}
+              onPointerLeave={() => setControl("backward", false)}
+              className="w-12 h-12 rounded-xl bg-slate-900/85 border border-slate-700 text-slate-200 flex items-center justify-center active:bg-cyan-500/30"
+              aria-label="Brake / Reverse"
+            >
+              <ArrowDown size={18} />
+            </button>
+            <button
+              type="button"
+              onPointerDown={() => setControl("forward", true)}
+              onPointerUp={() => setControl("forward", false)}
+              onPointerLeave={() => setControl("forward", false)}
+              className="w-12 h-12 rounded-xl bg-cyan-500/20 border border-cyan-400 text-cyan-300 flex items-center justify-center active:bg-cyan-500/40"
+              aria-label="Accelerate"
+            >
+              <ArrowUp size={18} />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

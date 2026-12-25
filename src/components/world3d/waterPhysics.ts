@@ -15,12 +15,12 @@ export interface HillSpec {
   height: number;
 }
 
-// 4 Real Lakes (1 Big Lagoon + 3 Scenic Lakes) — ALL verified clear of roads, track & buildings!
+// 4 Enlarged & Deeper Real Lakes (1 Big Lagoon + 3 Scenic Lakes) — ALL verified clear of roads, track & buildings!
 export const WATER_BODIES: WaterBodySpec[] = [
-  { id: "whisper", label: "Grand Whisper Lagoon", x: -46, z: -78, radius: 18.5, depth: 1.85, surfaceY: -0.08 },
-  { id: "lotus", label: "Emerald Lotus Lake", x: 46, z: 78, radius: 14.5, depth: 1.5, surfaceY: -0.08 },
-  { id: "mirror", label: "Crystal Mirror Lake", x: 38, z: -88, radius: 12.5, depth: 1.35, surfaceY: -0.08 },
-  { id: "sunset", label: "West Sunset Cove", x: -80, z: -40, radius: 13.5, depth: 1.4, surfaceY: -0.08 },
+  { id: "whisper", label: "Grand Whisper Lagoon", x: -48, z: -79, radius: 20.5, depth: 2.65, surfaceY: -0.08 },
+  { id: "lotus", label: "Emerald Lotus Lake", x: 48, z: 79, radius: 16.0, depth: 2.2, surfaceY: -0.08 },
+  { id: "mirror", label: "Crystal Mirror Lake", x: 39, z: -89, radius: 14.0, depth: 2.1, surfaceY: -0.08 },
+  { id: "sunset", label: "West Sunset Cove", x: -82, z: -41, radius: 15.0, depth: 2.15, surfaceY: -0.08 },
 ];
 
 // Drivable natural grassy hills ("uphill" slopes) in wide open campus meadows — ALL clear of roads, lakes & track!

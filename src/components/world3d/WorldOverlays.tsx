@@ -28,6 +28,7 @@ import {
 } from "./worldThemes";
 import { UPHILL_HILLS, WATER_BODIES } from "./waterPhysics";
 import { type LeaderboardEntry, type MissionItem } from "./MiniGameModals";
+import { type GuestbookMsg, type VisitorRankRow } from "./WorldBillboards";
 
 export interface MapMarkerSpec {
   id: string;
@@ -46,7 +47,7 @@ const toPct = (v: number) => Math.max(9, Math.min(91, ((v + WORLD_HALF) / (WORLD
 // Carefully offset visual map pin coords so ZERO buttons overlap or clip edge borders
 const ACTIVITY_PINS: MapMarkerSpec[] = [
   { id: "lab", label: "Coding Lab", x: 96, z: -50, spawnPos: [62, 1.3, -46], color: "#06b6d4", category: "activity" },
-  { id: "bowling", label: "Bowling", x: 44, z: -58, spawnPos: [41, 1.3, -52], color: "#fbbf24", category: "activity" },
+  { id: "bowling", label: "Bowling", x: 44, z: -58, spawnPos: [46, 1.3, -53], yaw: 0, color: "#fbbf24", category: "activity" },
   { id: "whisper", label: "Whisper Lagoon", x: -60, z: -80, spawnPos: [-46, 1.3, -48], yaw: 0, color: "#0ea5e9", category: "activity" },
   { id: "mirror", label: "Mirror Lake", x: 38, z: -98, spawnPos: [20, 1.3, -78], yaw: -Math.PI / 2, color: "#38bdf8", category: "activity" },
   { id: "sunset", label: "Sunset Cove", x: -94, z: -44, spawnPos: [-62, 1.3, -40], yaw: Math.PI / 2, color: "#0284c7", category: "activity" },
@@ -236,6 +237,14 @@ export function GameMenuModal({
   onOpenLab,
   onExplode,
   onJumpTo,
+  guestbookMessages,
+  onPostGuestbook,
+  visitorScores,
+  currentXp,
+  distanceM,
+  bestAirSec,
+  onSubmitXpScore,
+  initialTab = "quests",
   onClose,
 }: {
   missions: MissionItem[];
@@ -257,9 +266,24 @@ export function GameMenuModal({
   onOpenLab: () => void;
   onExplode: () => void;
   onJumpTo: (pos: [number, number, number]) => void;
+  guestbookMessages: GuestbookMsg[];
+  onPostGuestbook: (author: string, message: string) => Promise<string | null>;
+  visitorScores: VisitorRankRow[];
+  currentXp: number;
+  distanceM: number;
+  bestAirSec: number;
+  onSubmitXpScore: (name: string) => Promise<string | null>;
+  initialTab?: "quests" | "garage" | "race" | "guestbook" | "controls";
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<"quests" | "garage" | "race" | "controls">("quests");
+  const [tab, setTab] = useState<"quests" | "garage" | "race" | "guestbook" | "controls">(initialTab);
+  const [gbAuthor, setGbAuthor] = useState("");
+  const [gbMsg, setGbMsg] = useState("");
+  const [gbStatus, setGbStatus] = useState<string | null>(null);
+  const [gbBusy, setGbBusy] = useState(false);
+  const [xpName, setXpName] = useState("");
+  const [xpStatus, setXpStatus] = useState<string | null>(null);
+  const [xpBusy, setXpBusy] = useState(false);
   const doneCount = missions.filter((m) => m.done).length;
   const pct = Math.round((doneCount / Math.max(1, missions.length)) * 100);
 
@@ -284,8 +308,9 @@ export function GameMenuModal({
         <div className="px-6 pt-3 flex flex-wrap gap-2 border-b border-slate-800 bg-slate-950/50">
           {[
             { id: "quests", label: `Quests (${doneCount}/${missions.length})`, icon: <CheckCircle2 size={13} /> },
+            { id: "guestbook", label: `Guestbook (${guestbookMessages.length})`, icon: <Flame size={13} /> },
+            { id: "race", label: "Rankings & Lab", icon: <Trophy size={13} /> },
             { id: "garage", label: "Garage & Env", icon: <Palette size={13} /> },
-            { id: "race", label: "Race & Lab", icon: <Trophy size={13} /> },
             { id: "controls", label: "Controls", icon: <Gamepad2 size={13} /> },
           ].map((t) => (
             <button
@@ -445,6 +470,46 @@ export function GameMenuModal({
                 </div>
               </div>
               <div className="space-y-2">
+                <p className="text-[11px] font-bold text-amber-300 uppercase tracking-wider">Public Island Explorer XP Leaderboard</p>
+                <div className="flex flex-wrap gap-2 items-center p-3 rounded-xl bg-slate-950 border border-amber-400/30">
+                  <div className="text-[11px] text-slate-300 w-full">
+                    Your run: <strong className="text-emerald-300">{currentXp} XP</strong> • <strong className="text-cyan-300">{distanceM}m</strong> • Best air <strong className="text-amber-300">{bestAirSec.toFixed(2)}s</strong>
+                  </div>
+                  <input
+                    id="xp-submit-name"
+                    name="xp-submit-name"
+                    type="text"
+                    value={xpName}
+                    onChange={(e) => setXpName(e.target.value)}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    placeholder="Your display name"
+                    maxLength={24}
+                    className="flex-1 min-w-[140px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                  />
+                  <button
+                    type="button"
+                    disabled={xpBusy}
+                    onClick={async () => {
+                      setXpBusy(true);
+                      const err = await onSubmitXpScore(xpName);
+                      setXpStatus(err ?? "Published to central leaderboard!");
+                      setXpBusy(false);
+                    }}
+                    className="px-3.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-black disabled:opacity-50"
+                  >
+                    {xpBusy ? "Saving..." : "Submit XP"}
+                  </button>
+                  {xpStatus && <p className="w-full text-[11px] text-emerald-300">{xpStatus}</p>}
+                </div>
+                {visitorScores.slice(0, 5).map((row, idx) => (
+                  <div key={row.id} className="flex justify-between px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+                    <span className="text-slate-200"><strong className="text-amber-400 mr-2">#{idx + 1}</strong>{row.name} <span className="text-slate-500">({row.distanceM}m)</span></span>
+                    <span className="font-bold text-emerald-300">{row.xp} XP</span>
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-2 pt-2">
+                <p className="text-[11px] font-bold text-cyan-300 uppercase tracking-wider">Pune GP Top Laps</p>
                 {leaderboard.map((entry, idx) => (
                   <div key={`${entry.name}-${idx}`} className="flex justify-between px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs">
                     <span className="text-slate-200"><strong className="text-amber-400 mr-2">#{idx + 1}</strong>{entry.name}</span>
@@ -466,6 +531,69 @@ export function GameMenuModal({
             </div>
           )}
 
+          {tab === "guestbook" && (
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-slate-950 border border-sky-400/35 space-y-2.5">
+                <p className="text-xs font-bold text-sky-300">Post to the Giant Lakeside Digital Screen (Visible to All Visitors!)</p>
+                <input
+                  id="guestbook-author"
+                  name="guestbook-author"
+                  type="text"
+                  value={gbAuthor}
+                  onChange={(e) => setGbAuthor(e.target.value)}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  placeholder="Your name (optional)"
+                  maxLength={28}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                />
+                <textarea
+                  id="guestbook-message"
+                  name="guestbook-message"
+                  value={gbMsg}
+                  onChange={(e) => setGbMsg(e.target.value)}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  placeholder="Write a public remark or feedback for everyone visiting Gaurav's island..."
+                  maxLength={120}
+                  rows={2}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white resize-none"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-slate-400">{gbMsg.length}/120 chars • +200 XP bonus</span>
+                  <button
+                    type="button"
+                    disabled={gbBusy}
+                    onClick={async () => {
+                      setGbBusy(true);
+                      const err = await onPostGuestbook(gbAuthor, gbMsg);
+                      if (err) {
+                        setGbStatus(err);
+                      } else {
+                        setGbMsg("");
+                        setGbStatus("Posted live to the Whisper Lagoon LED screen!");
+                      }
+                      setGbBusy(false);
+                    }}
+                    className="px-4 py-2 rounded-lg bg-sky-400 text-slate-950 text-xs font-black hover:bg-sky-300 disabled:opacity-50"
+                  >
+                    {gbBusy ? "Posting..." : "Post Public Message"}
+                  </button>
+                </div>
+                {gbStatus && <p className="text-[11px] text-emerald-300">{gbStatus}</p>}
+              </div>
+              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                {guestbookMessages.map((m) => (
+                  <div key={m.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+                    <div className="flex justify-between gap-2 mb-1">
+                      <span className="font-bold text-sky-300">@{m.author}</span>
+                      <span className="text-[10px] text-slate-500">{m.createdAt.slice(0, 10)}</span>
+                    </div>
+                    <p className="text-slate-200">{m.message}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {tab === "controls" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               {[
@@ -474,10 +602,9 @@ export function GameMenuModal({
                 ["Mouse Wheel", "Smooth Camera Zoom In / Out"],
                 ["Space", "Handbrake & Power Drift"],
                 ["Shift", "Nitro Boost + Speed Lines"],
-                ["F", "Hydraulic Car Bunny-Hop / Flip"],
-                ["H / X", "Sonic Horn Pulse / Explode SE Yard"],
-                ["M / Esc / C", "Full Map / Game Menu / Camera Mode"],
-                ["T / V / R", "Cycle Theme / Weather / Reset Car"],
+                ["F / H / X", "Bunny-Hop / Horn / Explode Yard"],
+                ["G / M / Esc", "Guestbook Screen / Map / Menu"],
+                ["C / T / V / R", "Camera / Theme / Weather / Reset"],
               ].map(([k, desc]) => (
                 <div key={k} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
                   <span className="font-bold text-amber-300">{k}</span>

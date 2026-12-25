@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { createLeaderboardBoardTexture, createSpeedTrapBoardTexture } from "./signTextures";
+import { createAsphaltPBR } from "./proceduralTextures";
 
 export interface TrackColliderSpec {
   pos: [number, number, number];
@@ -108,6 +109,7 @@ export function RaceTrack({
   raceCountdown?: number | null;
 }) {
   const checkeredTex = useMemo(() => createCheckeredTexture(), []);
+  const trackPbr = useMemo(() => createAsphaltPBR(6, 6), []);
   const leaderboardTex = useMemo(
     () => createLeaderboardBoardTexture(leaderboard, bestWpm),
     [leaderboard, bestWpm]
@@ -132,7 +134,14 @@ export function RaceTrack({
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} receiveShadow>
         <ringGeometry args={[TRACK_INNER, TRACK_OUTER, 144]} />
-        <meshStandardMaterial color="#2a2f3d" roughness={0.86} metalness={0.05} />
+        <meshStandardMaterial
+          map={trackPbr.map}
+          bumpMap={trackPbr.bumpMap}
+          bumpScale={0.04}
+          roughnessMap={trackPbr.roughnessMap}
+          roughness={0.95}
+          metalness={0.0}
+        />
       </mesh>
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 0]}>

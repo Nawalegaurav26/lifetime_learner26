@@ -26,10 +26,10 @@ import {
 } from "lucide-react";
 import { WORLD_ZONES, type WorldZone } from "./worldData";
 import {
-  createAsphaltTexture,
+  createAsphaltPBR,
   createCrateTexture,
+  createMeadowPBR,
   createPlazaTileTexture,
-  createTerrainGrainTexture,
 } from "./proceduralTextures";
 import {
   CAR_COLORS,
@@ -63,6 +63,13 @@ import { WorldWater } from "./WorldWater";
 import { WorldGrass } from "./WorldGrass";
 import { getIslandCoastRatio, getTerrainHeight, getWaterDepthAt } from "./waterPhysics";
 import { LANDMARK_COLLIDERS, WorldLandmarks } from "./WorldLandmarks";
+import { CentralFountain } from "./CentralFountain";
+import {
+  BILLBOARD_COLLIDERS,
+  WorldBillboards,
+  type GuestbookMsg,
+  type VisitorRankRow,
+} from "./WorldBillboards";
 import { WorldVFX, type WorldVfxHandle } from "./WorldVFX";
 import {
   THEME_ORDER,
@@ -114,16 +121,16 @@ const COLLECTIBLE_ORBS: { id: string; position: [number, number, number] }[] = [
 ];
 
 const BOWLING_PINS: DynamicPropSpec[] = [
-  { id: "pin-1", type: "pin", position: [46.0, 0.65, -62.2], color: "#f8fafc" },
-  { id: "pin-2", type: "pin", position: [45.4, 0.65, -63.3], color: "#f8fafc" },
-  { id: "pin-3", type: "pin", position: [46.6, 0.65, -63.3], color: "#f8fafc" },
-  { id: "pin-4", type: "pin", position: [44.8, 0.65, -64.4], color: "#f8fafc" },
-  { id: "pin-5", type: "pin", position: [46.0, 0.65, -64.4], color: "#f8fafc" },
-  { id: "pin-6", type: "pin", position: [47.2, 0.65, -64.4], color: "#f8fafc" },
-  { id: "pin-7", type: "pin", position: [44.2, 0.65, -65.5], color: "#f8fafc" },
-  { id: "pin-8", type: "pin", position: [45.4, 0.65, -65.5], color: "#f8fafc" },
-  { id: "pin-9", type: "pin", position: [46.6, 0.65, -65.5], color: "#f8fafc" },
-  { id: "pin-10", type: "pin", position: [47.8, 0.65, -65.5], color: "#f8fafc" },
+  { id: "pin-1", type: "pin", position: [46.0, 0.65, -68.2], color: "#f8fafc" },
+  { id: "pin-2", type: "pin", position: [45.4, 0.65, -69.35], color: "#f8fafc" },
+  { id: "pin-3", type: "pin", position: [46.6, 0.65, -69.35], color: "#f8fafc" },
+  { id: "pin-4", type: "pin", position: [44.8, 0.65, -70.5], color: "#f8fafc" },
+  { id: "pin-5", type: "pin", position: [46.0, 0.65, -70.5], color: "#f8fafc" },
+  { id: "pin-6", type: "pin", position: [47.2, 0.65, -70.5], color: "#f8fafc" },
+  { id: "pin-7", type: "pin", position: [44.2, 0.65, -71.65], color: "#f8fafc" },
+  { id: "pin-8", type: "pin", position: [45.4, 0.65, -71.65], color: "#f8fafc" },
+  { id: "pin-9", type: "pin", position: [46.6, 0.65, -71.65], color: "#f8fafc" },
+  { id: "pin-10", type: "pin", position: [47.8, 0.65, -71.65], color: "#f8fafc" },
 ];
 
 const LETTER_BLOCKS: DynamicPropSpec[] = [
@@ -328,11 +335,15 @@ function RapierPhysicsScene({
   onPositionChange,
   onBlocksSmashedChange,
   onPinsDownChange,
+  onPinsCurrentChange,
+  onStrikeScored,
   onGoalScored,
   onTrapSpeed,
   onHoopCleared,
   onStuntAir,
   onStuntFlip,
+  onDistanceDelta,
+  onSeaReset,
   onFirstDrive,
   collectedOrbs,
   onCollectOrb,
@@ -340,8 +351,14 @@ function RapierPhysicsScene({
   currentCheckpoint,
   onCheckpointHit,
   leaderboard,
+  guestbookMessages,
+  visitorScores,
+  currentXp,
   bestWpm,
   bestTrapSpeed,
+  pinsCurrent,
+  strikesCount,
+  bestPinsDown,
   trapFlash,
   explodeFlash,
   goalsScored,
@@ -374,11 +391,15 @@ function RapierPhysicsScene({
   onPositionChange: (pos: [number, number], yaw: number) => void;
   onBlocksSmashedChange: (count: number) => void;
   onPinsDownChange: (count: number) => void;
+  onPinsCurrentChange: (count: number) => void;
+  onStrikeScored: () => void;
   onGoalScored: () => void;
   onTrapSpeed: (kmh: number) => void;
   onHoopCleared: (id: string) => void;
   onStuntAir: (sec: number) => void;
   onStuntFlip: () => void;
+  onDistanceDelta: (meters: number) => void;
+  onSeaReset: () => void;
   onFirstDrive: () => void;
   collectedOrbs: Set<string>;
   onCollectOrb: (id: string) => void;
@@ -386,8 +407,14 @@ function RapierPhysicsScene({
   currentCheckpoint: number;
   onCheckpointHit: (cpId: number) => void;
   leaderboard: LeaderboardEntry[];
+  guestbookMessages: GuestbookMsg[];
+  visitorScores: VisitorRankRow[];
+  currentXp: number;
   bestWpm: number;
   bestTrapSpeed: number;
+  pinsCurrent: number;
+  strikesCount: number;
+  bestPinsDown: number;
   trapFlash: boolean;
   explodeFlash: boolean;
   goalsScored: number;
@@ -454,18 +481,43 @@ function RapierPhysicsScene({
   const [isBraking, setIsBraking] = useState(false);
   const [isReversing, setIsReversing] = useState(false);
 
-  const asphaltTex = useMemo(() => {
-    const t = createAsphaltTexture();
-    t.repeat.set(1, 38);
-    return t;
-  }, []);
-  const asphaltCrossTex = useMemo(() => {
-    const t = createAsphaltTexture();
-    t.repeat.set(38, 1);
-    return t;
-  }, []);
-  const terrainTex = useMemo(() => createTerrainGrainTexture(), []);
+  const asphaltPbr = useMemo(() => createAsphaltPBR(1, 38), []);
+  const asphaltCrossPbr = useMemo(() => createAsphaltPBR(38, 1), []);
+  const meadowPbr = useMemo(() => createMeadowPBR(46), []);
   const plazaTex = useMemo(() => createPlazaTileTexture(), []);
+
+  // Curved LatheGeometry bowling pin shape + painted red double neck stripe texture!
+  const pinGeometry = useMemo(() => {
+    const pts = [
+      new THREE.Vector2(0.0, -0.58),
+      new THREE.Vector2(0.14, -0.58),
+      new THREE.Vector2(0.22, -0.34),
+      new THREE.Vector2(0.23, -0.14),
+      new THREE.Vector2(0.16, 0.08),
+      new THREE.Vector2(0.095, 0.25),
+      new THREE.Vector2(0.135, 0.42),
+      new THREE.Vector2(0.125, 0.54),
+      new THREE.Vector2(0.0, 0.62),
+    ];
+    return new THREE.LatheGeometry(pts, 18);
+  }, []);
+  const pinTexture = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 256;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(0, 0, 128, 256);
+    ctx.fillStyle = "#ef4444";
+    ctx.fillRect(0, 62, 128, 14);
+    ctx.fillRect(0, 88, 128, 12);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, []);
+  const lastDistSampleRef = useRef<{ x: number; z: number } | null>(null);
+  const distAccumRef = useRef(0);
+  const lastSeaResetMsRef = useRef(0);
   const crateTextures = useMemo(
     () => ({
       "#22d3ee": createCrateTexture("#22d3ee"),
@@ -587,12 +639,18 @@ function RapierPhysicsScene({
       );
     });
 
+    // Central Plaza Fountain solid cylinder collider
+    world.createCollider(
+      RAPIER.ColliderDesc.cylinder(2.2, 4.1).setTranslation(0, 2.2, 0)
+    );
+
     [
       ...BUILDING_COLLIDERS,
       ...SCENERY_COLLIDERS,
       ...ACTIVITY_COLLIDERS,
       ...TRACK_COLLIDERS,
       ...LANDMARK_COLLIDERS,
+      ...BILLBOARD_COLLIDERS,
     ].forEach((bc) => {
         world.createCollider(
           RAPIER.ColliderDesc.cuboid(
@@ -645,8 +703,8 @@ function RapierPhysicsScene({
     const chassisBody = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(...SPAWN_POS)
-        .setLinearDamping(0.05)
-        .setAngularDamping(0.45)
+        .setLinearDamping(0.24)
+        .setAngularDamping(0.55)
         .setCanSleep(false)
     );
     // Low COM collider offsets weight toward the ground for Bruno-style planted cornering
@@ -948,10 +1006,14 @@ function RapierPhysicsScene({
 
     const speedDelta = prevVelRef.current.distanceTo(velVec);
     const nowMs = performance.now();
-    if (speedDelta > 3.2 && nowMs - lastHitTimeRef.current > 180) {
+    if (speedDelta > 2.8 && nowMs - lastHitTimeRef.current > 190) {
       lastHitTimeRef.current = nowMs;
-      soundEngine.playImpact(speedDelta);
-      shakeTraumaRef.current = Math.max(shakeTraumaRef.current, Math.min(0.45, speedDelta * 0.04));
+      if (speedDelta > 4.2) {
+        soundEngine.playCrashSound(speedDelta);
+      } else {
+        soundEngine.playImpact(speedDelta);
+      }
+      shakeTraumaRef.current = Math.max(shakeTraumaRef.current, Math.min(0.58, speedDelta * 0.05));
     }
     prevVelRef.current.copy(velVec);
 
@@ -1031,10 +1093,10 @@ function RapierPhysicsScene({
     if (ctrl.brake || countdownLocked) {
       brakingVisual = true;
       nextGear = "BRK";
-      vehicle.setWheelBrake(0, 22);
-      vehicle.setWheelBrake(1, 22);
-      vehicle.setWheelBrake(2, 34);
-      vehicle.setWheelBrake(3, 34);
+      vehicle.setWheelBrake(0, 44);
+      vehicle.setWheelBrake(1, 44);
+      vehicle.setWheelBrake(2, 54);
+      vehicle.setWheelBrake(3, 54);
       vehicle.setWheelFrictionSlip(2, weather === "rain" ? 1.3 : 1.7);
       vehicle.setWheelFrictionSlip(3, weather === "rain" ? 1.3 : 1.7);
       for (let i = 0; i < 4; i++) vehicle.setWheelEngineForce(i, 0);
@@ -1044,8 +1106,8 @@ function RapierPhysicsScene({
       vehicle.setWheelFrictionSlip(3, drySlip);
 
       if (throttleForward) {
-        if (signedForwardSpeed < -0.8) {
-          brakeForce = 24;
+        if (signedForwardSpeed < -0.6) {
+          brakeForce = 46;
           brakingVisual = true;
           nextGear = "BRK";
         } else {
@@ -1053,8 +1115,8 @@ function RapierPhysicsScene({
           nextGear = "D";
         }
       } else if (throttleBackward) {
-        if (signedForwardSpeed > 0.8) {
-          brakeForce = 24;
+        if (signedForwardSpeed > 0.6) {
+          brakeForce = 46;
           brakingVisual = true;
           nextGear = "BRK";
         } else {
@@ -1062,7 +1124,8 @@ function RapierPhysicsScene({
           nextGear = "R";
         }
       } else {
-        brakeForce = 3.5;
+        // Real-world brisk engine braking / coast deceleration when releasing throttle
+        brakeForce = 14.5;
         nextGear = absSpeed < 0.4 ? "N" : signedForwardSpeed > 0 ? "D" : "R";
       }
 
@@ -1283,13 +1346,32 @@ function RapierPhysicsScene({
         if (pinsDownCount === 10) {
           soundEngine.playStrike();
           soundEngine.playConfettiPop();
-          vfxRef.current?.triggerConfetti([46, 1.5, -64], 65);
+          vfxRef.current?.triggerConfetti([46, 1.5, -70], 65);
+          onStrikeScored();
         } else {
           soundEngine.playWoodTap(pinsDownCount);
         }
       }
       lastPinsRef.current = pinsDownCount;
       onPinsDownChange(pinsDownCount);
+      onPinsCurrentChange(pinsDownCount);
+    }
+
+    // Track cumulative distance driven (meters -> +1 XP / meter!)
+    if (!lastDistSampleRef.current) {
+      lastDistSampleRef.current = { x: finalPos.x, z: finalPos.z };
+    } else {
+      const stepD = Math.hypot(finalPos.x - lastDistSampleRef.current.x, finalPos.z - lastDistSampleRef.current.z);
+      lastDistSampleRef.current.x = finalPos.x;
+      lastDistSampleRef.current.z = finalPos.z;
+      if (stepD > 0.01 && stepD < 8.0) {
+        distAccumRef.current += stepD;
+        if (distAccumRef.current >= 2.0) {
+          const whole = Math.floor(distAccumRef.current);
+          distAccumRef.current -= whole;
+          onDistanceDelta(whole);
+        }
+      }
     }
 
     // Update shared carPosRef for Bruno-style reactive grass flattening & island-wide weather field
@@ -1316,10 +1398,37 @@ function RapierPhysicsScene({
         soundEngine.playWaterSplash();
       }
     }
-    // Natural ocean tide pushback keeps car safely near the sandy island shore without invisible brick walls
-    if (coastRatio > 1.035) {
+    // Universal safety net: recover immediately if car ever slips beneath terrain or off the +-160m heightfield!
+    if (finalPos.y < -3.5) {
+      chassisBody.setTranslation({ x: RESET_POS[0], y: 3.2, z: RESET_POS[2] }, true);
+      chassisBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      chassisBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      chassisBody.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+      controlsRef.current = { forward: false, backward: false, left: false, right: false, boost: false, brake: false };
+      pointerSteerRef.current.active = false;
+      prevVelRef.current.set(0, 0, 0);
+      lastDistSampleRef.current = { x: RESET_POS[0], z: RESET_POS[2] };
+      onSeaReset();
+    }
+
+    // Natural ocean tide pushback + full restart respawn BEFORE reaching +-160m heightfield edge!
+    const nearEdge = Math.abs(finalPos.x) > 153 || Math.abs(finalPos.z) > 153;
+    if ((coastRatio > 1.055 || nearEdge) && nowMs - lastSeaResetMsRef.current > 1800) {
+      lastSeaResetMsRef.current = nowMs;
+      chassisBody.setTranslation({ x: RESET_POS[0], y: 3.2, z: RESET_POS[2] }, true);
+      chassisBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      chassisBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      chassisBody.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+      controlsRef.current = { forward: false, backward: false, left: false, right: false, boost: false, brake: false };
+      pointerSteerRef.current.active = false;
+      prevVelRef.current.set(0, 0, 0);
+      lastDistSampleRef.current = { x: RESET_POS[0], z: RESET_POS[2] };
+      soundEngine.playWaterSplash();
+      soundEngine.playError();
+      onSeaReset();
+    } else if (coastRatio > 1.015) {
       const distC = Math.max(1, Math.hypot(finalPos.x, finalPos.z));
-      const strength = Math.min(34, (coastRatio - 1.035) * 280);
+      const strength = Math.min(28, (coastRatio - 1.015) * 240);
       chassisBody.applyImpulse(
         {
           x: (-finalPos.x / distC) * chassisBody.mass() * strength * dt,
@@ -1328,13 +1437,6 @@ function RapierPhysicsScene({
         },
         true
       );
-      if (coastRatio > 1.14) {
-        const pull = 1.08 / coastRatio;
-        chassisBody.setTranslation(
-          { x: finalPos.x * pull, y: Math.max(0.8, finalPos.y), z: finalPos.z * pull },
-          true
-        );
-      }
     }
 
     const rDist = Math.hypot(finalPos.x, finalPos.z);
@@ -1594,36 +1696,39 @@ function RapierPhysicsScene({
         </>
       )}
 
-      {/* Heightfield island terrain with lush green meadows, sunlit rolling hills & golden sandy beaches */}
+      {/* Heightfield island terrain with matte PBR turf/soil texture + lush meadow vertexColors (zero glare!) */}
       <mesh geometry={terrainGeometry} position={[0, -0.015, 0]} receiveShadow>
         <meshStandardMaterial
-          map={terrainTex}
-          bumpMap={terrainTex}
-          bumpScale={0.035}
+          map={meadowPbr.map}
+          bumpMap={meadowPbr.bumpMap}
+          bumpScale={0.055}
+          roughnessMap={meadowPbr.roughnessMap}
           vertexColors
-          roughness={isRain ? 0.82 : 0.96}
-          metalness={isRain ? 0.04 : 0.0}
+          roughness={isRain ? 0.88 : 0.99}
+          metalness={0.0}
         />
       </mesh>
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0, 0]} receiveShadow>
         <planeGeometry args={[8.5, 232]} />
         <meshStandardMaterial
-          map={asphaltTex}
-          bumpMap={asphaltTex}
-          bumpScale={0.025}
-          roughness={isRain ? 0.25 : 0.86}
-          metalness={isRain ? 0.35 : 0.04}
+          map={asphaltPbr.map}
+          bumpMap={asphaltPbr.bumpMap}
+          bumpScale={0.045}
+          roughnessMap={asphaltPbr.roughnessMap}
+          roughness={isRain ? 0.62 : 0.95}
+          metalness={0.0}
         />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} receiveShadow>
         <planeGeometry args={[232, 8.5]} />
         <meshStandardMaterial
-          map={asphaltCrossTex}
-          bumpMap={asphaltCrossTex}
-          bumpScale={0.025}
-          roughness={isRain ? 0.25 : 0.86}
-          metalness={isRain ? 0.35 : 0.04}
+          map={asphaltCrossPbr.map}
+          bumpMap={asphaltCrossPbr.bumpMap}
+          bumpScale={0.045}
+          roughnessMap={asphaltCrossPbr.roughnessMap}
+          roughness={isRain ? 0.62 : 0.95}
+          metalness={0.0}
         />
       </mesh>
 
@@ -1722,6 +1827,13 @@ function RapierPhysicsScene({
       )}
 
       <ZoneBuildings isNight={theme.isNight} />
+      <CentralFountain isNight={theme.isNight} />
+      <WorldBillboards
+        isNight={theme.isNight}
+        guestbookMessages={guestbookMessages}
+        visitorScores={visitorScores}
+        currentXp={currentXp}
+      />
       <WorldWater theme={theme} />
       <WorldGrass theme={theme} carPosRef={carPosRef} />
       <WorldLandmarks theme={theme} />
@@ -1733,6 +1845,9 @@ function RapierPhysicsScene({
         explodeFlash={explodeFlash}
         goalsScored={goalsScored}
         corePings={corePings}
+        pinsDown={pinsCurrent}
+        bestPinsDown={bestPinsDown}
+        strikesCount={strikesCount}
       />
       <WorldVFX ref={vfxRef} theme={theme} weather={weather} />
 
@@ -1788,8 +1903,8 @@ function RapierPhysicsScene({
             </>
           ) : p.type === "pin" ? (
             <>
-              <cylinderGeometry args={[0.16, 0.22, 1.2, 12]} />
-              <meshStandardMaterial color="#f8fafc" roughness={0.3} metalness={0.1} />
+              <primitive object={pinGeometry} attach="geometry" />
+              <meshStandardMaterial map={pinTexture} roughness={0.28} metalness={0.05} />
             </>
           ) : (
             <>
@@ -1853,6 +1968,24 @@ export default function PortfolioWorld() {
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuTab, setMenuTab] = useState<"quests" | "garage" | "race" | "guestbook" | "controls">("quests");
+  const [guestbookMessages, setGuestbookMessages] = useState<GuestbookMsg[]>([
+    {
+      id: "seed-1",
+      author: "Gaurav (GNR_026)",
+      message: "Welcome to my 3D Island! Drive around, smash bricks, hit the bowling alley & leave your mark here.",
+      createdAt: "2026-12-25",
+    },
+  ]);
+  const [visitorScores, setVisitorScores] = useState<VisitorRankRow[]>([
+    { id: "v-1", name: "Gaurav (GNR_026)", xp: 3250, distanceM: 1120, bestAirSec: 1.45 },
+    { id: "v-2", name: "CertiOwn Worker", xp: 2400, distanceM: 820, bestAirSec: 1.1 },
+  ]);
+  const [xp, setXp] = useState(0);
+  const [distanceM, setDistanceM] = useState(0);
+  const [bestAirSec, setBestAirSec] = useState(0);
+  const [pinsCurrent, setPinsCurrent] = useState(0);
+  const [strikesCount, setStrikesCount] = useState(0);
   const [discoveredZones, setDiscoveredZones] = useState<Set<string>>(() => new Set());
   const [collectedOrbs, setCollectedOrbs] = useState<Set<string>>(() => new Set());
   const [clearedHoops, setClearedHoops] = useState<Set<string>>(() => new Set());
@@ -1886,9 +2019,9 @@ export default function PortfolioWorld() {
 
   const theme = WORLD_THEMES[themeId];
 
-  const showTempBanner = (text: string) => {
+  const showTempBanner = (text: string, ms = 2600) => {
     setWorldBanner(text);
-    setTimeout(() => setWorldBanner((curr) => (curr === text ? null : curr)), 2400);
+    setTimeout(() => setWorldBanner((curr) => (curr === text ? null : curr)), ms);
   };
 
   useEffect(() => {
@@ -1913,12 +2046,67 @@ export default function PortfolioWorld() {
     const unlock = () => soundEngine.startContinuousAudio();
     window.addEventListener("pointerdown", unlock, { once: true });
     window.addEventListener("keydown", unlock, { once: true });
+
+    // Load shared public Guestbook remarks & Visitor XP Leaderboard
+    fetch("/api/guestbook", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data: { entries?: GuestbookMsg[] }) => {
+        if (Array.isArray(data.entries)) setGuestbookMessages(data.entries);
+      })
+      .catch(() => {});
+
+    fetch("/api/leaderboard", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data: { entries?: VisitorRankRow[] }) => {
+        if (Array.isArray(data.entries)) setVisitorScores(data.entries);
+      })
+      .catch(() => {});
+
     return () => {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
       soundEngine.dispose();
     };
   }, []);
+
+  const addXp = (amount: number) => setXp((prev) => prev + amount);
+
+  const handlePostGuestbook = async (author: string, message: string): Promise<string | null> => {
+    try {
+      const res = await fetch("/api/guestbook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ author, message }),
+      });
+      const data = (await res.json()) as { entries?: GuestbookMsg[]; error?: string };
+      if (!res.ok) return data.error || "Failed to post message.";
+      if (Array.isArray(data.entries)) setGuestbookMessages(data.entries);
+      addXp(200);
+      soundEngine.playOrb();
+      showTempBanner("+200 XP • POSTED TO PUBLIC SCREEN!");
+      return null;
+    } catch {
+      return "Network error while posting.";
+    }
+  };
+
+  const handleSubmitXpScore = async (name: string): Promise<string | null> => {
+    try {
+      const res = await fetch("/api/leaderboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, xp, distanceM, bestAirSec }),
+      });
+      const data = (await res.json()) as { entries?: VisitorRankRow[]; error?: string };
+      if (!res.ok) return data.error || "Failed to submit score.";
+      if (Array.isArray(data.entries)) setVisitorScores(data.entries);
+      soundEngine.playFanfare();
+      showTempBanner("SCORE PUBLISHED TO PLAZA BOARD!");
+      return null;
+    } catch {
+      return "Network error while saving.";
+    }
+  };
 
   const [raceActive, setRaceActive] = useState(false);
   const [raceCountdown, setRaceCountdown] = useState<number | null>(null);
@@ -1989,9 +2177,10 @@ export default function PortfolioWorld() {
   };
 
   const handleGoalScored = () => {
+    addXp(300);
     setGoalsScored((g) => {
       const next = g + 1;
-      showTempBanner(`GOOOAAAL! (${next} SCORED)`);
+      showTempBanner(`GOOOAAAL! +300 XP (${next} SCORED)`);
       return next;
     });
   };
@@ -2003,6 +2192,7 @@ export default function PortfolioWorld() {
       setDiscoveredZones((prev) => {
         if (prev.has(zone.id)) return prev;
         soundEngine.playZoneDiscover();
+        addXp(250);
         const next = new Set(prev);
         next.add(zone.id);
         return next;
@@ -2101,6 +2291,7 @@ export default function PortfolioWorld() {
     setCollectedOrbs((prev) => {
       if (prev.has(id)) return prev;
       soundEngine.playOrb();
+      addXp(150);
       const next = new Set(prev);
       next.add(id);
       return next;
@@ -2124,6 +2315,11 @@ export default function PortfolioWorld() {
       if (labModalOpen || leaderboardOpen || menuOpen) return;
       if ((e.code === "KeyM" || e.key.toLowerCase() === "m") && !e.repeat) {
         setMapOpen((v) => !v);
+        return;
+      }
+      if ((e.code === "KeyG" || e.key.toLowerCase() === "g") && !e.repeat) {
+        setMenuTab("guestbook");
+        setMenuOpen(true);
         return;
       }
       if (mapOpen) return;
@@ -2337,18 +2533,40 @@ export default function PortfolioWorld() {
                 onPinsDownChange={(p) => {
                   setMaxPinsDown((m) => Math.max(m, p));
                 }}
+                onPinsCurrentChange={setPinsCurrent}
+                onStrikeScored={() => {
+                  setStrikesCount((s) => s + 1);
+                  addXp(400);
+                  showTempBanner("STRIKE!! 10/10 PINS (+400 XP)");
+                }}
                 onGoalScored={handleGoalScored}
                 onTrapSpeed={handleTrapSpeed}
                 onHoopCleared={(id) => {
                   setClearedHoops((prev) => {
                     const next = new Set(prev);
+                    if (!next.has(id)) addXp(300);
                     next.add(id);
-                    showTempBanner(`STUNT HOOP CLEARED! (${next.size}/4)`);
+                    showTempBanner(`STUNT HOOP CLEARED! +300 XP (${next.size}/4)`);
                     return next;
                   });
                 }}
-                onStuntAir={(sec) => showTempBanner(`BIG AIR! ${sec.toFixed(2)}s`)}
-                onStuntFlip={() => showTempBanner("360° STUNT FLIP BONUS!")}
+                onStuntAir={(sec) => {
+                  setBestAirSec((b) => Math.max(b, sec));
+                  const pts = Math.round(sec * 150);
+                  addXp(pts);
+                  showTempBanner(`BIG AIR! ${sec.toFixed(2)}s (+${pts} XP)`);
+                }}
+                onStuntFlip={() => {
+                  addXp(500);
+                  showTempBanner("360° STUNT FLIP BONUS! (+500 XP)");
+                }}
+                onDistanceDelta={(m) => {
+                  setDistanceM((prev) => prev + m);
+                  addXp(m);
+                }}
+                onSeaReset={() => {
+                  showTempBanner("LOST AT SEA — RESPAWNED AT PLAZA!", 3400);
+                }}
                 onFirstDrive={() => setHasDriven(true)}
                 collectedOrbs={collectedOrbs}
                 onCollectOrb={handleCollectOrb}
@@ -2356,8 +2574,14 @@ export default function PortfolioWorld() {
                 currentCheckpoint={currentCheckpoint}
                 onCheckpointHit={handleCheckpointHit}
                 leaderboard={leaderboard}
+                guestbookMessages={guestbookMessages}
+                visitorScores={visitorScores}
+                currentXp={xp}
                 bestWpm={bestWpm}
                 bestTrapSpeed={bestTrapSpeed}
+                pinsCurrent={pinsCurrent}
+                strikesCount={strikesCount}
+                bestPinsDown={maxPinsDown}
                 trapFlash={trapFlash}
                 explodeFlash={explodeFlash}
                 goalsScored={goalsScored}
@@ -2435,7 +2659,32 @@ export default function PortfolioWorld() {
         <div className="pointer-events-auto flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setMenuOpen(true)}
+            onClick={() => {
+              setMenuTab("race");
+              setMenuOpen(true);
+            }}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-950/80 border border-emerald-500/40 text-[11px] font-mono font-bold text-emerald-300 hover:border-emerald-400 backdrop-blur-md shadow-lg"
+            title="View & Submit Visitor XP Score"
+          >
+            {xp} XP • {distanceM}m
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMenuTab("guestbook");
+              setMenuOpen(true);
+            }}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-950/80 border border-sky-500/40 text-[11px] font-mono font-bold text-sky-300 hover:border-sky-400 backdrop-blur-md shadow-lg"
+            title="Post Public Remark (G)"
+          >
+            Wall ({guestbookMessages.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMenuTab("quests");
+              setMenuOpen(true);
+            }}
             className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-950/80 border border-cyan-500/40 text-[11px] font-mono font-bold text-cyan-300 hover:border-cyan-400 backdrop-blur-md shadow-lg"
           >
             Quests {completedMissions}/{missions.length}
@@ -2635,6 +2884,14 @@ export default function PortfolioWorld() {
           onOpenLab={() => setLabModalOpen(true)}
           onExplode={triggerExplosion}
           onJumpTo={(pos) => setTeleportTarget({ pos })}
+          guestbookMessages={guestbookMessages}
+          onPostGuestbook={handlePostGuestbook}
+          visitorScores={visitorScores}
+          currentXp={xp}
+          distanceM={distanceM}
+          bestAirSec={bestAirSec}
+          onSubmitXpScore={handleSubmitXpScore}
+          initialTab={menuTab}
           onClose={() => setMenuOpen(false)}
         />
       )}

@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import * as THREE from "three";
+import { createAsphaltPBR } from "./proceduralTextures";
 
 export interface CurvedRoadSpec {
   id: string;
@@ -16,10 +17,12 @@ export const CURVED_ROAD_SPECS: CurvedRoadSpec[] = [
     width: 5.8,
     points: [
       [25, -25],
-      [42, -38],
-      [62, -52],
-      [82, -74],
-      [104, -100],
+      [46, -34],
+      [66, -36],
+      [72, -44],
+      [88, -48],
+      [96, -72],
+      [108, -98],
       [120, -118],
     ],
   },
@@ -148,6 +151,7 @@ function buildRibbonGeometry(points: [number, number][], width: number, segments
 
 export function CurvedRoads({ isRain = false }: { isRain?: boolean }) {
   const roadTex = useMemo(() => createCurvedRoadTexture(), []);
+  const roadPbr = useMemo(() => createAsphaltPBR(1, 2), []);
   const geometries = useMemo(
     () => CURVED_ROAD_SPECS.map((s) => ({ id: s.id, geo: buildRibbonGeometry(s.points, s.width, 52) })),
     []
@@ -159,8 +163,11 @@ export function CurvedRoads({ isRain = false }: { isRain?: boolean }) {
         <mesh key={id} geometry={geo} receiveShadow>
           <meshStandardMaterial
             map={roadTex}
-            roughness={isRain ? 0.25 : 0.85}
-            metalness={isRain ? 0.32 : 0.04}
+            bumpMap={roadPbr.bumpMap}
+            bumpScale={0.04}
+            roughnessMap={roadPbr.roughnessMap}
+            roughness={isRain ? 0.62 : 0.94}
+            metalness={isRain ? 0.14 : 0.0}
           />
         </mesh>
       ))}
@@ -170,7 +177,12 @@ export function CurvedRoads({ isRain = false }: { isRain?: boolean }) {
       ].map(([x, z], i) => (
         <mesh key={`junc-${i}`} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.011, z]} receiveShadow>
           <circleGeometry args={[3.9, 24]} />
-          <meshStandardMaterial color="#333b4a" roughness={isRain ? 0.25 : 0.86} />
+          <meshStandardMaterial
+            color="#2b313c"
+            roughnessMap={roadPbr.roughnessMap}
+            roughness={isRain ? 0.62 : 0.94}
+            metalness={0.0}
+          />
         </mesh>
       ))}
     </group>

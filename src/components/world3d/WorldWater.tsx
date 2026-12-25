@@ -215,7 +215,7 @@ function DetailedKoiSchool({
       const a = t * c.speed + c.phase;
       const x = center[0] + Math.cos(a) * c.rr;
       const z = center[1] + Math.sin(a) * c.rr;
-      g.position.set(x, -0.46 + Math.sin(t * 1.4 + i) * 0.03, z);
+      g.position.set(x, -0.96 + Math.sin(t * 1.4 + i) * 0.05, z);
       const headingYaw = c.speed > 0 ? -a : -a + Math.PI;
       g.rotation.y = headingYaw + Math.sin(t * 6.0 + i * 1.7) * 0.07;
 
@@ -309,7 +309,7 @@ export function WorldWater({ theme }: { theme: WorldThemeConfig }) {
       uShallowColor: { value: new THREE.Color("#22d3ee") },
       uDeepColor: { value: new THREE.Color("#0369a1") },
       uFoamColor: { value: new THREE.Color("#e0f2fe") },
-      uOpacity: { value: 0.7 },
+      uOpacity: { value: 0.62 },
     }),
     []
   );

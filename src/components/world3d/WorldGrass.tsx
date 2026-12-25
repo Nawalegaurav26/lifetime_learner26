@@ -12,10 +12,10 @@ import {
   WATER_BODIES,
 } from "./waterPhysics";
 
-// Clustered game-quality grass: 88×88 looping tuft grid × 3 curved 2-segment blades per tuft = 23,232 lush blades in 1 draw call!
-const GRID_SUBDIV = 88;
+// Fine, dense manicured meadow grass: 92×92 looping tufts × 3 curved 2-segment blades = 25,392 blades in 1 draw call!
+const GRID_SUBDIV = 92;
 const BLADES_PER_TUFT = 3;
-const PATCH_SIZE = 90.0;
+const PATCH_SIZE = 56.0;
 const TRAIL_COUNT = 24;
 
 // Encode up to 8 hills as uniforms so GLSL vertex shader matches waterPhysics.ts getTerrainHeight() verbatim!
@@ -138,9 +138,9 @@ const GRASS_VERT = /* glsl */ `
     vec2 fanDir = vec2(cos(aYaw), sin(aYaw));
     vec2 bladeRight = vec2(-fanDir.y, fanDir.x);
 
-    float hScale = (0.64 + aRand * 0.68) * smoothstep(0.18, 0.65, maskVal);
-    float bladeLen = uBladeHeight * hScale * mix(1.0, 0.16, flatten);
-    float widthTaper = (1.0 - hT * 0.85) * uBladeWidth * smoothstep(0.18, 0.65, maskVal);
+    float hScale = (0.62 + aRand * 0.62) * smoothstep(0.18, 0.65, maskVal);
+    float bladeLen = uBladeHeight * hScale * mix(1.0, 0.14, flatten);
+    float widthTaper = (1.0 - hT * 0.88) * uBladeWidth * smoothstep(0.18, 0.65, maskVal);
 
     // Rolling diagonal wind wave sweeping across the island meadow
     float windPhase = worldXZ.x * 0.075 + worldXZ.y * 0.055 - uTime * 1.65;
@@ -286,11 +286,13 @@ function createWorldGrassMaskTexture(): THREE.CanvasTexture {
     ctx.fill();
   });
 
-  // Floor Trigger Pads, Whisper Camp, AI Core & Social Link Pads (ZERO grass poking through any pill label!)
+  // Floor Trigger Pads, Whisper Camp, AI Core, Fountain & Social Link Pads (ZERO grass poking through any pill!)
   [
+    [0, 0, 5.2],       // Central Plaza Fountain
     [-31, -49, 5.5],   // Whisper Camp trigger
     [-35, -54, 4.2],   // Bonfire ring
     [-46, -62.5, 5.5], // Pier approach
+    [-23, -84, 5.5],   // Guestbook LED Board apron
     [-14, 68, 4.2],    // GitHub
     [14, 68, 4.2],     // LinkedIn
     [18, 76, 4.2],     // Resume PDF
@@ -315,8 +317,8 @@ function createWorldGrassMaskTexture(): THREE.CanvasTexture {
     [0, 82.5, 16, 12],
     [-34, 87.5, 14, 10],
     [74, -56, 15, 13],
-    [46, -62, 10, 18],
-    [-54, 74, 14, 12],
+    [46, -62, 10, 26],   // Extended 22m Bowling Alley
+    [-54, 74, 15, 13],
     [-78, 42, 24, 17],
     [74, 48, 36, 30],
     [-132, 132, 24, 24],
@@ -458,8 +460,8 @@ export function WorldGrass({
       uTime: { value: 0 },
       uCenter: { value: new THREE.Vector2(0, 13) },
       uSize: { value: PATCH_SIZE },
-      uBladeWidth: { value: 0.13 },
-      uBladeHeight: { value: 0.48 },
+      uBladeWidth: { value: 0.068 },
+      uBladeHeight: { value: 0.27 },
       uMask: { value: maskTex },
       uCarPos: { value: new THREE.Vector2(0, 13) },
       uTrail: { value: trailBuf },

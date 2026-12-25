@@ -105,19 +105,20 @@ const WAYFINDING_SIGNS: { pos: [number, number, number]; rotY: number; text: str
   { pos: [-46.0, 0, 30.0], rotY: 2.35, text: "SOCCER & VILLA", color: "#f59e0b" },
 ];
 
-const HORIZON_HILLS: { pos: [number, number, number]; r: number; h: number }[] = [
-  { pos: [-220, 18, -245], r: 52, h: 40 },
-  { pos: [-75, 22, -260], r: 58, h: 46 },
-  { pos: [85, 20, -255], r: 54, h: 42 },
-  { pos: [230, 24, -230], r: 56, h: 46 },
-  { pos: [255, 20, -68], r: 56, h: 42 },
-  { pos: [255, 22, 86], r: 58, h: 44 },
-  { pos: [215, 18, 240], r: 54, h: 40 },
-  { pos: [34, 22, 265], r: 58, h: 44 },
-  { pos: [-135, 20, 250], r: 56, h: 42 },
-  { pos: [-255, 22, 115], r: 56, h: 44 },
-  { pos: [-260, 18, -60], r: 52, h: 40 },
-  { pos: [-235, 22, -195], r: 56, h: 44 },
+// Scenic lush green neighboring islands & northern glacial icebergs floating on the horizon ocean
+const OCEAN_ISLANDS: { pos: [number, number, number]; r: number; h: number; kind: "green" | "glacier" }[] = [
+  { pos: [-225, 0, -250], r: 44, h: 24, kind: "glacier" },
+  { pos: [-65, 0, -275], r: 48, h: 28, kind: "glacier" },
+  { pos: [95, 0, -268], r: 42, h: 22, kind: "glacier" },
+  { pos: [240, 0, -225], r: 50, h: 26, kind: "green" },
+  { pos: [265, 0, -58], r: 54, h: 24, kind: "green" },
+  { pos: [260, 0, 96], r: 48, h: 22, kind: "green" },
+  { pos: [215, 0, 245], r: 52, h: 25, kind: "green" },
+  { pos: [28, 0, 275], r: 56, h: 26, kind: "green" },
+  { pos: [-140, 0, 258], r: 50, h: 24, kind: "green" },
+  { pos: [-262, 0, 118], r: 52, h: 25, kind: "green" },
+  { pos: [-268, 0, -64], r: 48, h: 23, kind: "green" },
+  { pos: [-238, 0, -185], r: 46, h: 22, kind: "green" },
 ];
 
 const PARK_BENCHES: { pos: [number, number, number]; rotY: number }[] = [
@@ -132,7 +133,7 @@ const PARK_BENCHES: { pos: [number, number, number]; rotY: number }[] = [
 const BUSH_CLUSTERS: { pos: [number, number]; scale: number }[] = [
   { pos: [-13.5, -13.5], scale: 1.05 },
   { pos: [13.5, -24.0], scale: 1.0 },
-  { pos: [-62.0, 62.0], scale: 1.1 },
+  { pos: [-66.0, 54.0], scale: 1.1 },
   { pos: [-48.0, 62.0], scale: 1.0 },
   { pos: [-18.0, 50.0], scale: 1.0 },
   { pos: [32.0, -70.0], scale: 1.05 },
@@ -491,9 +492,9 @@ export function WorldScenery({ theme, isRain = false }: { theme: WorldThemeConfi
         ))}
       </group>
 
-      {/* Bruno-style painted ground typography cleanly positioned ahead of spawn */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 4.2]}>
-        <planeGeometry args={[9.2, 2.3]} />
+      {/* Bruno-style painted ground typography cleanly positioned ahead of central fountain & spawn */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 8.2]}>
+        <planeGeometry args={[8.8, 2.2]} />
         <meshBasicMaterial map={heroFloorTex} transparent />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 21.0]}>
@@ -559,12 +560,44 @@ export function WorldScenery({ theme, isRain = false }: { theme: WorldThemeConfi
         </mesh>
       ))}
 
-      {HORIZON_HILLS.map((h, i) => (
-        <mesh key={`hill-${i}`} position={h.pos} receiveShadow>
-          <coneGeometry args={[h.r, h.h, 7]} />
-          <meshStandardMaterial color={theme.hillColors[i % 3]} roughness={0.95} />
-        </mesh>
-      ))}
+      {/* Scenic Green Neighboring Islands & Glacial Icebergs on Horizon Ocean */}
+      {OCEAN_ISLANDS.map((isl, i) =>
+        isl.kind === "glacier" ? (
+          <group key={`isl-${i}`} position={[isl.pos[0], -0.4, isl.pos[2]]}>
+            <mesh position={[0, isl.h * 0.4, 0]}>
+              <dodecahedronGeometry args={[isl.r * 0.72, 1]} />
+              <meshStandardMaterial color={theme.isNight ? "#0e7490" : "#bae6fd"} roughness={0.5} metalness={0.08} />
+            </mesh>
+            <mesh position={[-isl.r * 0.28, isl.h * 0.65, isl.r * 0.12]}>
+              <coneGeometry args={[isl.r * 0.36, isl.h * 1.15, 6]} />
+              <meshStandardMaterial color={theme.isNight ? "#38bdf8" : "#f0f9ff"} roughness={0.42} />
+            </mesh>
+            <mesh position={[isl.r * 0.32, isl.h * 0.3, -isl.r * 0.2]}>
+              <coneGeometry args={[isl.r * 0.3, isl.h * 0.75, 5]} />
+              <meshStandardMaterial color={theme.isNight ? "#0284c7" : "#e0f2fe"} roughness={0.45} />
+            </mesh>
+          </group>
+        ) : (
+          <group key={`isl-${i}`} position={[isl.pos[0], -0.4, isl.pos[2]]}>
+            <mesh position={[0, 0.6, 0]} receiveShadow>
+              <cylinderGeometry args={[isl.r * 0.92, isl.r * 1.05, 1.4, 14]} />
+              <meshStandardMaterial color={theme.isNight ? "#1e293b" : "#d9b77c"} roughness={0.94} />
+            </mesh>
+            <mesh position={[0, isl.h * 0.26, 0]} scale={[1, 0.48, 0.92]} receiveShadow>
+              <dodecahedronGeometry args={[isl.r * 0.78, 1]} />
+              <meshStandardMaterial color={theme.isNight ? "#0f3d3e" : "#3f7a24"} roughness={0.95} />
+            </mesh>
+            <mesh position={[-isl.r * 0.22, isl.h * 0.56, 0]}>
+              <coneGeometry args={[isl.r * 0.32, isl.h * 0.75, 7]} />
+              <meshStandardMaterial color={theme.isNight ? "#115e59" : "#2e641c"} roughness={0.92} />
+            </mesh>
+            <mesh position={[isl.r * 0.24, isl.h * 0.48, isl.r * 0.14]}>
+              <coneGeometry args={[isl.r * 0.24, isl.h * 0.6, 6]} />
+              <meshStandardMaterial color={theme.isNight ? "#134e4a" : "#4d8a2d"} roughness={0.92} />
+            </mesh>
+          </group>
+        )
+      )}
 
       {[
         { pos: [0, 0.018, -15.5] as [number, number, number], rotY: 0 },

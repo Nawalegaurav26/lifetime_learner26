@@ -164,6 +164,45 @@ function SystemCorePedestal({ pings, isNight }: { pings: number; isNight: boolea
   );
 }
 
+function createBowlingScoreboardTexture(pinsDown: number, strikes: number, bestPins: number): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 768;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d")!;
+
+  ctx.fillStyle = "#080d1a";
+  ctx.fillRect(0, 0, 768, 256);
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 752, 240);
+
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(8, 8, 752, 62);
+  ctx.fillStyle = "#020617";
+  ctx.font = "900 30px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("10-PIN BOWLING • LIVE SCOREBOARD", 384, 50);
+
+  ctx.fillStyle = "#fde047";
+  ctx.font = "900 68px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.fillText(`${pinsDown} / 10`, 165, 168);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillText(`${strikes}`, 435, 168);
+  ctx.fillStyle = "#4ade80";
+  ctx.fillText(`${bestPins}`, 635, 168);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "700 22px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.fillText("PINS DOWN", 165, 218);
+  ctx.fillText("STRIKES", 435, 218);
+  ctx.fillText("BEST", 635, 218);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 export function WorldActivities({
   isNight,
   raceActive,
@@ -171,6 +210,9 @@ export function WorldActivities({
   explodeFlash = false,
   goalsScored = 0,
   corePings = 0,
+  pinsDown = 0,
+  bestPinsDown = 0,
+  strikesCount = 0,
 }: {
   isNight: boolean;
   raceActive: boolean;
@@ -178,7 +220,14 @@ export function WorldActivities({
   explodeFlash?: boolean;
   goalsScored?: number;
   corePings?: number;
+  pinsDown?: number;
+  bestPinsDown?: number;
+  strikesCount?: number;
 }) {
+  const bowlingScoreTex = useMemo(
+    () => createBowlingScoreboardTexture(pinsDown, strikesCount, bestPinsDown),
+    [pinsDown, strikesCount, bestPinsDown]
+  );
   const textures = useMemo(() => {
     return {
       labSign: createBannerTexture({
@@ -201,6 +250,7 @@ export function WorldActivities({
       resetPinsPad: createGroundLabelTexture("RESET PINS", "#fbbf24"),
       explodePad: createGroundLabelTexture("EXPLODE !", "#ef4444"),
       rebuildPad: createGroundLabelTexture("REBUILD", "#0ea5e9"),
+      labLabel: createGroundLabelTexture("CODING & QUIZ", "#06b6d4"),
       whisperLabel: createGroundLabelTexture("WHISPER CAMP", "#f97316"),
       behindScene: createBannerTexture({
         eyebrow: "GAURAV'S ENGINE // GNR_026",
@@ -235,34 +285,62 @@ export function WorldActivities({
         </group>
       ))}
 
-      {/* 1. NE COMPUTER LAB [74, 0, -56] */}
+      {/* 1. NE COMPUTER LAB [74, 0, -56] — Upgraded Architectural Detail */}
       <group position={[74, 0, -56]}>
         <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[9.6, 0.4, 7.2]} />
-          <meshStandardMaterial color="#f6eee3" roughness={0.8} />
+          <boxGeometry args={[10.4, 0.4, 8.0]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.78} />
         </mesh>
-        <mesh position={[0, 2.2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[8.8, 3.8, 6.4]} />
-          <meshStandardMaterial color="#0f172a" roughness={0.45} metalness={0.5} />
+        <mesh position={[0, 2.25, 0]} castShadow receiveShadow>
+          <boxGeometry args={[9.2, 3.9, 6.8]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.42} metalness={0.52} />
         </mesh>
-        <mesh position={[-2.0, 2.3, 3.25]}>
-          <boxGeometry args={[3.4, 2.0, 0.1]} />
-          <meshStandardMaterial color="#06b6d4" emissive="#06b6d4" emissiveIntensity={isNight ? 1.1 : 0.45} />
+        {/* Recessed Cyan/Indigo Framed Curtain Windows + Interior Glow */}
+        {[-2.1, 2.1].map((wx, i) => (
+          <group key={i} position={[wx, 2.35, 3.42]}>
+            <mesh>
+              <boxGeometry args={[3.5, 2.2, 0.16]} />
+              <meshStandardMaterial color="#334155" metalness={0.7} />
+            </mesh>
+            <mesh position={[0, 0, 0.09]}>
+              <boxGeometry args={[3.15, 1.85, 0.04]} />
+              <meshStandardMaterial
+                color={i === 0 ? "#06b6d4" : "#6366f1"}
+                emissive={i === 0 ? "#06b6d4" : "#6366f1"}
+                emissiveIntensity={isNight ? 1.15 : 0.45}
+              />
+            </mesh>
+            <mesh position={[0, 0, 0.12]}>
+              <boxGeometry args={[0.08, 1.85, 0.04]} />
+              <meshStandardMaterial color="#0f172a" />
+            </mesh>
+          </group>
+        ))}
+        {/* Vertical Server Fins on East Side + AC Rooftop Units */}
+        {[-1.8, -0.6, 0.6, 1.8].map((sz, i) => (
+          <mesh key={i} position={[4.66, 2.25, sz]}>
+            <boxGeometry args={[0.14, 3.0, 0.36]} />
+            <meshStandardMaterial color="#22d3ee" emissive="#0ea5e9" emissiveIntensity={isNight ? 1.0 : 0.35} />
+          </mesh>
+        ))}
+        <mesh position={[2.4, 4.75, -1.6]} castShadow>
+          <boxGeometry args={[2.0, 0.7, 1.6]} />
+          <meshStandardMaterial color="#64748b" metalness={0.5} roughness={0.45} />
         </mesh>
-        <mesh position={[2.0, 2.3, 3.25]}>
-          <boxGeometry args={[3.4, 2.0, 0.1]} />
-          <meshStandardMaterial color="#6366f1" emissive="#6366f1" emissiveIntensity={isNight ? 1.1 : 0.45} />
+        <mesh position={[-2.6, 4.7, -1.2]} castShadow>
+          <boxGeometry args={[2.4, 0.12, 1.8]} />
+          <meshStandardMaterial color="#1d4ed8" metalness={0.75} roughness={0.22} />
         </mesh>
-        <mesh position={[0, 4.3, 0]} castShadow>
-          <boxGeometry args={[9.4, 0.32, 7.0]} />
+        <mesh position={[0, 4.32, 0]} castShadow>
+          <boxGeometry args={[9.9, 0.36, 7.5]} />
           <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={0.35} />
         </mesh>
-        <mesh position={[0, 5.4, 2.9]} castShadow>
-          <boxGeometry args={[6.0, 1.6, 0.28]} />
+        <mesh position={[0, 5.45, 3.05]} castShadow>
+          <boxGeometry args={[6.2, 1.65, 0.3]} />
           <meshStandardMaterial color="#0f172a" />
         </mesh>
-        <mesh position={[0, 5.4, 3.06]}>
-          <planeGeometry args={[5.7, 1.4]} />
+        <mesh position={[0, 5.45, 3.22]}>
+          <planeGeometry args={[5.9, 1.45]} />
           <meshStandardMaterial
             map={textures.labSign}
             emissive="#ffffff"
@@ -275,6 +353,10 @@ export function WorldActivities({
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[3.0, 3.5, 36]} />
           <meshBasicMaterial color="#06b6d4" transparent opacity={0.9} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, -Math.PI / 4]} position={[0, 0.008, 0]}>
+          <planeGeometry args={[4.4, 1.1]} />
+          <meshBasicMaterial map={textures.labLabel} transparent />
         </mesh>
       </group>
 
@@ -307,33 +389,106 @@ export function WorldActivities({
         </mesh>
       </group>
 
-      {/* 3. SW CHILL VILLA [-54, 0, 74] */}
+      {/* 3. SW CHILL VILLA [-54, 0, 74] — Reworked Detailed Architectural House! */}
       <group position={[-54, 0, 74]}>
+        {/* Raised Stone Foundation & Wrap-Around Timber Porch + Steps */}
         <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
-          <boxGeometry args={[8.4, 0.36, 6.4]} />
-          <meshStandardMaterial color="#f6eee3" roughness={0.8} />
+          <boxGeometry args={[9.4, 0.36, 7.4]} />
+          <meshStandardMaterial color="#d6d3d1" roughness={0.88} />
         </mesh>
-        <mesh position={[0, 2.0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[7.8, 3.4, 5.8]} />
-          <meshStandardMaterial color="#fef3c7" roughness={0.7} />
+        <mesh position={[0, 0.42, -3.7]} castShadow receiveShadow>
+          <boxGeometry args={[8.8, 0.22, 2.2]} />
+          <meshStandardMaterial color="#92400e" roughness={0.8} />
         </mesh>
-        <mesh position={[0, 4.5, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-          <coneGeometry args={[6.0, 1.9, 4]} />
-          <meshStandardMaterial color="#b91c1c" roughness={0.75} />
+        <mesh position={[0, 0.18, -5.0]} castShadow receiveShadow>
+          <boxGeometry args={[2.8, 0.24, 0.7]} />
+          <meshStandardMaterial color="#78716c" roughness={0.85} />
         </mesh>
-        <mesh position={[1.8, 2.0, -2.95]}>
-          <boxGeometry args={[2.0, 1.4, 0.1]} />
-          <meshStandardMaterial color="#fde047" emissive="#f59e0b" emissiveIntensity={isNight ? 1.1 : 0.35} />
+        {/* Main Stucco Walls + Corner Timber Quoins */}
+        <mesh position={[0, 2.15, 0]} castShadow receiveShadow>
+          <boxGeometry args={[8.2, 3.6, 6.2]} />
+          <meshStandardMaterial color="#fef3c7" roughness={0.78} />
         </mesh>
-        <mesh position={[-1.8, 2.0, -2.95]}>
-          <boxGeometry args={[2.0, 1.4, 0.1]} />
-          <meshStandardMaterial color="#fde047" emissive="#f59e0b" emissiveIntensity={isNight ? 1.1 : 0.35} />
+        {[[-4.1, -3.1], [4.1, -3.1], [-4.1, 3.1], [4.1, 3.1]].map(([cx, cz], i) => (
+          <mesh key={i} position={[cx, 2.15, cz]} castShadow>
+            <boxGeometry args={[0.38, 3.65, 0.38]} />
+            <meshStandardMaterial color="#78350f" roughness={0.82} />
+          </mesh>
+        ))}
+        {/* Porch Roof Columns + Sloped Entry Awning */}
+        {[-3.4, -1.5, 1.5, 3.4].map((px, i) => (
+          <mesh key={`pcol-${i}`} position={[px, 1.7, -4.5]} castShadow>
+            <cylinderGeometry args={[0.1, 0.12, 2.5, 8]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.6} />
+          </mesh>
+        ))}
+        <mesh position={[0, 3.0, -3.9]} rotation={[0.24, 0, 0]} castShadow>
+          <boxGeometry args={[8.8, 0.18, 2.2]} />
+          <meshStandardMaterial color="#991b1b" roughness={0.72} />
         </mesh>
-        <mesh position={[0, 5.6, -2.7]} rotation={[0, Math.PI, 0]} castShadow>
+        {/* Paneled Front Door w/ Brass Handle & Warm Porch Lanterns */}
+        <mesh position={[0, 1.45, -3.14]}>
+          <boxGeometry args={[1.3, 2.25, 0.12]} />
+          <meshStandardMaterial color="#451a03" roughness={0.7} />
+        </mesh>
+        <mesh position={[0.42, 1.4, -3.22]}>
+          <sphereGeometry args={[0.07, 8, 8]} />
+          <meshStandardMaterial color="#facc15" metalness={0.9} roughness={0.2} />
+        </mesh>
+        {[-0.95, 0.95].map((lx, i) => (
+          <mesh key={`lan-${i}`} position={[lx, 2.0, -3.24]}>
+            <boxGeometry args={[0.22, 0.34, 0.22]} />
+            <meshStandardMaterial color="#fde047" emissive="#f59e0b" emissiveIntensity={isNight ? 2.0 : 0.7} />
+          </mesh>
+        ))}
+        {/* Framed Mullion Windows w/ Window Sills on Front & Sides */}
+        {[-2.45, 2.45].map((wx, i) => (
+          <group key={`win-${i}`} position={[wx, 2.1, -3.14]}>
+            <mesh>
+              <boxGeometry args={[1.85, 1.38, 0.14]} />
+              <meshStandardMaterial color="#475569" roughness={0.6} />
+            </mesh>
+            <mesh position={[0, 0, -0.08]}>
+              <boxGeometry args={[1.55, 1.12, 0.04]} />
+              <meshStandardMaterial color="#fde047" emissive="#f59e0b" emissiveIntensity={isNight ? 1.2 : 0.35} />
+            </mesh>
+            <mesh position={[0, -0.74, -0.14]}>
+              <boxGeometry args={[2.0, 0.14, 0.26]} />
+              <meshStandardMaterial color="#78716c" roughness={0.8} />
+            </mesh>
+            <mesh position={[0, 0, -0.11]}>
+              <boxGeometry args={[0.07, 1.12, 0.04]} />
+              <meshStandardMaterial color="#78350f" />
+            </mesh>
+            <mesh position={[0, 0, -0.11]}>
+              <boxGeometry args={[1.55, 0.07, 0.04]} />
+              <meshStandardMaterial color="#78350f" />
+            </mesh>
+          </group>
+        ))}
+        {/* Terracotta Pitched Roof + Fascia Trim + Brick Chimney */}
+        <mesh position={[0, 4.95, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+          <coneGeometry args={[6.6, 2.35, 4]} />
+          <meshStandardMaterial color="#b91c1c" roughness={0.78} />
+        </mesh>
+        <mesh position={[0, 3.88, 0]} castShadow>
+          <boxGeometry args={[9.0, 0.22, 7.0]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.65} />
+        </mesh>
+        <mesh position={[2.2, 5.4, 1.5]} castShadow>
+          <boxGeometry args={[0.85, 2.2, 0.85]} />
+          <meshStandardMaterial color="#7c2d12" roughness={0.9} />
+        </mesh>
+        <mesh position={[2.2, 6.55, 1.5]}>
+          <boxGeometry args={[1.05, 0.22, 1.05]} />
+          <meshStandardMaterial color="#44403c" roughness={0.85} />
+        </mesh>
+        {/* Front Villa Sign */}
+        <mesh position={[0, 6.1, -2.7]} rotation={[0, Math.PI, 0]} castShadow>
           <boxGeometry args={[5.8, 1.5, 0.28]} />
           <meshStandardMaterial color="#0f172a" />
         </mesh>
-        <mesh position={[0, 5.6, -2.86]} rotation={[0, Math.PI, 0]}>
+        <mesh position={[0, 6.1, -2.86]} rotation={[0, Math.PI, 0]}>
           <planeGeometry args={[5.5, 1.3]} />
           <meshStandardMaterial
             map={textures.villaSign}
@@ -392,16 +547,52 @@ export function WorldActivities({
         </mesh>
       </group>
 
-      {/* 3B. NE 10-PIN BOWLING ALLEY [46, 0, -62] + RESET PAD [41, 0, -55] */}
-      <group position={[46, 0.016, -62]}>
+      {/* 3B. NE EXTENDED 22m 10-PIN BOWLING ALLEY [46, 0, -62] + LIVE SCOREBOARD */}
+      <group position={[46, 0.018, -62]}>
+        {/* Extended Polished Maple Hardwood Lane Platform (22m length: z -51..-73) */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[5.8, 14]} />
-          <meshStandardMaterial color="#d97706" roughness={0.35} metalness={0.1} />
+          <planeGeometry args={[6.2, 22.0]} />
+          <meshStandardMaterial color="#d97706" roughness={0.32} metalness={0.08} />
         </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 4.5]}>
-          <planeGeometry args={[5.0, 1.25]} />
+        {/* Side Gutters & Foul Line */}
+        {[-3.28, 3.28].map((gx, i) => (
+          <mesh key={i} position={[gx, 0.06, 0]} receiveShadow castShadow>
+            <boxGeometry args={[0.42, 0.14, 22.0]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.55} />
+          </mesh>
+        ))}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 5.0]}>
+          <planeGeometry args={[6.2, 0.28]} />
+          <meshBasicMaterial color="#ef4444" />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 8.2]}>
+          <planeGeometry args={[5.2, 1.3]} />
           <meshBasicMaterial map={textures.bowlingLabel} transparent />
         </mesh>
+        {/* Live Digital Overhead Scoreboard Gantry behind pins */}
+        <group position={[0, 0, -11.4]}>
+          <mesh position={[-2.9, 2.2, 0]} castShadow>
+            <cylinderGeometry args={[0.16, 0.2, 4.4, 8]} />
+            <meshStandardMaterial color="#334155" metalness={0.7} />
+          </mesh>
+          <mesh position={[2.9, 2.2, 0]} castShadow>
+            <cylinderGeometry args={[0.16, 0.2, 4.4, 8]} />
+            <meshStandardMaterial color="#334155" metalness={0.7} />
+          </mesh>
+          <mesh position={[0, 3.8, 0]} castShadow>
+            <boxGeometry args={[6.8, 2.3, 0.34]} />
+            <meshStandardMaterial color="#0f172a" metalness={0.5} />
+          </mesh>
+          <mesh position={[0, 3.8, 0.19]}>
+            <planeGeometry args={[6.4, 2.1]} />
+            <meshStandardMaterial
+              map={bowlingScoreTex}
+              emissive="#ffffff"
+              emissiveMap={bowlingScoreTex}
+              emissiveIntensity={isNight ? 0.92 : 0.4}
+            />
+          </mesh>
+        </group>
       </group>
       <group position={[41, 0.03, -55]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>

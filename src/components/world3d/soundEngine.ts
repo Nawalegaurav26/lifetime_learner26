@@ -197,6 +197,47 @@ class WorldSoundEngine {
     this.playTone(85 + Math.min(40, strength * 2), 0.11, "sine", Math.min(0.14, strength * 0.012), 0.6);
   }
 
+  /**
+   * Layered vehicle collision / accident crash sound effect (sub-thud + metallic crunch noise burst)
+   */
+  public playCrashSound(severity: number) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const norm = Math.max(0.25, Math.min(1.0, severity / 14));
+    const now = ctx.currentTime;
+
+    // 1. Deep chassis thud
+    this.playTone(115 - norm * 30, 0.18 + norm * 0.14, "sawtooth", 0.08 + norm * 0.12, 0.35);
+    // 2. Metallic crunch / bumper scrape burst
+    const bufSize = Math.floor(ctx.sampleRate * (0.14 + norm * 0.22));
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 1.8);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(920 + norm * 520, now);
+    filter.Q.value = 1.4;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.08 + norm * 0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16 + norm * 0.2);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+
+    // 3. Subtle debris clink for heavy accidents
+    if (norm > 0.52) {
+      setTimeout(() => this.playTone(540 + Math.random() * 180, 0.09, "square", 0.032, 0.65), 45);
+    }
+  }
+
   public playOrb() {
     this.playTone(720, 0.14, "triangle", 0.075, 1.5);
   }

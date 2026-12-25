@@ -36,7 +36,7 @@ export const SOCIAL_PADS: SocialPadSpec[] = [
   {
     id: "github",
     label: "GITHUB ↗",
-    pos: [-8.5, 0.03, 29.5],
+    pos: [-11.5, 0.03, 50.0],
     color: "#6366f1",
     href: "https://github.com/Nawalegaurav26",
     external: true,
@@ -45,7 +45,7 @@ export const SOCIAL_PADS: SocialPadSpec[] = [
   {
     id: "linkedin",
     label: "LINKEDIN ↗",
-    pos: [8.5, 0.03, 29.5],
+    pos: [11.5, 0.03, 50.0],
     color: "#0ea5e9",
     href: "https://www.linkedin.com/in/nawalegaurav26/",
     external: true,
@@ -54,7 +54,7 @@ export const SOCIAL_PADS: SocialPadSpec[] = [
   {
     id: "resume",
     label: "RESUME PDF",
-    pos: [10.5, 0.03, 35.5],
+    pos: [13.5, 0.03, 58.0],
     color: "#10b981",
     href: "/Mr_Gaurav_Raju_Nawale.pdf",
     external: true,
@@ -63,7 +63,7 @@ export const SOCIAL_PADS: SocialPadSpec[] = [
   {
     id: "email",
     label: "EMAIL / PING",
-    pos: [6.0, 0.03, 25.0],
+    pos: [10.5, 0.03, 41.0],
     color: "#f43f5e",
     href: "/contact",
     external: false,
@@ -75,7 +75,7 @@ const PROJECT_SLABS: ExhibitionSlabSpec[] = [
   {
     id: "proj-certiown",
     imageKey: "certiown",
-    pos: [29.5, 0, -9.2],
+    pos: [49.0, 0, -16.0],
     rotY: -0.6,
     eyebrow: "01 // SAAS PLATFORM",
     title: "CERTIOWN",
@@ -86,7 +86,7 @@ const PROJECT_SLABS: ExhibitionSlabSpec[] = [
   {
     id: "proj-sdetm",
     imageKey: "sdetm",
-    pos: [29.5, 0, 9.2],
+    pos: [49.0, 0, 16.0],
     rotY: -2.4,
     eyebrow: "02 // INTL CONF",
     title: "SDETM 2026",
@@ -97,7 +97,7 @@ const PROJECT_SLABS: ExhibitionSlabSpec[] = [
   {
     id: "proj-uba",
     imageKey: "uba",
-    pos: [36.5, 0, 12.2],
+    pos: [57.0, 0, 19.0],
     rotY: -Math.PI / 2,
     eyebrow: "03 // GOVT INITIATIVE",
     title: "UBA ICEM",
@@ -110,7 +110,7 @@ const PROJECT_SLABS: ExhibitionSlabSpec[] = [
 const CAREER_SLABS: ExhibitionSlabSpec[] = [
   {
     id: "car-iitb",
-    pos: [-29.5, 0, -9.2],
+    pos: [-49.0, 0, -16.0],
     rotY: 0.65,
     eyebrow: "MAY–DEC 2026 // CA-052915150550",
     title: "IITB TECHFEST #5",
@@ -120,7 +120,7 @@ const CAREER_SLABS: ExhibitionSlabSpec[] = [
   },
   {
     id: "car-gemini",
-    pos: [-29.5, 0, 9.2],
+    pos: [-49.0, 0, 16.0],
     rotY: 2.35,
     eyebrow: "TEAM GEMINI // GID 7979",
     title: "GOOGLE GSA",
@@ -130,7 +130,7 @@ const CAREER_SLABS: ExhibitionSlabSpec[] = [
   },
   {
     id: "car-council",
-    pos: [-36.5, 0, -12.2],
+    pos: [-57.0, 0, -19.0],
     rotY: Math.PI / 2,
     eyebrow: "AY 2025–26 // SR. NO 17",
     title: "TECH SECRETARY",
@@ -141,11 +141,11 @@ const CAREER_SLABS: ExhibitionSlabSpec[] = [
 ];
 
 export const BUILDING_COLLIDERS: BuildingColliderSpec[] = [
-  { pos: [0, 2.4, -38.5], halfExtents: [6.2, 2.4, 3.6] },
-  { pos: [38.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.4] },
-  { pos: [-38.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.6] },
-  { pos: [0, 2.6, 38.5], halfExtents: [5.8, 2.6, 3.5] },
-  { pos: [-15, 2.1, 41.5], halfExtents: [4.2, 2.1, 2.6] },
+  { pos: [0, 2.4, -62.5], halfExtents: [6.2, 2.4, 3.6] },
+  { pos: [62.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.4] },
+  { pos: [-62.5, 2.6, 0], halfExtents: [3.6, 2.6, 6.6] },
+  { pos: [0, 2.6, 62.5], halfExtents: [5.8, 2.6, 3.5] },
+  { pos: [-26, 2.1, 67.5], halfExtents: [4.2, 2.1, 2.6] },
   ...[...PROJECT_SLABS, ...CAREER_SLABS].map((s) => ({
     pos: [s.pos[0], 1.6, s.pos[2]] as [number, number, number],
     halfExtents: [1.6, 1.6, 1.6] as [number, number, number],

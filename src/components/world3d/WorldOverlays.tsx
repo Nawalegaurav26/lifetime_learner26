@@ -38,17 +38,17 @@ export interface MapMarkerSpec {
   category: "zone" | "activity";
 }
 
-const WORLD_HALF = 70;
+const WORLD_HALF = 120;
 const toPct = (v: number) => Math.max(4, Math.min(96, ((v + WORLD_HALF) / (WORLD_HALF * 2)) * 100));
 
 const ACTIVITY_PINS: MapMarkerSpec[] = [
-  { id: "lab", label: "Coding Lab", x: 29.5, z: -29.5, spawnPos: [22, 1.3, -22], color: "#06b6d4", category: "activity" },
-  { id: "bowling", label: "10-Pin Bowling", x: 18, z: -24, spawnPos: [18, 1.3, -17], color: "#fbbf24", category: "activity" },
-  { id: "whisper", label: "Whisper Lake", x: -27, z: -25, spawnPos: [-20, 1.3, -20], color: "#f97316", category: "activity" },
-  { id: "soccer", label: "Soccer Pitch", x: -23, z: 22.5, spawnPos: [-16, 1.3, 22.5], color: "#22c55e", category: "activity" },
-  { id: "explode", label: "Explode Yard", x: 25, z: 22, spawnPos: [16, 1.3, 18.5], color: "#ef4444", category: "activity" },
-  { id: "startgrid", label: "Pune GP Grid", x: 0, z: -55, spawnPos: [-8, 1.3, -55], color: "#f59e0b", category: "activity" },
-  { id: "core", label: "BCI & AI Core", x: 10, z: -10, spawnPos: [12, 1.3, -5], color: "#22d3ee", category: "activity" },
+  { id: "lab", label: "Coding Lab", x: 54, z: -48, spawnPos: [44, 1.3, -40], color: "#06b6d4", category: "activity" },
+  { id: "bowling", label: "10-Pin Bowling", x: 28, z: -30, spawnPos: [28, 1.3, -20], color: "#fbbf24", category: "activity" },
+  { id: "whisper", label: "Whisper Lake", x: -44, z: -42, spawnPos: [-30, 1.3, -30], color: "#f97316", category: "activity" },
+  { id: "soccer", label: "Soccer Pitch", x: -40, z: 32, spawnPos: [-28, 1.3, 32], color: "#22c55e", category: "activity" },
+  { id: "explode", label: "Explode Yard", x: 42, z: 36, spawnPos: [30, 1.3, 31], color: "#ef4444", category: "activity" },
+  { id: "startgrid", label: "Pune GP Grid", x: 0, z: -92, spawnPos: [-10, 1.3, -92], color: "#f59e0b", category: "activity" },
+  { id: "core", label: "BCI & AI Core", x: 16, z: -16, spawnPos: [16, 1.3, -8], color: "#22d3ee", category: "activity" },
 ];
 
 export function WorldMapModal({
@@ -75,7 +75,7 @@ export function WorldMapModal({
       >
         <div className="px-6 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2 text-amber-300 text-xs font-black uppercase tracking-widest">
-            <Compass size={16} /> Gaurav&apos;s Island Map (140m × 140m) — Click any pin to fast travel
+            <Compass size={16} /> Gaurav&apos;s Island Map (240m × 240m) — Click any pin to fast travel
           </div>
           <button type="button" onClick={onClose} className="p-1 text-slate-400 hover:text-white">
             <X size={18} />
@@ -88,24 +88,24 @@ export function WorldMapModal({
             <div className="absolute left-1/2 top-[11%] bottom-[11%] w-4 -translate-x-1/2 bg-slate-700/90" />
             <div className="absolute top-1/2 left-[11%] right-[11%] h-4 -translate-y-1/2 bg-slate-700/90" />
 
-            {/* Outer R=55m Race Circuit */}
+            {/* Outer R=92m Race Circuit */}
             <div
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[14px] border-slate-700/90 pointer-events-none"
-              style={{ width: "78.5%", height: "78.5%" }}
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[12px] border-slate-700/90 pointer-events-none"
+              style={{ width: "76.7%", height: "76.7%" }}
             />
             <div
               className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-amber-400/50 pointer-events-none"
-              style={{ width: "78.5%", height: "78.5%" }}
+              style={{ width: "76.7%", height: "76.7%" }}
             />
 
             {/* SW Pitch & NW Lake */}
             <div
               className="absolute rounded-full bg-sky-500/40 border border-sky-400/50 pointer-events-none"
-              style={{ left: "20%", top: "24%", width: "13%", height: "13%" }}
+              style={{ left: "25.6%", top: "26.8%", width: "8.8%", height: "8.8%" }}
             />
             <div
               className="absolute rounded bg-emerald-600/40 border border-emerald-400/50 pointer-events-none"
-              style={{ left: "26%", top: "61%", width: "12%", height: "9%" }}
+              style={{ left: "29.5%", top: "60.8%", width: "7.5%", height: "5%" }}
             />
 
             {/* Remaining Orbs */}

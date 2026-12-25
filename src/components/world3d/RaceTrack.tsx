@@ -10,26 +10,27 @@ export interface TrackColliderSpec {
   halfExtents: [number, number, number];
 }
 
-// Compact Outer Race Circuit: R = 50m to 60m (~345m lap), clean separation outside the +-38m campus!
-export const TRACK_RADIUS = 55;
-export const TRACK_INNER = 50;
-export const TRACK_OUTER = 60;
+// Spacious Outer Race Circuit: R = 86m to 98m (~578m lap), 24m+ green belt outside the +-62m campus!
+export const TRACK_RADIUS = 92;
+export const TRACK_INNER = 86;
+export const TRACK_OUTER = 98;
 
+// Boost pads staggered at 22.5° between checkpoints so they never overlap CP gates
 export const BOOST_PADS: { pos: [number, number, number]; rotY: number }[] = [
-  { pos: [55, 0.025, 0], rotY: 0 },
-  { pos: [-55, 0.025, 0], rotY: Math.PI },
-  { pos: [0, 0.025, 55], rotY: -Math.PI / 2 },
-  { pos: [38.9, 0.025, -38.9], rotY: Math.PI / 4 },
+  { pos: [85.0, 0.025, 35.2], rotY: Math.PI - Math.PI / 8 },
+  { pos: [-35.2, 0.025, 85.0], rotY: Math.PI - (5 * Math.PI) / 8 },
+  { pos: [-85.0, 0.025, -35.2], rotY: Math.PI + (7 * Math.PI) / 8 },
+  { pos: [35.2, 0.025, -85.0], rotY: Math.PI + (3 * Math.PI) / 8 },
 ];
 
 export const TRACK_COLLIDERS: TrackColliderSpec[] = [
-  { pos: [14, 2.2, -65], halfExtents: [7.5, 2.2, 3.0] },
-  { pos: [-14, 2.0, -65], halfExtents: [6.0, 2.0, 2.6] },
-  { pos: [0, 3.0, -64.5], halfExtents: [5.8, 3.0, 0.6] }, // Giant Leaderboard Billboard
-  { pos: [26, 0.9, -64], halfExtents: [3.4, 0.9, 1.3] },  // Winner Podium
-  { pos: [62.5, 2.0, -4], halfExtents: [0.8, 2.0, 1.8] }, // Speed Trap Radar Pylon
-  { pos: [0, 2.5, -49.5], halfExtents: [0.35, 2.5, 0.35] }, // Start Gantry inner post
-  { pos: [0, 2.5, -60.5], halfExtents: [0.35, 2.5, 0.35] }, // Start Gantry outer post
+  { pos: [16, 2.2, -104], halfExtents: [7.5, 2.2, 3.0] },
+  { pos: [-16, 2.0, -104], halfExtents: [6.0, 2.0, 2.6] },
+  { pos: [0, 3.0, -103.5], halfExtents: [5.8, 3.0, 0.6] }, // Giant Leaderboard Billboard
+  { pos: [30, 0.9, -103], halfExtents: [3.4, 0.9, 1.3] },  // Winner Podium
+  { pos: [101, 2.0, -6], halfExtents: [0.8, 2.0, 1.8] },    // Speed Trap Radar Pylon
+  { pos: [0, 2.5, -85.5], halfExtents: [0.35, 2.5, 0.35] }, // Start Gantry inner post
+  { pos: [0, 2.5, -98.5], halfExtents: [0.35, 2.5, 0.35] }, // Start Gantry outer post
 ];
 
 function createCheckeredTexture(): THREE.CanvasTexture {
@@ -56,7 +57,7 @@ function AIPaceDrone() {
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
-    const angle = -Math.PI / 2 - t * 0.24; // ~13.2 m/s pace rhythm clockwise
+    const angle = -Math.PI / 2 - t * 0.16; // ~14.7 m/s pace rhythm clockwise on R=92m
     if (droneRef.current) {
       droneRef.current.position.set(
         Math.cos(angle) * TRACK_RADIUS,
@@ -118,7 +119,7 @@ export function RaceTrack({
 
   const curbSegments = useMemo(() => {
     const segs: { x: number; z: number; angle: number; isRed: boolean }[] = [];
-    const count = 48;
+    const count = 72;
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2;
       segs.push({ x: Math.cos(a) * (TRACK_INNER + 0.3), z: Math.sin(a) * (TRACK_INNER + 0.3), angle: -a, isRed: i % 2 === 0 });
@@ -130,21 +131,21 @@ export function RaceTrack({
   return (
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} receiveShadow>
-        <ringGeometry args={[TRACK_INNER, TRACK_OUTER, 96]} />
+        <ringGeometry args={[TRACK_INNER, TRACK_OUTER, 128]} />
         <meshStandardMaterial color="#2a2f3d" roughness={0.86} metalness={0.05} />
       </mesh>
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 0]}>
-        <ringGeometry args={[TRACK_RADIUS - 0.14, TRACK_RADIUS + 0.14, 96]} />
+        <ringGeometry args={[TRACK_RADIUS - 0.16, TRACK_RADIUS + 0.16, 128]} />
         <meshBasicMaterial color="#fbbf24" transparent opacity={0.55} />
       </mesh>
 
-      {/* Connector Pit Roads from Campus (+-38m) out to Track (R=50m) */}
+      {/* Connector Pit Roads from Campus (+-62m) out to Track (R=86m) */}
       {[
-        { pos: [0, 0.009, -46] as [number, number, number], size: [7.5, 14] as [number, number] },
-        { pos: [0, 0.009, 46] as [number, number, number], size: [7.5, 14] as [number, number] },
-        { pos: [46, 0.009, 0] as [number, number, number], size: [14, 7.5] as [number, number] },
-        { pos: [-46, 0.009, 0] as [number, number, number], size: [14, 7.5] as [number, number] },
+        { pos: [0, 0.009, -76] as [number, number, number], size: [8.0, 24] as [number, number] },
+        { pos: [0, 0.009, 76] as [number, number, number], size: [8.0, 24] as [number, number] },
+        { pos: [76, 0.009, 0] as [number, number, number], size: [24, 8.0] as [number, number] },
+        { pos: [-76, 0.009, 0] as [number, number, number], size: [24, 8.0] as [number, number] },
       ].map((conn, idx) => (
         <mesh key={`conn-${idx}`} rotation={[-Math.PI / 2, 0, 0]} position={conn.pos} receiveShadow>
           <planeGeometry args={conn.size} />
@@ -160,22 +161,22 @@ export function RaceTrack({
       ))}
 
       <mesh position={[0, 0.022, -TRACK_RADIUS]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}>
-        <planeGeometry args={[9.4, 2.4]} />
+        <planeGeometry args={[11.4, 2.6]} />
         <meshBasicMaterial map={checkeredTex} />
       </mesh>
 
       {/* Start / Finish Gantry Truss & 3-2-1-GO F1 Lights */}
       <group position={[0, 0, -TRACK_RADIUS]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh position={[-5.5, 2.5, 0]} castShadow>
+        <mesh position={[-6.5, 2.5, 0]} castShadow>
           <cylinderGeometry args={[0.22, 0.28, 5.0, 10]} />
           <meshStandardMaterial color="#1e293b" metalness={0.6} />
         </mesh>
-        <mesh position={[5.5, 2.5, 0]} castShadow>
+        <mesh position={[6.5, 2.5, 0]} castShadow>
           <cylinderGeometry args={[0.22, 0.28, 5.0, 10]} />
           <meshStandardMaterial color="#1e293b" metalness={0.6} />
         </mesh>
         <mesh position={[0, 5.0, 0]} castShadow>
-          <boxGeometry args={[11.4, 0.72, 0.65]} />
+          <boxGeometry args={[13.4, 0.72, 0.65]} />
           <meshStandardMaterial color="#0f172a" metalness={0.5} />
         </mesh>
         {[-2.2, 0, 2.2].map((lx, idx) => {
@@ -215,8 +216,8 @@ export function RaceTrack({
         </group>
       ))}
 
-      {/* Giant Physical 3D Trackside Leaderboard Billboard [0, 0, -64.5] */}
-      <group position={[0, 0, -64.5]}>
+      {/* Giant Physical 3D Trackside Leaderboard Billboard [0, 0, -103.5] */}
+      <group position={[0, 0, -103.5]}>
         <mesh position={[-4.2, 2.1, 0]} castShadow>
           <cylinderGeometry args={[0.22, 0.28, 4.2, 10]} />
           <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.3} />
@@ -241,8 +242,8 @@ export function RaceTrack({
         </mesh>
       </group>
 
-      {/* 1st / 2nd / 3rd Winner's Podium [26, 0, -64] */}
-      <group position={[26, 0, -64]}>
+      {/* 1st / 2nd / 3rd Winner's Podium [30, 0, -103] */}
+      <group position={[30, 0, -103]}>
         <mesh position={[0, 0.75, 0]} castShadow receiveShadow>
           <boxGeometry args={[2.2, 1.5, 2.2]} />
           <meshStandardMaterial color="#f59e0b" roughness={0.4} metalness={0.3} />
@@ -262,8 +263,8 @@ export function RaceTrack({
         </mesh>
       </group>
 
-      {/* Trackside Speed Trap Radar Pylon [62.5, 0, -4] */}
-      <group position={[62.5, 0, -4]} rotation={[0, -Math.PI / 2, 0]}>
+      {/* Trackside Speed Trap Radar Pylon [101, 0, -6] */}
+      <group position={[101, 0, -6]} rotation={[0, -Math.PI / 2, 0]}>
         <mesh position={[0, 1.3, 0]} castShadow>
           <cylinderGeometry args={[0.16, 0.22, 2.6, 10]} />
           <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.35} />
@@ -283,8 +284,8 @@ export function RaceTrack({
         </mesh>
       </group>
 
-      {/* Grandstand Bleachers [14, 0, -65] */}
-      <group position={[14, 0, -65]}>
+      {/* Grandstand Bleachers [16, 0, -104] */}
+      <group position={[16, 0, -104]}>
         <mesh position={[0, 0.6, 1.2]} castShadow receiveShadow>
           <boxGeometry args={[14.5, 1.2, 1.8]} />
           <meshStandardMaterial color="#f6eee3" roughness={0.75} />
@@ -303,8 +304,8 @@ export function RaceTrack({
         </mesh>
       </group>
 
-      {/* Pit Stop Garage [-14, 0, -65] */}
-      <group position={[-14, 0, -65]}>
+      {/* Pit Stop Garage [-16, 0, -104] */}
+      <group position={[-16, 0, -104]}>
         <mesh position={[0, 2.0, 0]} castShadow receiveShadow>
           <boxGeometry args={[11.6, 4.0, 5.0]} />
           <meshStandardMaterial color="#1e293b" roughness={0.55} metalness={0.35} />

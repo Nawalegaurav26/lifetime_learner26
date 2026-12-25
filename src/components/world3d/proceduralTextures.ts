@@ -59,7 +59,7 @@ export function createWarmTerrainTexture(theme: WorldThemeConfig): THREE.CanvasT
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(18, 18);
+  tex.repeat.set(30, 30);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }

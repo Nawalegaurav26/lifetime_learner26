@@ -22,39 +22,39 @@ export const RACE_CHECKPOINTS: { id: number; pos: [number, number, number]; rotY
   });
 
 export const ACTIVITY_TRIGGERS = {
-  computerLab: { pos: [23.5, 0, -23.5] as [number, number, number], radius: 4.5 },
-  bonfire: { pos: [-22, 0, -22] as [number, number, number], radius: 4.5 },
-  house: { pos: [-34.0, 0, 28.6] as [number, number, number], radius: 3.2 },
-  explodePad: { pos: [19.5, 0, 18.5] as [number, number, number], radius: 2.3 },
-  rebuildPad: { pos: [19.5, 0, 24.5] as [number, number, number], radius: 2.1 },
-  resetPinsPad: { pos: [14.5, 0, -19.5] as [number, number, number], radius: 2.1 },
-  corePad: { pos: [10.0, 0, -7.8] as [number, number, number], radius: 2.2 },
+  computerLab: { pos: [47.0, 0, -42.0] as [number, number, number], radius: 4.5 },
+  bonfire: { pos: [-32.0, 0, -32.0] as [number, number, number], radius: 4.5 },
+  house: { pos: [-46.5, 0, 46.5] as [number, number, number], radius: 3.6 },
+  explodePad: { pos: [33.0, 0, 31.0] as [number, number, number], radius: 2.4 },
+  rebuildPad: { pos: [33.0, 0, 39.0] as [number, number, number], radius: 2.2 },
+  resetPinsPad: { pos: [23.5, 0, -23.5] as [number, number, number], radius: 2.2 },
+  corePad: { pos: [16.0, 0, -12.0] as [number, number, number], radius: 2.3 },
 };
 
 // Aerial Stunt Rings aligned cleanly with the 4 Stunt Ramps
 export const AERIAL_HOOPS: { id: string; pos: [number, number, number]; rotY: number; color: string }[] = [
-  { id: "hoop-1", pos: [12, 2.7, -25.8], rotY: 0, color: "#0ea5e9" },
-  { id: "hoop-2", pos: [-12, 2.7, -25.8], rotY: 0, color: "#6366f1" },
-  { id: "hoop-3", pos: [9.2, 2.7, 12], rotY: Math.PI / 2, color: "#10b981" },
-  { id: "hoop-4", pos: [-16, 2.7, 17.5], rotY: 0, color: "#f59e0b" },
+  { id: "hoop-1", pos: [20, 2.7, -39.8], rotY: 0, color: "#0ea5e9" },
+  { id: "hoop-2", pos: [-20, 2.7, -39.8], rotY: 0, color: "#6366f1" },
+  { id: "hoop-3", pos: [16.2, 2.7, 20], rotY: Math.PI / 2, color: "#10b981" },
+  { id: "hoop-4", pos: [-22, 2.7, 25.5], rotY: 0, color: "#f59e0b" },
 ];
 
 export const GOAL_BOX = {
-  xMin: -31.8,
-  xMax: -29.2,
-  zCenter: 22.5,
-  zHalf: 2.5,
+  xMin: -52.0,
+  xMax: -49.0,
+  zCenter: 32.0,
+  zHalf: 2.7,
 };
 
 export const ACTIVITY_COLLIDERS: ActivityCollider[] = [
-  { pos: [29.5, 2.2, -29.5], halfExtents: [4.6, 2.2, 3.4] },
-  { pos: [-27.5, 2.2, 33.2], halfExtents: [4.2, 2.2, 3.2] },
-  { pos: [-25, 0.5, -25], halfExtents: [0.9, 0.5, 0.9] },
-  { pos: [-29.6, 1.3, 20.0], halfExtents: [0.22, 1.3, 0.22] },
-  { pos: [-29.6, 1.3, 25.0], halfExtents: [0.22, 1.3, 0.22] },
-  { pos: [-31.0, 1.3, 22.5], halfExtents: [0.22, 1.3, 2.6] },
-  { pos: [-9.5, 1.4, 8.5], halfExtents: [2.1, 1.4, 0.4] },
-  { pos: [10.0, 1.5, -10.5], halfExtents: [1.1, 1.5, 1.1] }, // AI System Core Pedestal
+  { pos: [54.0, 2.2, -48.0], halfExtents: [4.6, 2.2, 3.4] },
+  { pos: [-54.0, 2.2, 52.0], halfExtents: [4.2, 2.2, 3.2] },
+  { pos: [-36.0, 0.5, -36.0], halfExtents: [0.9, 0.5, 0.9] },
+  { pos: [-49.5, 1.3, 29.4], halfExtents: [0.22, 1.3, 0.22] },
+  { pos: [-49.5, 1.3, 34.6], halfExtents: [0.22, 1.3, 0.22] },
+  { pos: [-51.0, 1.3, 32.0], halfExtents: [0.22, 1.3, 2.8] },
+  { pos: [-15.5, 1.4, 14.5], halfExtents: [2.1, 1.4, 0.4] },
+  { pos: [16.0, 1.5, -16.0], halfExtents: [1.1, 1.5, 1.1] }, // AI System Core Pedestal
 ];
 
 function AnimatedBonfire({ position }: { position: [number, number, number] }) {
@@ -130,7 +130,7 @@ function SystemCorePedestal({ pings, isNight }: { pings: number; isNight: boolea
 
   return (
     <>
-      <group position={[10.0, 0, -10.5]}>
+      <group position={[16.0, 0, -16.0]}>
         <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.9, 1.15, 1.1, 14]} />
           <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.35} />
@@ -235,8 +235,8 @@ export function WorldActivities({
         </group>
       ))}
 
-      {/* 1. NE COMPUTER LAB [29.5, 0, -29.5] */}
-      <group position={[29.5, 0, -29.5]}>
+      {/* 1. NE COMPUTER LAB [54, 0, -48] */}
+      <group position={[54, 0, -48]}>
         <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
           <boxGeometry args={[9.6, 0.4, 7.2]} />
           <meshStandardMaterial color="#f6eee3" roughness={0.8} />
@@ -271,33 +271,33 @@ export function WorldActivities({
           />
         </mesh>
       </group>
-      <group position={[23.5, 0.03, -23.5]}>
+      <group position={[47, 0.03, -42]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[3.0, 3.5, 36]} />
           <meshBasicMaterial color="#06b6d4" transparent opacity={0.9} />
         </mesh>
       </group>
 
-      {/* 2. NW LAKESIDE BONFIRE & WHISPERS CAMP [-25, 0, -25] */}
-      <group position={[-33, 0, -29]}>
+      {/* 2. NW LAKESIDE BONFIRE & WHISPERS CAMP [-36, 0, -36] */}
+      <group position={[-48, 0, -45]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]} receiveShadow>
-          <circleGeometry args={[8.5, 40]} />
+          <circleGeometry args={[10.5, 48]} />
           <meshPhysicalMaterial color="#0284c7" roughness={0.06} metalness={0.15} clearcoat={1} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]}>
-          <ringGeometry args={[8.2, 9.4, 40]} />
+          <ringGeometry args={[10.2, 11.6, 48]} />
           <meshStandardMaterial color="#d6b384" roughness={0.9} />
         </mesh>
-        <mesh position={[6.5, 0.22, -2]} castShadow receiveShadow>
-          <boxGeometry args={[5.0, 0.22, 2.2]} />
+        <mesh position={[8.2, 0.22, -2.5]} castShadow receiveShadow>
+          <boxGeometry args={[5.4, 0.22, 2.4]} />
           <meshStandardMaterial color="#78350f" roughness={0.85} />
         </mesh>
       </group>
-      <AnimatedBonfire position={[-25, 0, -25]} />
+      <AnimatedBonfire position={[-36, 0, -36]} />
       {[
-        [-22.5, -26.5],
-        [-27.5, -23.0],
-        [-26.5, -27.5],
+        [-33.5, -38.0],
+        [-38.8, -34.0],
+        [-38.0, -39.0],
       ].map(([wx, wz], idx) => (
         <group key={`whisper-${idx}`} position={[wx, 0, wz]}>
           <mesh position={[0, 0.25, 0]} castShadow>
@@ -310,7 +310,7 @@ export function WorldActivities({
           </mesh>
         </group>
       ))}
-      <group position={[-22, 0.03, -22]}>
+      <group position={[-32, 0.03, -32]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[2.8, 3.3, 36]} />
           <meshBasicMaterial color="#f97316" transparent opacity={0.85} />
@@ -321,8 +321,8 @@ export function WorldActivities({
         </mesh>
       </group>
 
-      {/* 3. SW CHILL VILLA [-27.5, 0, 33.2] */}
-      <group position={[-27.5, 0, 33.2]}>
+      {/* 3. SW CHILL VILLA [-54, 0, 52] */}
+      <group position={[-54, 0, 52]}>
         <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
           <boxGeometry args={[8.4, 0.36, 6.4]} />
           <meshStandardMaterial color="#f6eee3" roughness={0.8} />
@@ -357,29 +357,29 @@ export function WorldActivities({
           />
         </mesh>
       </group>
-      <group position={[-34.0, 0.03, 28.6]}>
+      <group position={[-46.5, 0.03, 46.5]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[2.4, 2.9, 36]} />
+          <ringGeometry args={[2.6, 3.1, 36]} />
           <meshBasicMaterial color="#f59e0b" transparent opacity={0.85} />
         </mesh>
       </group>
 
-      {/* 3A. SW MINI FOOTBALL PITCH & GOALPOST [-23, 0, 22.5] */}
-      <group position={[-23, 0.015, 22.5]}>
+      {/* 3A. SW MINI FOOTBALL PITCH & GOALPOST [-40, 0, 32] */}
+      <group position={[-40, 0.015, 32]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[14.5, 9.6]} />
+          <planeGeometry args={[18.0, 11.6]} />
           <meshStandardMaterial color="#15803d" roughness={0.88} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
-          <planeGeometry args={[0.16, 9.2]} />
+          <planeGeometry args={[0.18, 11.2]} />
           <meshBasicMaterial color="#ffffff" transparent opacity={0.85} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
-          <ringGeometry args={[1.6, 1.76, 32]} />
+          <ringGeometry args={[1.9, 2.08, 32]} />
           <meshBasicMaterial color="#ffffff" transparent opacity={0.85} />
         </mesh>
       </group>
-      <group position={[-29.6, 0, 22.5]}>
+      <group position={[-49.5, 0, 32]}>
         <mesh position={[0, 1.3, -2.5]} castShadow>
           <cylinderGeometry args={[0.12, 0.14, 2.6, 10]} />
           <meshStandardMaterial color="#ffffff" metalness={0.4} roughness={0.3} />
@@ -406,8 +406,8 @@ export function WorldActivities({
         </mesh>
       </group>
 
-      {/* 3B. NE 10-PIN BOWLING ALLEY [18, 0, -24] + RESET PAD [14.5, 0, -19.5] */}
-      <group position={[18, 0.016, -24]}>
+      {/* 3B. NE 10-PIN BOWLING ALLEY [28, 0, -30] + RESET PAD [23.5, 0, -23.5] */}
+      <group position={[28, 0.016, -30]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[5.8, 14]} />
           <meshStandardMaterial color="#d97706" roughness={0.35} metalness={0.1} />
@@ -417,7 +417,7 @@ export function WorldActivities({
           <meshBasicMaterial map={textures.bowlingLabel} transparent />
         </mesh>
       </group>
-      <group position={[14.5, 0.03, -19.5]}>
+      <group position={[23.5, 0.03, -23.5]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[1.6, 1.95, 28]} />
           <meshBasicMaterial color="#fbbf24" transparent opacity={0.9} />
@@ -429,7 +429,7 @@ export function WorldActivities({
       </group>
 
       {/* 3C. SE EXPLODE & REBUILD PRESSURE PLATES */}
-      <group position={[19.5, 0.04, 18.5]}>
+      <group position={[33, 0.04, 31]}>
         <mesh castShadow receiveShadow>
           <cylinderGeometry args={[2.1, 2.3, 0.14, 24]} />
           <meshStandardMaterial
@@ -443,7 +443,7 @@ export function WorldActivities({
           <meshBasicMaterial map={textures.explodePad} transparent />
         </mesh>
       </group>
-      <group position={[19.5, 0.04, 24.5]}>
+      <group position={[33, 0.04, 39]}>
         <mesh castShadow receiveShadow>
           <cylinderGeometry args={[1.8, 2.0, 0.14, 24]} />
           <meshStandardMaterial color="#0284c7" emissive="#0ea5e9" emissiveIntensity={0.4} />
@@ -454,8 +454,8 @@ export function WorldActivities({
         </mesh>
       </group>
 
-      {/* 3D. BEHIND THE BUILD STACK MONOLITH [-9.5, 0, 8.5] */}
-      <group position={[-9.5, 0, 8.5]} rotation={[0, 0.72, 0]}>
+      {/* 3D. BEHIND THE BUILD STACK MONOLITH [-15.5, 0, 14.5] */}
+      <group position={[-15.5, 0, 14.5]} rotation={[0, 0.72, 0]}>
         <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
           <boxGeometry args={[4.4, 0.4, 1.0]} />
           <meshStandardMaterial color="#1e293b" />

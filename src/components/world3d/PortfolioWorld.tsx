@@ -93,75 +93,75 @@ interface TeleportSpec {
   yaw?: number;
 }
 
-const WORLD_HALF = 70;
+const WORLD_HALF = 120;
 // Car spawns elevated slightly (y = 3.2m) so it drops briskly onto suspension springs on launch!
-const SPAWN_POS: [number, number, number] = [0, 3.2, 9.5];
-const RESET_POS: [number, number, number] = [0, 1.2, 9.5];
-const SOCCER_START: [number, number, number] = [-21.5, 0.9, 22.5];
+const SPAWN_POS: [number, number, number] = [0, 3.2, 12.0];
+const RESET_POS: [number, number, number] = [0, 1.2, 12.0];
+const SOCCER_START: [number, number, number] = [-38.0, 0.9, 32.0];
 
 const COLLECTIBLE_ORBS: { id: string; position: [number, number, number] }[] = [
-  { id: "orb-1", position: [0, 1.3, -18] },
-  { id: "orb-2", position: [18, 1.3, 0] },
-  { id: "orb-3", position: [-18, 1.3, 0] },
-  { id: "orb-4", position: [0, 1.3, 18] },
-  { id: "orb-5", position: [24, 1.3, -19] },
-  { id: "orb-6", position: [-20, 1.3, -20] },
+  { id: "orb-1", position: [0, 1.3, -28] },
+  { id: "orb-2", position: [28, 1.3, 0] },
+  { id: "orb-3", position: [-28, 1.3, 0] },
+  { id: "orb-4", position: [0, 1.3, 28] },
+  { id: "orb-5", position: [40, 1.3, -34] },
+  { id: "orb-6", position: [-38, 1.3, -32] },
   { id: "orb-7", position: [TRACK_RADIUS, 1.3, 0] },
   { id: "orb-8", position: [-TRACK_RADIUS, 1.3, 0] },
 ];
 
 const BOWLING_PINS: DynamicPropSpec[] = [
-  { id: "pin-1", type: "pin", position: [18.0, 0.65, -24.2], color: "#f8fafc" },
-  { id: "pin-2", type: "pin", position: [17.4, 0.65, -25.3], color: "#f8fafc" },
-  { id: "pin-3", type: "pin", position: [18.6, 0.65, -25.3], color: "#f8fafc" },
-  { id: "pin-4", type: "pin", position: [16.8, 0.65, -26.4], color: "#f8fafc" },
-  { id: "pin-5", type: "pin", position: [18.0, 0.65, -26.4], color: "#f8fafc" },
-  { id: "pin-6", type: "pin", position: [19.2, 0.65, -26.4], color: "#f8fafc" },
-  { id: "pin-7", type: "pin", position: [16.2, 0.65, -27.5], color: "#f8fafc" },
-  { id: "pin-8", type: "pin", position: [17.4, 0.65, -27.5], color: "#f8fafc" },
-  { id: "pin-9", type: "pin", position: [18.6, 0.65, -27.5], color: "#f8fafc" },
-  { id: "pin-10", type: "pin", position: [19.8, 0.65, -27.5], color: "#f8fafc" },
+  { id: "pin-1", type: "pin", position: [28.0, 0.65, -30.2], color: "#f8fafc" },
+  { id: "pin-2", type: "pin", position: [27.4, 0.65, -31.3], color: "#f8fafc" },
+  { id: "pin-3", type: "pin", position: [28.6, 0.65, -31.3], color: "#f8fafc" },
+  { id: "pin-4", type: "pin", position: [26.8, 0.65, -32.4], color: "#f8fafc" },
+  { id: "pin-5", type: "pin", position: [28.0, 0.65, -32.4], color: "#f8fafc" },
+  { id: "pin-6", type: "pin", position: [29.2, 0.65, -32.4], color: "#f8fafc" },
+  { id: "pin-7", type: "pin", position: [26.2, 0.65, -33.5], color: "#f8fafc" },
+  { id: "pin-8", type: "pin", position: [27.4, 0.65, -33.5], color: "#f8fafc" },
+  { id: "pin-9", type: "pin", position: [28.6, 0.65, -33.5], color: "#f8fafc" },
+  { id: "pin-10", type: "pin", position: [29.8, 0.65, -33.5], color: "#f8fafc" },
 ];
 
 const LETTER_BLOCKS: DynamicPropSpec[] = [
-  { id: "let-1", type: "letter", position: [-4.5, 0.6, -13.5], color: "#0ea5e9", label: "G" },
-  { id: "let-2", type: "letter", position: [-2.7, 0.6, -13.5], color: "#22d3ee", label: "A" },
-  { id: "let-3", type: "letter", position: [-0.9, 0.6, -13.5], color: "#6366f1", label: "U" },
-  { id: "let-4", type: "letter", position: [0.9, 0.6, -13.5], color: "#8b5cf6", label: "R" },
-  { id: "let-5", type: "letter", position: [2.7, 0.6, -13.5], color: "#10b981", label: "A" },
-  { id: "let-6", type: "letter", position: [4.5, 0.6, -13.5], color: "#f59e0b", label: "V" },
+  { id: "let-1", type: "letter", position: [-4.75, 0.6, -21.0], color: "#0ea5e9", label: "G" },
+  { id: "let-2", type: "letter", position: [-2.85, 0.6, -21.0], color: "#22d3ee", label: "A" },
+  { id: "let-3", type: "letter", position: [-0.95, 0.6, -21.0], color: "#6366f1", label: "U" },
+  { id: "let-4", type: "letter", position: [0.95, 0.6, -21.0], color: "#8b5cf6", label: "R" },
+  { id: "let-5", type: "letter", position: [2.85, 0.6, -21.0], color: "#10b981", label: "A" },
+  { id: "let-6", type: "letter", position: [4.75, 0.6, -21.0], color: "#f59e0b", label: "V" },
 ];
 
 const DOMINO_BLOCKS: DynamicPropSpec[] = Array.from({ length: 6 }, (_, i) => ({
   id: `dom-${i + 1}`,
   type: "domino" as const,
-  position: [8.2 + i * 1.15, 0.9, 10.2 + i * 1.15] as [number, number, number],
+  position: [13.5 + i * 1.5, 0.9, 14.5 + i * 1.5] as [number, number, number],
   rotY: -Math.PI / 4,
   color: i % 2 === 0 ? "#38bdf8" : "#f8fafc",
 }));
 
 const DEMOLITION_PROPS: DynamicPropSpec[] = [
-  { id: "bomb-1", type: "bomb", position: [23.8, 0.55, 22.0], color: "#f59e0b" },
-  { id: "bomb-2", type: "bomb", position: [25.0, 0.55, 22.0], color: "#22d3ee" },
-  { id: "bomb-3", type: "bomb", position: [26.2, 0.55, 22.0], color: "#f59e0b" },
-  { id: "bomb-4", type: "bomb", position: [24.4, 1.65, 22.0], color: "#6366f1" },
-  { id: "bomb-5", type: "bomb", position: [25.6, 1.65, 22.0], color: "#f43f5e" },
-  { id: "bomb-6", type: "bomb", position: [25.0, 2.75, 22.0], color: "#facc15" },
-  { id: "bomb-7", type: "bomb", position: [24.4, 0.55, 23.6], color: "#22d3ee" },
-  { id: "bomb-8", type: "bomb", position: [25.6, 0.55, 23.6], color: "#f59e0b" },
-  { id: "barrel-1", type: "barrel", position: [22.8, 0.6, 20.6], color: "#ef4444" },
-  { id: "barrel-2", type: "barrel", position: [25.0, 0.6, 20.4], color: "#ef4444" },
-  { id: "barrel-3", type: "barrel", position: [27.2, 0.6, 20.8], color: "#ef4444" },
+  { id: "bomb-1", type: "bomb", position: [40.8, 0.55, 36.0], color: "#f59e0b" },
+  { id: "bomb-2", type: "bomb", position: [42.0, 0.55, 36.0], color: "#22d3ee" },
+  { id: "bomb-3", type: "bomb", position: [43.2, 0.55, 36.0], color: "#f59e0b" },
+  { id: "bomb-4", type: "bomb", position: [41.4, 1.65, 36.0], color: "#6366f1" },
+  { id: "bomb-5", type: "bomb", position: [42.6, 1.65, 36.0], color: "#f43f5e" },
+  { id: "bomb-6", type: "bomb", position: [42.0, 2.75, 36.0], color: "#facc15" },
+  { id: "bomb-7", type: "bomb", position: [41.4, 0.55, 37.8], color: "#22d3ee" },
+  { id: "bomb-8", type: "bomb", position: [42.6, 0.55, 37.8], color: "#f59e0b" },
+  { id: "barrel-1", type: "barrel", position: [39.2, 0.6, 33.8], color: "#ef4444" },
+  { id: "barrel-2", type: "barrel", position: [42.0, 0.6, 33.5], color: "#ef4444" },
+  { id: "barrel-3", type: "barrel", position: [44.8, 0.6, 34.0], color: "#ef4444" },
 ];
 
-// Knockable light park fence panels framing SW Pitch (folio-2025 Fences inspired)
+// Knockable light park fence panels framing SW Pitch [-40, 32] (folio-2025 Fences inspired)
 const PARK_FENCES: DynamicPropSpec[] = [
-  { id: "fence-1", type: "fence", position: [-20.0, 0.4, 17.5], color: "#f8fafc" },
-  { id: "fence-2", type: "fence", position: [-23.0, 0.4, 17.5], color: "#f8fafc" },
-  { id: "fence-3", type: "fence", position: [-26.0, 0.4, 17.5], color: "#f8fafc" },
-  { id: "fence-4", type: "fence", position: [-20.0, 0.4, 27.5], color: "#f8fafc" },
-  { id: "fence-5", type: "fence", position: [-23.0, 0.4, 27.5], color: "#f8fafc" },
-  { id: "fence-6", type: "fence", position: [-26.0, 0.4, 27.5], color: "#f8fafc" },
+  { id: "fence-1", type: "fence", position: [-35.5, 0.4, 25.5], color: "#f8fafc" },
+  { id: "fence-2", type: "fence", position: [-40.0, 0.4, 25.5], color: "#f8fafc" },
+  { id: "fence-3", type: "fence", position: [-44.5, 0.4, 25.5], color: "#f8fafc" },
+  { id: "fence-4", type: "fence", position: [-35.5, 0.4, 38.5], color: "#f8fafc" },
+  { id: "fence-5", type: "fence", position: [-40.0, 0.4, 38.5], color: "#f8fafc" },
+  { id: "fence-6", type: "fence", position: [-44.5, 0.4, 38.5], color: "#f8fafc" },
 ];
 
 const DYNAMIC_PROPS: DynamicPropSpec[] = [
@@ -170,20 +170,20 @@ const DYNAMIC_PROPS: DynamicPropSpec[] = [
   ...DOMINO_BLOCKS,
   ...DEMOLITION_PROPS,
   ...PARK_FENCES,
-  { id: "c1", type: "crate", position: [9.0, 0.55, -17.5], color: "#22d3ee" },
-  { id: "c2", type: "crate", position: [10.1, 0.55, -17.5], color: "#6366f1" },
-  { id: "c3", type: "crate", position: [9.55, 1.65, -17.5], color: "#22d3ee" },
-  { id: "c4", type: "crate", position: [-9.0, 0.55, 15.5], color: "#f43f5e" },
-  { id: "c5", type: "crate", position: [-10.1, 0.55, 15.5], color: "#22d3ee" },
-  { id: "c6", type: "crate", position: [-9.55, 1.65, 15.5], color: "#f43f5e" },
-  { id: "k1", type: "cone", position: [-3.5, 0.45, -16.5], color: "#f97316" },
-  { id: "k2", type: "cone", position: [3.5, 0.45, -16.5], color: "#f97316" },
-  { id: "k3", type: "cone", position: [-3.5, 0.45, 16.5], color: "#f97316" },
-  { id: "k4", type: "cone", position: [3.5, 0.45, 16.5], color: "#f97316" },
-  { id: "k5", type: "cone", position: [16.5, 0.45, -3.5], color: "#f97316" },
-  { id: "k6", type: "cone", position: [16.5, 0.45, 3.5], color: "#f97316" },
-  { id: "k7", type: "cone", position: [-16.5, 0.45, -3.5], color: "#f97316" },
-  { id: "k8", type: "cone", position: [-16.5, 0.45, 3.5], color: "#f97316" },
+  { id: "c1", type: "crate", position: [12.0, 0.55, -28.0], color: "#22d3ee" },
+  { id: "c2", type: "crate", position: [13.2, 0.55, -28.0], color: "#6366f1" },
+  { id: "c3", type: "crate", position: [12.6, 1.65, -28.0], color: "#22d3ee" },
+  { id: "c4", type: "crate", position: [-12.0, 0.55, 25.0], color: "#f43f5e" },
+  { id: "c5", type: "crate", position: [-13.2, 0.55, 25.0], color: "#22d3ee" },
+  { id: "c6", type: "crate", position: [-12.6, 1.65, 25.0], color: "#f43f5e" },
+  { id: "k1", type: "cone", position: [-5.0, 0.45, -27.5], color: "#f97316" },
+  { id: "k2", type: "cone", position: [5.0, 0.45, -27.5], color: "#f97316" },
+  { id: "k3", type: "cone", position: [-5.0, 0.45, 27.5], color: "#f97316" },
+  { id: "k4", type: "cone", position: [5.0, 0.45, 27.5], color: "#f97316" },
+  { id: "k5", type: "cone", position: [27.5, 0.45, -5.0], color: "#f97316" },
+  { id: "k6", type: "cone", position: [27.5, 0.45, 5.0], color: "#f97316" },
+  { id: "k7", type: "cone", position: [-27.5, 0.45, -5.0], color: "#f97316" },
+  { id: "k8", type: "cone", position: [-27.5, 0.45, 5.0], color: "#f97316" },
 ];
 
 const TOTAL_SMASHABLE = DYNAMIC_PROPS.filter(
@@ -191,19 +191,21 @@ const TOTAL_SMASHABLE = DYNAMIC_PROPS.filter(
 ).length;
 
 const BOULDERS: { pos: [number, number]; radius: number }[] = [
-  { pos: [-14, -22], radius: 1.1 },
-  { pos: [14, 22], radius: 1.05 },
-  { pos: [-38, -32], radius: 1.35 },
-  { pos: [38, 34], radius: 1.35 },
-  { pos: [-45, 8], radius: 1.4 },
-  { pos: [45, -8], radius: 1.4 },
+  { pos: [-22, -34], radius: 1.2 },
+  { pos: [22, 34], radius: 1.15 },
+  { pos: [-64, -22], radius: 1.45 },
+  { pos: [64, 58], radius: 1.45 },
+  { pos: [-74, 14], radius: 1.5 },
+  { pos: [74, -14], radius: 1.5 },
+  { pos: [-98, -96], radius: 1.65 },
+  { pos: [98, 96], radius: 1.65 },
 ];
 
 const STREET_LAMPS: [number, number][] = [
-  [-4.6, -15], [4.6, -44],
-  [-4.6, 15], [4.6, 44],
-  [15, -4.6], [44, 4.6],
-  [-15, 4.6], [-44, -4.6],
+  [-5.5, -24], [5.5, -74],
+  [-5.5, 24], [5.5, 74],
+  [24, -5.5], [74, 5.5],
+  [-24, 5.5], [-74, -5.5],
 ];
 
 const RAMPS: {
@@ -212,10 +214,10 @@ const RAMPS: {
   size: [number, number, number];
   color: string;
 }[] = [
-  { pos: [12, 0.44, -32], rot: [0.13, 0, 0], size: [5.5, 0.34, 9.5], color: "#0ea5e9" },
-  { pos: [-12, 0.44, -32], rot: [0.13, 0, 0], size: [5.5, 0.34, 9.5], color: "#6366f1" },
-  { pos: [15, 0.44, 12], rot: [0, 0, -0.13], size: [8.5, 0.34, 5.2], color: "#10b981" },
-  { pos: [-16, 0.44, 12], rot: [0.13, 0, 0], size: [5.2, 0.34, 8.0], color: "#f59e0b" },
+  { pos: [20, 0.44, -46], rot: [0.13, 0, 0], size: [5.8, 0.34, 9.8], color: "#0ea5e9" },
+  { pos: [-20, 0.44, -46], rot: [0.13, 0, 0], size: [5.8, 0.34, 9.8], color: "#6366f1" },
+  { pos: [22, 0.44, 20], rot: [0, 0, -0.13], size: [8.8, 0.34, 5.5], color: "#10b981" },
+  { pos: [-22, 0.44, 20], rot: [0.13, 0, 0], size: [5.5, 0.34, 8.4], color: "#f59e0b" },
 ];
 
 const WHEEL_COORDS: [number, number, number][] = [
@@ -426,12 +428,12 @@ function RapierPhysicsScene({
 
   const asphaltTex = useMemo(() => {
     const t = createAsphaltTexture();
-    t.repeat.set(1, 18);
+    t.repeat.set(1, 30);
     return t;
   }, []);
   const asphaltCrossTex = useMemo(() => {
     const t = createAsphaltTexture();
-    t.repeat.set(18, 1);
+    t.repeat.set(30, 1);
     return t;
   }, []);
   const terrainTex = useMemo(() => createWarmTerrainTexture(theme), [theme]);
@@ -459,7 +461,7 @@ function RapierPhysicsScene({
     world.timestep = FIXED_DT;
 
     world.createCollider(
-      RAPIER.ColliderDesc.cuboid(140, 2, 140)
+      RAPIER.ColliderDesc.cuboid(240, 2, 240)
         .setTranslation(0, -2, 0)
         .setFriction(0.0)
         .setRestitution(0.05)
@@ -478,10 +480,10 @@ function RapierPhysicsScene({
     });
 
     [
-      [-6.0, -6.0],
-      [6.0, -6.0],
-      [-6.0, 6.0],
-      [6.0, 6.0],
+      [-8.5, -8.5],
+      [8.5, -8.5],
+      [-8.5, 8.5],
+      [8.5, 8.5],
     ].forEach(([bx, bz]) => {
       world.createCollider(
         RAPIER.ColliderDesc.cylinder(0.65, 0.35).setTranslation(bx, 0.65, bz)
@@ -651,8 +653,8 @@ function RapierPhysicsScene({
 
   const applyRadialBlast = () => {
     const { propBodies } = physics;
-    const epicX = 25.0;
-    const epicZ = 22.0;
+    const epicX = 42.0;
+    const epicZ = 36.0;
     DYNAMIC_PROPS.forEach((p) => {
       if (
         p.type === "bomb" ||
@@ -1081,7 +1083,7 @@ function RapierPhysicsScene({
       goalResetTimerRef.current = 1.6;
       soundEngine.playGoal();
       soundEngine.playConfettiPop();
-      vfxRef.current?.triggerConfetti([-29.6, 2.0, 22.5], 60);
+      vfxRef.current?.triggerConfetti([-49.5, 2.0, 32.0], 60);
       onGoalScored();
     }
 
@@ -1119,19 +1121,19 @@ function RapierPhysicsScene({
     ) {
       coreCooldownRef.current = 1.5;
       soundEngine.playZoneDiscover();
-      vfxRef.current?.triggerConfetti([10.0, 2.4, -10.5], 24);
+      vfxRef.current?.triggerConfetti([16.0, 2.4, -16.0], 24);
       onCorePing();
     }
     if (
       trapCooldownRef.current <= 0 &&
       kmh > 10 &&
-      finalPos.x > 49 &&
-      finalPos.x < 61 &&
-      Math.abs(finalPos.z + 4) < 3.6
+      finalPos.x > 85 &&
+      finalPos.x < 99 &&
+      Math.abs(finalPos.z + 6) < 4.5
     ) {
       trapCooldownRef.current = 2.0;
       soundEngine.playSpeedTrap();
-      vfxRef.current?.triggerConfetti([62.5, 2.8, -4], 25);
+      vfxRef.current?.triggerConfetti([101.0, 2.8, -6.0], 25);
       onTrapSpeed(kmh);
     }
 
@@ -1180,7 +1182,7 @@ function RapierPhysicsScene({
     }
 
     const rDist = Math.hypot(finalPos.x, finalPos.z);
-    const isOffRoad = Math.abs(finalPos.x) > 5.0 && Math.abs(finalPos.z) > 5.0 && (rDist < 49.5 || rDist > 60.5);
+    const isOffRoad = Math.abs(finalPos.x) > 5.0 && Math.abs(finalPos.z) > 5.0 && (rDist < 85.5 || rDist > 98.5);
     const isDrifting =
       inContact &&
       ((ctrl.brake && absSpeed > 3) || (Math.abs(currentSteerRef.current) > 0.24 && absSpeed > 9));
@@ -1400,7 +1402,7 @@ function RapierPhysicsScene({
         <>
           <color attach="background" args={[theme.bgColor]} />
           <fog attach="fog" args={[theme.fogColor, theme.fogNear, theme.fogFar]} />
-          <Stars radius={140} depth={50} count={2600} factor={3.8} fade />
+          <Stars radius={210} depth={70} count={3200} factor={4.0} fade />
           <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity]} />
           <directionalLight position={theme.sunPos} intensity={theme.dirIntensity} color={theme.dirColor} castShadow />
         </>
@@ -1422,16 +1424,17 @@ function RapierPhysicsScene({
             castShadow
             shadow-mapSize-width={2048}
             shadow-mapSize-height={2048}
-            shadow-camera-left={-82}
-            shadow-camera-right={82}
-            shadow-camera-top={82}
-            shadow-camera-bottom={-82}
+            shadow-camera-left={-125}
+            shadow-camera-right={125}
+            shadow-camera-top={125}
+            shadow-camera-bottom={-125}
+            shadow-camera-far={340}
           />
         </>
       )}
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
-        <planeGeometry args={[260, 260]} />
+        <planeGeometry args={[420, 420]} />
         <meshStandardMaterial
           map={terrainTex}
           bumpMap={terrainTex}
@@ -1442,7 +1445,7 @@ function RapierPhysicsScene({
       </mesh>
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0, 0]} receiveShadow>
-        <planeGeometry args={[8.0, 108]} />
+        <planeGeometry args={[8.0, 176]} />
         <meshStandardMaterial
           map={asphaltTex}
           bumpMap={asphaltTex}
@@ -1452,7 +1455,7 @@ function RapierPhysicsScene({
         />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} receiveShadow>
-        <planeGeometry args={[108, 8.0]} />
+        <planeGeometry args={[176, 8.0]} />
         <meshStandardMaterial
           map={asphaltCrossTex}
           bumpMap={asphaltCrossTex}
@@ -1472,7 +1475,7 @@ function RapierPhysicsScene({
       />
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} receiveShadow>
-        <circleGeometry args={[10, 48]} />
+        <circleGeometry args={[12.5, 48]} />
         <meshStandardMaterial
           map={plazaTex}
           bumpMap={plazaTex}
@@ -1481,15 +1484,15 @@ function RapierPhysicsScene({
         />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 0]}>
-        <ringGeometry args={[4.4, 4.8, 48]} />
+        <ringGeometry args={[5.4, 5.8, 48]} />
         <meshBasicMaterial color="#0ea5e9" transparent opacity={0.65} />
       </mesh>
 
       {[
-        [-6.0, -6.0],
-        [6.0, -6.0],
-        [-6.0, 6.0],
-        [6.0, 6.0],
+        [-8.5, -8.5],
+        [8.5, -8.5],
+        [-8.5, 8.5],
+        [8.5, 8.5],
       ].map(([bx, bz], idx) => (
         <group key={`bollard-${idx}`} position={[bx, 0, bz]}>
           <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
@@ -1503,13 +1506,13 @@ function RapierPhysicsScene({
         </group>
       ))}
 
-      {[-42, -26, -18, 18, 26, 42].map((z) => (
+      {[-72, -52, -32, 32, 52, 72].map((z) => (
         <mesh key={`rz-${z}`} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, z]}>
-          <planeGeometry args={[0.24, 3.2]} />
+          <planeGeometry args={[0.24, 3.6]} />
           <meshBasicMaterial color="#f8fafc" transparent opacity={0.7} />
         </mesh>
       ))}
-      {[-42, -26, -18, 18, 26, 42].map((x) => (
+      {[-72, -52, -32, 32, 52, 72].map((x) => (
         <mesh key={`rx-${x}`} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.016, 0]}>
           <planeGeometry args={[3.2, 0.24]} />
           <meshBasicMaterial color="#f8fafc" transparent opacity={0.7} />
@@ -2022,63 +2025,63 @@ export default function PortfolioWorld() {
       label: "Discover all 5 Portfolio Zones",
       done: discoveredZones.size === WORLD_ZONES.length,
       hint: `${discoveredZones.size}/${WORLD_ZONES.length} visited (About, Projects, Experience, Contact, Achievements)`,
-      jumpPos: [-15, 1.3, 30],
+      jumpPos: [-26, 1.3, 50],
     },
     {
       id: "orbs",
       label: "Collect all 8 Golden Knowledge Orbs",
       done: collectedOrbs.size === COLLECTIBLE_ORBS.length,
       hint: `${collectedOrbs.size}/${COLLECTIBLE_ORBS.length} orbs gathered`,
-      jumpPos: [0, 1.3, -15],
+      jumpPos: [0, 1.3, -24],
     },
     {
       id: "strike",
       label: "Knock down all 10 Bowling Pins",
       done: maxPinsDown >= 10,
       hint: `Best throw: ${maxPinsDown}/10 pins at NE Alley`,
-      jumpPos: [18, 1.3, -18],
+      jumpPos: [28, 1.3, -20],
     },
     {
       id: "goal",
       label: "Score a Soccer Goal",
       done: goalsScored > 0,
       hint: `Push the ball into the SW Pitch goalpost (${goalsScored} scored)`,
-      jumpPos: [-18, 1.3, 22.5],
+      jumpPos: [-28, 1.3, 32],
     },
     {
       id: "explode",
       label: "Detonate the SE Demolition Yard",
       done: hasExploded,
       hint: "Drive onto the red EXPLODE pad or press X",
-      jumpPos: [16, 1.3, 18.5],
+      jumpPos: [30, 1.3, 31],
     },
     {
       id: "hoop",
       label: "Jump through an Aerial Stunt Hoop",
       done: clearedHoops.size > 0,
       hint: `Boost off a ramp into a neon air ring (${clearedHoops.size}/4)`,
-      jumpPos: [12, 1.3, -38],
+      jumpPos: [20, 1.3, -54],
     },
     {
       id: "trap",
       label: "Clock 65+ KM/H on the Speed Trap",
       done: bestTrapSpeed >= 65,
       hint: `Peak trap record: ${bestTrapSpeed} KM/H (East Track Straight)`,
-      jumpPos: [TRACK_RADIUS, 1.3, -24],
+      jumpPos: [TRACK_RADIUS, 1.3, -36],
     },
     {
       id: "lap",
       label: "Complete 1 Circuit Race Lap",
       done: hasFinishedLap,
-      hint: "Clear all 8 checkpoints around the R=55m circuit",
-      jumpPos: [-6, 1.3, -TRACK_RADIUS],
+      hint: "Clear all 8 checkpoints around the R=92m circuit",
+      jumpPos: [-10, 1.3, -TRACK_RADIUS],
     },
     {
       id: "lab",
       label: "Complete a Coding Lab Typing Test",
       done: bestWpm > 0,
       hint: bestWpm > 0 ? `Personal record: ${bestWpm} WPM` : "Visit the NE Coding Lab",
-      jumpPos: [22, 1.3, -22],
+      jumpPos: [44, 1.3, -40],
     },
   ];
   const completedMissions = missions.filter((m) => m.done).length;

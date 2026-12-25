@@ -23,7 +23,7 @@ export const RACE_CHECKPOINTS: { id: number; pos: [number, number, number]; rotY
 
 export const ACTIVITY_TRIGGERS = {
   computerLab: { pos: [66.0, 0, -49.0] as [number, number, number], radius: 4.6 },
-  bonfire: { pos: [-44.0, 0, -50.0] as [number, number, number], radius: 4.6 },
+  bonfire: { pos: [-31.0, 0, -49.0] as [number, number, number], radius: 4.5 },
   house: { pos: [-46.0, 0, 67.0] as [number, number, number], radius: 3.8 },
   explodePad: { pos: [64.0, 0, 40.0] as [number, number, number], radius: 2.5 },
   rebuildPad: { pos: [64.0, 0, 48.0] as [number, number, number], radius: 2.3 },
@@ -49,7 +49,7 @@ export const GOAL_BOX = {
 export const ACTIVITY_COLLIDERS: ActivityCollider[] = [
   { pos: [74.0, 2.2, -56.0], halfExtents: [4.6, 2.2, 3.4] },
   { pos: [-54.0, 2.2, 74.0], halfExtents: [4.2, 2.2, 3.2] },
-  { pos: [-48.0, 0.5, -56.0], halfExtents: [0.9, 0.5, 0.9] },
+  { pos: [-35.0, 0.5, -54.0], halfExtents: [0.9, 0.5, 0.9] },
   { pos: [-87.5, 1.3, 39.4], halfExtents: [0.22, 1.3, 0.22] },
   { pos: [-87.5, 1.3, 44.6], halfExtents: [0.22, 1.3, 0.22] },
   { pos: [-89.0, 1.3, 42.0], halfExtents: [0.22, 1.3, 2.8] },
@@ -201,7 +201,7 @@ export function WorldActivities({
       resetPinsPad: createGroundLabelTexture("RESET PINS", "#fbbf24"),
       explodePad: createGroundLabelTexture("EXPLODE !", "#ef4444"),
       rebuildPad: createGroundLabelTexture("REBUILD", "#0ea5e9"),
-      whisperLabel: createGroundLabelTexture("WHISPERS CAMP", "#f97316"),
+      whisperLabel: createGroundLabelTexture("WHISPER CAMP", "#f97316"),
       behindScene: createBannerTexture({
         eyebrow: "GAURAV'S ENGINE // GNR_026",
         title: "LIFETIME LEARNER",
@@ -278,12 +278,12 @@ export function WorldActivities({
         </mesh>
       </group>
 
-      {/* 2. NW LAKESIDE BONFIRE & WHISPERS CAMP [-48, 0, -56] (Water rendered by WorldWater.tsx!) */}
-      <AnimatedBonfire position={[-48, 0, -56]} />
+      {/* 2. NW LAKESIDE BONFIRE & WHISPER CAMP [-35, 0, -54] (Water rendered by WorldWater.tsx!) */}
+      <AnimatedBonfire position={[-35, 0, -54]} />
       {[
-        [-45.0, -58.5],
-        [-51.2, -53.5],
-        [-50.5, -59.0],
+        [-32.2, -56.2],
+        [-38.2, -51.6],
+        [-37.5, -57.0],
       ].map(([wx, wz], idx) => (
         <group key={`whisper-${idx}`} position={[wx, 0, wz]}>
           <mesh position={[0, 0.25, 0]} castShadow>
@@ -296,7 +296,7 @@ export function WorldActivities({
           </mesh>
         </group>
       ))}
-      <group position={[-44, 0.03, -50]}>
+      <group position={[-31, 0.03, -49]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[2.8, 3.3, 36]} />
           <meshBasicMaterial color="#f97316" transparent opacity={0.85} />

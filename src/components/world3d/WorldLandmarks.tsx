@@ -205,6 +205,13 @@ function ObservationTower({ pos, isNight }: { pos: [number, number, number]; isN
         <boxGeometry args={[9.2, 0.9, 0.2]} />
         <meshStandardMaterial color="#0ea5e9" emissive="#0ea5e9" emissiveIntensity={isNight ? 0.6 : 0.15} transparent opacity={0.75} />
       </mesh>
+      {/* 4 Roof Support Columns anchoring black canopy onto viewing deck */}
+      {[[-4.2, -4.2], [4.2, -4.2], [-4.2, 4.2], [4.2, 4.2]].map(([cx, cz], i) => (
+        <mesh key={`rcol-${i}`} position={[cx, 13.2, cz]} castShadow>
+          <cylinderGeometry args={[0.18, 0.22, 4.0, 10]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.3} />
+        </mesh>
+      ))}
       {/* Rooftop Beacon Canopy */}
       <mesh position={[0, 15.2, 0]} castShadow>
         <boxGeometry args={[10.0, 0.45, 10.0]} />
@@ -224,14 +231,28 @@ export function WorldLandmarks({ theme }: { theme: WorldThemeConfig }) {
       <Lighthouse pos={[-132, 0, -132]} isNight={theme.isNight} />
       <WindTurbine pos={[128, 0, -124]} speed={1.1} />
       <WindTurbine pos={[140, 0, -136]} speed={0.88} />
-      {/* Mini Solar Farm accompanying Wind Turbines */}
+      {/* Mini Solar Farm with steel stands positioned cleanly clear of Turbine 2 */}
       {[
-        [124, -142], [132, -142], [140, -146],
+        [114, -142], [122, -146], [130, -150],
       ].map(([sx, sz], i) => (
-        <mesh key={`sol-${i}`} position={[sx, 1.0, sz]} rotation={[0.45, -Math.PI / 4, 0]} castShadow>
-          <boxGeometry args={[4.5, 0.18, 2.8]} />
-          <meshStandardMaterial color="#1d4ed8" metalness={0.75} roughness={0.18} />
-        </mesh>
+        <group key={`sol-${i}`} position={[sx, 0, sz]} rotation={[0, -Math.PI / 4, 0]}>
+          <mesh position={[0, 0.85, 0]} castShadow>
+            <cylinderGeometry args={[0.18, 0.24, 1.7, 8]} />
+            <meshStandardMaterial color="#475569" metalness={0.7} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 1.75, 0]} rotation={[0.45, 0, 0]} castShadow>
+            <boxGeometry args={[4.4, 0.16, 2.7]} />
+            <meshStandardMaterial color="#1e40af" metalness={0.7} roughness={0.22} />
+          </mesh>
+          <mesh position={[0, 1.85, 0.04]} rotation={[0.45, 0, 0]}>
+            <boxGeometry args={[4.2, 0.04, 0.08]} />
+            <meshBasicMaterial color="#93c5fd" />
+          </mesh>
+          <mesh position={[0, 1.85, 0.04]} rotation={[0.45, 0, 0]}>
+            <boxGeometry args={[0.08, 0.04, 2.5]} />
+            <meshBasicMaterial color="#93c5fd" />
+          </mesh>
+        </group>
       ))}
       <SakuraShrine pos={[-132, 0, 132]} isNight={theme.isNight} />
       <ObservationTower pos={[132, 0, 132]} isNight={theme.isNight} />

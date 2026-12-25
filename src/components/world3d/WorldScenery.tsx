@@ -6,6 +6,8 @@ import * as THREE from "three";
 import { WORLD_ZONES } from "./worldData";
 import { createGroundLabelTexture } from "./signTextures";
 import { type WorldThemeConfig } from "./worldThemes";
+import { CurvedRoads } from "./CurvedRoads";
+import { getIslandCoastRatio, getTerrainHeight, WATER_BODIES } from "./waterPhysics";
 
 export interface SceneryBoxCollider {
   pos: [number, number, number];
@@ -32,9 +34,12 @@ export function isClearParkSpot(x: number, z: number): boolean {
   if (Math.abs(x + 24) < 6 && Math.abs(z + 62) < 8) return false;
   if (Math.abs(x - 44) < 8 && Math.abs(z - 24) < 6) return false;
   if (Math.abs(x + 24) < 6 && Math.abs(z - 52) < 8) return false;
-  // Lakes & Ponds + Bonfire
-  if (Math.hypot(x + 42, z + 78) < 17.5 || Math.hypot(x + 48, z + 56) < 9.5) return false;
-  if (Math.hypot(x - 44, z - 76) < 14.5) return false;
+  // ALL 4 Lakes + Bonfire Camp
+  for (const w of WATER_BODIES) {
+    if (Math.hypot(x - w.x, z - w.z) < w.radius + 3.2) return false;
+  }
+  if (Math.hypot(x + 35, z + 54) < 8.5) return false;
+  if (Math.hypot(x + 46, z + 62.5) < 6.0) return false;
   // NE Coding Lab & Bowling
   if (x > 38 && x < 86 && z < -34 && z > -72) return false;
   // SW Soccer Pitch & Chill Villa
@@ -51,7 +56,7 @@ export function isClearParkSpot(x: number, z: number): boolean {
   if (Math.hypot(x - 134, z + 130) < 18) return false;
   if (Math.hypot(x + 132, z - 132) < 14) return false;
   if (Math.hypot(x - 132, z - 132) < 14) return false;
-  if (Math.abs(x) > 152 || Math.abs(z) > 152) return false;
+  if (Math.abs(x) > 152 || Math.abs(z) > 152 || getIslandCoastRatio(x, z) > 0.92) return false;
   return true;
 }
 
@@ -116,11 +121,11 @@ const HORIZON_HILLS: { pos: [number, number, number]; r: number; h: number }[] =
 ];
 
 const PARK_BENCHES: { pos: [number, number, number]; rotY: number }[] = [
-  { pos: [-38.0, 0, -61.5], rotY: -0.9 },
-  { pos: [-51.0, 0, -61.5], rotY: 0.45 },
+  { pos: [-31.5, 0, -61.5], rotY: -0.9 },
+  { pos: [-54.0, 0, -55.0], rotY: 0.45 },
   { pos: [-15.0, 0, -68.0], rotY: 0.4 },
   { pos: [15.0, 0, -68.0], rotY: -0.4 },
-  { pos: [31.0, 0, 72.0], rotY: 1.5 },
+  { pos: [27.5, 0, 75.5], rotY: 1.5 },
   { pos: [-126.0, 0, 126.0], rotY: 0.78 },
 ];
 
@@ -140,8 +145,8 @@ const POLE_LIGHT_POSITIONS: [number, number][] = Array.from({ length: 8 }, (_, i
   const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
   return [Math.cos(a) * 40.5, Math.sin(a) * 40.5] as [number, number];
 }).concat([
-  [-42, -62.5],
-  [33.5, 72.0],
+  [-28.5, -60.0],
+  [28.5, 67.5],
   [-126, 136],
   [-136, 126],
 ]);
@@ -159,8 +164,12 @@ export const SCENERY_COLLIDERS: SceneryBoxCollider[] = [
     halfExtents: [0.22, 1.3, 0.22] as [number, number, number],
   })),
   ...PARK_BENCHES.map((b) => ({
-    pos: [b.pos[0], 0.45, b.pos[2]] as [number, number, number],
+    pos: [b.pos[0], getTerrainHeight(b.pos[0], b.pos[2]) + 0.45, b.pos[2]] as [number, number, number],
     halfExtents: [0.9, 0.45, 0.5] as [number, number, number],
+  })),
+  ...POLE_LIGHT_POSITIONS.map(([px, pz]) => ({
+    pos: [px, getTerrainHeight(px, pz) + 1.9, pz] as [number, number, number],
+    halfExtents: [0.22, 1.9, 0.22] as [number, number, number],
   })),
 ];
 
@@ -202,22 +211,22 @@ function createFloorSignTexture(title: string, subtitle: string, isNight: boolea
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, 1024, 256);
 
-  ctx.fillStyle = isNight ? "rgba(15, 23, 42, 0.55)" : "rgba(255, 247, 237, 0.22)";
+  ctx.fillStyle = isNight ? "rgba(15, 23, 42, 0.78)" : "rgba(15, 23, 42, 0.72)";
   ctx.beginPath();
   ctx.roundRect(24, 24, 976, 208, 28);
   ctx.fill();
 
-  ctx.strokeStyle = isNight ? "rgba(56, 189, 248, 0.45)" : "rgba(255, 255, 255, 0.45)";
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = isNight ? "rgba(56, 189, 248, 0.75)" : "rgba(56, 189, 248, 0.65)";
+  ctx.lineWidth = 6;
   ctx.stroke();
 
-  ctx.fillStyle = isNight ? "#e0f2fe" : "#ffffff";
+  ctx.fillStyle = "#ffffff";
   ctx.font = "900 76px ui-monospace, SFMono-Regular, Menlo, monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(title, 512, 102);
 
-  ctx.fillStyle = isNight ? "#38bdf8" : "#fff7ed";
+  ctx.fillStyle = "#7dd3fc";
   ctx.font = "700 28px ui-monospace, SFMono-Regular, Menlo, monospace";
   ctx.fillText(subtitle, 512, 178);
 
@@ -263,7 +272,7 @@ export function RealisticParkTree({
       : theme.leafColors[Math.abs(Math.round(position[0])) % theme.leafColors.length];
 
   return (
-    <group position={[position[0], 0, position[1]]} scale={[scale, scale, scale]}>
+    <group position={[position[0], getTerrainHeight(position[0], position[1]), position[1]]} scale={[scale, scale, scale]}>
       {/* Ground Contact Shadow + Scattered Fallen Leaves */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
         <circleGeometry args={[2.0, 16]} />
@@ -341,56 +350,6 @@ export function RealisticParkTree({
   );
 }
 
-function SwayingGrassField({ theme }: { theme: WorldThemeConfig }) {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
-
-  const grassTransforms = useMemo(() => {
-    const items: { x: number; z: number; s: number; r: number }[] = [];
-    let seed = 42;
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
-    let attempts = 0;
-    while (items.length < 3200 && attempts < 18000) {
-      attempts++;
-      const x = (rand() - 0.5) * 304;
-      const z = (rand() - 0.5) * 304;
-      if (isClearParkSpot(x, z)) {
-        items.push({ x, z, s: 0.65 + rand() * 0.85, r: rand() * Math.PI });
-      }
-    }
-    return items;
-  }, []);
-
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-
-  useEffect(() => {
-    if (!meshRef.current) return;
-    grassTransforms.forEach((g, i) => {
-      dummy.position.set(g.x, 0.22 * g.s, g.z);
-      dummy.rotation.set(0, g.r, 0);
-      dummy.scale.set(g.s, g.s, g.s);
-      dummy.updateMatrix();
-      meshRef.current!.setMatrixAt(i, dummy.matrix);
-    });
-    meshRef.current.instanceMatrix.needsUpdate = true;
-  }, [grassTransforms, dummy]);
-
-  useFrame((state) => {
-    if (meshRef.current) {
-      meshRef.current.rotation.z = Math.sin(state.clock.elapsedTime * 1.8) * 0.003;
-    }
-  });
-
-  return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, grassTransforms.length]}>
-      <coneGeometry args={[0.14, 0.56, 4]} />
-      <meshStandardMaterial color={theme.grassColor} roughness={0.9} />
-    </instancedMesh>
-  );
-}
-
 function MeadowFlowersField() {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const items = useMemo(() => {
@@ -422,7 +381,7 @@ function MeadowFlowersField() {
   useEffect(() => {
     if (!meshRef.current) return;
     items.forEach((f, i) => {
-      dummy.position.set(f.x, 0.24, f.z);
+      dummy.position.set(f.x, getTerrainHeight(f.x, f.z) + 0.24, f.z);
       dummy.scale.setScalar(f.s);
       dummy.updateMatrix();
       meshRef.current!.setMatrixAt(i, dummy.matrix);
@@ -474,7 +433,7 @@ function FirefliesAroundPoles({ visible }: { visible: boolean }) {
   );
 }
 
-export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
+export function WorldScenery({ theme, isRain = false }: { theme: WorldThemeConfig; isRain?: boolean }) {
   const containerTextures = useMemo(
     () => CONTAINERS.map((c) => createContainerTexture(c.color, c.label)),
     []
@@ -532,23 +491,22 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
         ))}
       </group>
 
-      {/* Bruno-style painted ground typography around center spawn */}
+      {/* Bruno-style painted ground typography cleanly positioned ahead of spawn */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 4.2]}>
         <planeGeometry args={[9.2, 2.3]} />
         <meshBasicMaterial map={heroFloorTex} transparent />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 13.0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 21.0]}>
         <planeGeometry args={[8.2, 2.05]} />
         <meshBasicMaterial map={controlsFloorTex} transparent />
       </mesh>
 
-      <SwayingGrassField theme={theme} />
       <MeadowFlowersField />
       <FirefliesAroundPoles visible={theme.isNight || theme.id === "sunset"} />
 
       {/* Curved Vintage Park Pole Lights (folio-2025 PoleLights.js inspired) */}
       {POLE_LIGHT_POSITIONS.map(([px, pz], idx) => (
-        <group key={`pole-${idx}`} position={[px, 0, pz]}>
+        <group key={`pole-${idx}`} position={[px, getTerrainHeight(px, pz), pz]}>
           <mesh position={[0, 1.9, 0]} castShadow>
             <cylinderGeometry args={[0.09, 0.14, 3.8, 8]} />
             <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.4} />
@@ -584,20 +542,20 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
         />
       ))}
 
+      <CurvedRoads isRain={isRain} />
+
+      {/* Seamless connector apron from Sakura Parkway [-120, 120] to Torii Courtyard [-132, 132] */}
+      <mesh position={[-125, 0.012, 125]} rotation={[-Math.PI / 2, 0, -Math.PI / 4]} receiveShadow>
+        <planeGeometry args={[5.8, 16]} />
+        <meshStandardMaterial color="#333b4a" roughness={isRain ? 0.25 : 0.86} />
+      </mesh>
+      {/* Intersection apron medallions smoothing Cross Avenues into Inner Campus Ring */}
       {[
-        { pos: [72, 0.007, -72] as [number, number, number], rotY: -Math.PI / 4 },
-        { pos: [-72, 0.007, -72] as [number, number, number], rotY: Math.PI / 4 },
-        { pos: [-72, 0.007, 72] as [number, number, number], rotY: -Math.PI / 4 },
-        { pos: [72, 0.007, 72] as [number, number, number], rotY: Math.PI / 4 },
-      ].map((path, idx) => (
-        <mesh
-          key={`diag-${idx}`}
-          position={path.pos}
-          rotation={[-Math.PI / 2, 0, path.rotY]}
-          receiveShadow
-        >
-          <planeGeometry args={[5.4, 138]} />
-          <meshStandardMaterial color="#3b4252" roughness={0.88} />
+        [0, -36], [0, 36], [36, 0], [-36, 0],
+      ].map(([ax, az], idx) => (
+        <mesh key={`apron-${idx}`} position={[ax, 0.011, az]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <circleGeometry args={[5.4, 24]} />
+          <meshStandardMaterial color="#333b4a" roughness={isRain ? 0.25 : 0.86} />
         </mesh>
       ))}
 
@@ -682,7 +640,7 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
 
       {/* Cozy Wooden Park Benches */}
       {PARK_BENCHES.map((b, i) => (
-        <group key={`bench-${i}`} position={b.pos} rotation={[0, b.rotY, 0]}>
+        <group key={`bench-${i}`} position={[b.pos[0], getTerrainHeight(b.pos[0], b.pos[2]), b.pos[2]]} rotation={[0, b.rotY, 0]}>
           <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
             <boxGeometry args={[1.8, 0.14, 0.68]} />
             <meshStandardMaterial color="#b45309" roughness={0.8} />
@@ -705,7 +663,7 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
         const bushCol = theme.canopyColors[i % theme.canopyColors.length];
         const bloomCol = theme.leafColors[i % theme.leafColors.length];
         return (
-          <group key={`bush-${i}`} position={[b.pos[0], 0, b.pos[1]]} scale={[b.scale, b.scale, b.scale]}>
+          <group key={`bush-${i}`} position={[b.pos[0], getTerrainHeight(b.pos[0], b.pos[1]), b.pos[1]]} scale={[b.scale, b.scale, b.scale]}>
             <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
               <dodecahedronGeometry args={[0.68, 1]} />
               <meshStandardMaterial color={bushCol} roughness={0.88} />

@@ -26,6 +26,7 @@ import {
   type WeatherType,
   type WorldThemeId,
 } from "./worldThemes";
+import { UPHILL_HILLS, WATER_BODIES } from "./waterPhysics";
 import { type LeaderboardEntry, type MissionItem } from "./MiniGameModals";
 
 export interface MapMarkerSpec {
@@ -34,25 +35,29 @@ export interface MapMarkerSpec {
   x: number;
   z: number;
   spawnPos: [number, number, number];
+  yaw?: number;
   color: string;
   category: "zone" | "activity";
 }
 
 const WORLD_HALF = 160;
-const toPct = (v: number) => Math.max(4, Math.min(96, ((v + WORLD_HALF) / (WORLD_HALF * 2)) * 100));
+const toPct = (v: number) => Math.max(9, Math.min(91, ((v + WORLD_HALF) / (WORLD_HALF * 2)) * 100));
 
+// Carefully offset visual map pin coords so ZERO buttons overlap or clip edge borders
 const ACTIVITY_PINS: MapMarkerSpec[] = [
-  { id: "lab", label: "Coding Lab", x: 74, z: -56, spawnPos: [62, 1.3, -46], color: "#06b6d4", category: "activity" },
-  { id: "bowling", label: "10-Pin Bowling", x: 46, z: -62, spawnPos: [41, 1.3, -52], color: "#fbbf24", category: "activity" },
-  { id: "whisper", label: "Whisper Lake", x: -42, z: -78, spawnPos: [-36, 1.3, -52], color: "#0ea5e9", category: "activity" },
-  { id: "pond", label: "Lotus Pond", x: 44, z: 76, spawnPos: [30, 1.3, 72], color: "#22d3ee", category: "activity" },
-  { id: "soccer", label: "Soccer Pitch", x: -78, z: 42, spawnPos: [-64, 1.3, 42], color: "#22c55e", category: "activity" },
-  { id: "explode", label: "Explode Yard", x: 74, z: 44, spawnPos: [60, 1.3, 40], color: "#ef4444", category: "activity" },
-  { id: "startgrid", label: "Pune GP Grid", x: 0, z: -122, spawnPos: [-12, 1.3, -122], color: "#f59e0b", category: "activity" },
-  { id: "lighthouse", label: "Lighthouse", x: -132, z: -132, spawnPos: [-116, 1.3, -116], color: "#f43f5e", category: "activity" },
-  { id: "wind", label: "Eco Turbines", x: 132, z: -130, spawnPos: [116, 1.3, -116], color: "#e2e8f0", category: "activity" },
-  { id: "sakura", label: "Sakura Shrine", x: -132, z: 132, spawnPos: [-116, 1.3, 116], color: "#f472b6", category: "activity" },
-  { id: "tower", label: "Lookout Tower", x: 132, z: 132, spawnPos: [116, 1.3, 116], color: "#fbbf24", category: "activity" },
+  { id: "lab", label: "Coding Lab", x: 96, z: -50, spawnPos: [62, 1.3, -46], color: "#06b6d4", category: "activity" },
+  { id: "bowling", label: "Bowling", x: 44, z: -58, spawnPos: [41, 1.3, -52], color: "#fbbf24", category: "activity" },
+  { id: "whisper", label: "Whisper Lagoon", x: -60, z: -80, spawnPos: [-46, 1.3, -48], yaw: 0, color: "#0ea5e9", category: "activity" },
+  { id: "mirror", label: "Mirror Lake", x: 38, z: -98, spawnPos: [20, 1.3, -78], yaw: -Math.PI / 2, color: "#38bdf8", category: "activity" },
+  { id: "sunset", label: "Sunset Cove", x: -94, z: -44, spawnPos: [-62, 1.3, -40], yaw: Math.PI / 2, color: "#0284c7", category: "activity" },
+  { id: "pond", label: "Lotus Lake", x: 58, z: 78, spawnPos: [46, 1.3, 56], yaw: Math.PI, color: "#22d3ee", category: "activity" },
+  { id: "soccer", label: "Soccer Pitch", x: -86, z: 42, spawnPos: [-64, 1.3, 42], color: "#22c55e", category: "activity" },
+  { id: "explode", label: "TNT Yard", x: 88, z: 44, spawnPos: [60, 1.3, 40], color: "#ef4444", category: "activity" },
+  { id: "startgrid", label: "Pune GP Grid", x: 0, z: -124, spawnPos: [-12, 1.3, -122], yaw: -Math.PI / 2, color: "#f59e0b", category: "activity" },
+  { id: "lighthouse", label: "Lighthouse", x: -122, z: -128, spawnPos: [-116, 1.3, -116], yaw: Math.PI / 4, color: "#f43f5e", category: "activity" },
+  { id: "wind", label: "Turbines", x: 124, z: -128, spawnPos: [116, 1.3, -116], yaw: -Math.PI / 4, color: "#e2e8f0", category: "activity" },
+  { id: "sakura", label: "Sakura", x: -124, z: 128, spawnPos: [-116, 1.3, 116], yaw: Math.PI * 0.75, color: "#f472b6", category: "activity" },
+  { id: "tower", label: "Lookout", x: 124, z: 128, spawnPos: [104, 1.3, 108], yaw: -Math.PI * 0.75, color: "#fbbf24", category: "activity" },
 ];
 
 export function WorldMapModal({
@@ -87,7 +92,10 @@ export function WorldMapModal({
         </div>
 
         <div className="p-5 md:p-6">
-          <div className="relative aspect-square w-full max-w-[460px] mx-auto rounded-2xl bg-[#291b14] border-2 border-amber-500/30 overflow-hidden shadow-inner">
+          <div className="relative aspect-square w-full max-w-[460px] mx-auto rounded-2xl bg-[#0c4a6e] border-2 border-sky-400/35 overflow-hidden shadow-inner">
+            {/* Rounded Natural Island Landmass over Deep Blue Ocean */}
+            <div className="absolute inset-[2.5%] rounded-[42px] bg-[#447a20] border-[6px] border-[#d9b77c]/90 shadow-lg pointer-events-none" />
+
             {/* Cross Avenues */}
             <div className="absolute left-1/2 top-[11%] bottom-[11%] w-4 -translate-x-1/2 bg-slate-700/90" />
             <div className="absolute top-1/2 left-[11%] right-[11%] h-4 -translate-y-1/2 bg-slate-700/90" />
@@ -106,17 +114,35 @@ export function WorldMapModal({
               style={{ width: "76.3%", height: "76.3%" }}
             />
 
-            {/* NW Whisper Lake, SE Lotus Pond & SW Pitch */}
+            {/* 5 Natural Grassy Hills */}
+            {UPHILL_HILLS.map((hl, idx) => (
+              <div
+                key={`hill-${idx}`}
+                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime-400/25 border border-lime-200/45 pointer-events-none"
+                style={{
+                  left: `${((hl.x + WORLD_HALF) / (WORLD_HALF * 2)) * 100}%`,
+                  top: `${((hl.z + WORLD_HALF) / (WORLD_HALF * 2)) * 100}%`,
+                  width: `${(hl.radius / WORLD_HALF) * 100}%`,
+                  height: `${(hl.radius / WORLD_HALF) * 100}%`,
+                }}
+              />
+            ))}
+
+            {/* ALL 4 Scenic Lakes (1 Big Lagoon + 3 Lakes) */}
+            {WATER_BODIES.map((w) => (
+              <div
+                key={`water-${w.id}`}
+                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400/75 border-2 border-[#d9b77c] shadow-inner pointer-events-none"
+                style={{
+                  left: `${((w.x + WORLD_HALF) / (WORLD_HALF * 2)) * 100}%`,
+                  top: `${((w.z + WORLD_HALF) / (WORLD_HALF * 2)) * 100}%`,
+                  width: `${(w.radius / WORLD_HALF) * 100}%`,
+                  height: `${(w.radius / WORLD_HALF) * 100}%`,
+                }}
+              />
+            ))}
             <div
-              className="absolute rounded-full bg-sky-500/45 border border-sky-300/60 pointer-events-none"
-              style={{ left: "32.5%", top: "21.2%", width: "8.8%", height: "8.8%" }}
-            />
-            <div
-              className="absolute rounded-full bg-cyan-500/45 border border-cyan-300/60 pointer-events-none"
-              style={{ left: "60.2%", top: "70.1%", width: "7.2%", height: "7.2%" }}
-            />
-            <div
-              className="absolute rounded bg-emerald-600/45 border border-emerald-400/60 pointer-events-none"
+              className="absolute rounded bg-emerald-600/70 border border-emerald-200/70 pointer-events-none"
               style={{ left: "22.8%", top: "61.3%", width: "5.8%", height: "3.8%" }}
             />
 
@@ -131,7 +157,10 @@ export function WorldMapModal({
             ))}
 
             {/* 5 Main Portfolio Zone Pins */}
-            {WORLD_ZONES.map((z) => (
+            {WORLD_ZONES.map((z) => {
+              const px = z.id === "achievements" ? -52 : z.position[0];
+              const pz = z.id === "achievements" ? 96 : z.position[2];
+              return (
               <button
                 key={z.id}
                 type="button"
@@ -139,7 +168,7 @@ export function WorldMapModal({
                   onFastTravel(z.spawnOffset);
                   onClose();
                 }}
-                style={{ left: `${toPct(z.position[0])}%`, top: `${toPct(z.position[2])}%` }}
+                style={{ left: `${toPct(px)}%`, top: `${toPct(pz)}%` }}
                 className="group absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10"
               >
                 <span
@@ -149,7 +178,8 @@ export function WorldMapModal({
                   {z.id}
                 </span>
               </button>
-            ))}
+              );
+            })}
 
             {/* 7 Playground / Activity Pins */}
             {ACTIVITY_PINS.map((pin) => (
@@ -157,7 +187,7 @@ export function WorldMapModal({
                 key={pin.id}
                 type="button"
                 onClick={() => {
-                  onFastTravel(pin.spawnPos, pin.id === "startgrid" ? -Math.PI / 2 : 0);
+                  onFastTravel(pin.spawnPos, pin.yaw ?? 0);
                   onClose();
                 }}
                 style={{ left: `${toPct(pin.x)}%`, top: `${toPct(pin.z)}%` }}

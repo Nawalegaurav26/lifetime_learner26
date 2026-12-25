@@ -29,7 +29,7 @@ import {
   createAsphaltTexture,
   createCrateTexture,
   createPlazaTileTexture,
-  createWarmTerrainTexture,
+  createTerrainGrainTexture,
 } from "./proceduralTextures";
 import {
   CAR_COLORS,
@@ -60,6 +60,8 @@ import {
 import { GameMenuModal, WorldMapModal } from "./WorldOverlays";
 import { BOOST_PADS, RaceTrack, TRACK_COLLIDERS, TRACK_RADIUS } from "./RaceTrack";
 import { WorldWater } from "./WorldWater";
+import { WorldGrass } from "./WorldGrass";
+import { getIslandCoastRatio, getTerrainHeight, getWaterDepthAt } from "./waterPhysics";
 import { LANDMARK_COLLIDERS, WorldLandmarks } from "./WorldLandmarks";
 import { WorldVFX, type WorldVfxHandle } from "./WorldVFX";
 import {
@@ -95,7 +97,6 @@ interface TeleportSpec {
   yaw?: number;
 }
 
-const WORLD_HALF = 160;
 // Car spawns elevated slightly (y = 3.2m) so it drops briskly onto suspension springs on launch!
 const SPAWN_POS: [number, number, number] = [0, 3.2, 13.0];
 const RESET_POS: [number, number, number] = [0, 1.2, 13.0];
@@ -107,7 +108,7 @@ const COLLECTIBLE_ORBS: { id: string; position: [number, number, number] }[] = [
   { id: "orb-3", position: [-36, 1.3, 0] },
   { id: "orb-4", position: [0, 1.3, 36] },
   { id: "orb-5", position: [56, 1.3, -44] },
-  { id: "orb-6", position: [-42, 1.3, -58] },
+  { id: "orb-6", position: [-34, 1.3, -58] },
   { id: "orb-7", position: [TRACK_RADIUS, 1.3, 0] },
   { id: "orb-8", position: [-TRACK_RADIUS, 1.3, 0] },
 ];
@@ -463,7 +464,7 @@ function RapierPhysicsScene({
     t.repeat.set(38, 1);
     return t;
   }, []);
-  const terrainTex = useMemo(() => createWarmTerrainTexture(theme), [theme]);
+  const terrainTex = useMemo(() => createTerrainGrainTexture(), []);
   const plazaTex = useMemo(() => createPlazaTileTexture(), []);
   const crateTextures = useMemo(
     () => ({
@@ -483,28 +484,97 @@ function RapierPhysicsScene({
     return m;
   }, []);
 
+  const lastSplashTimeRef = useRef(0);
+  const carPosRef = useRef(new THREE.Vector3(...SPAWN_POS));
+
+  // Dipped heightfield island geometry + lush meadow/hill/beach vertexColors matching Rapier3D verbatim!
+  const terrainGeometry = useMemo(() => {
+    const subdiv = 144;
+    const geo = new THREE.PlaneGeometry(320, 320, subdiv, subdiv);
+    geo.rotateX(-Math.PI / 2);
+    const posAttr = geo.attributes.position;
+    const colors = new Float32Array(posAttr.count * 3);
+
+    const meadowLow = new THREE.Color(
+      theme.id === "sunset" ? "#8a6829" : theme.isNight ? "#0d262b" : theme.id === "alpine" ? "#2f754c" : "#447a20"
+    );
+    const meadowHigh = new THREE.Color(
+      theme.id === "sunset" ? "#c28734" : theme.isNight ? "#123b40" : theme.id === "alpine" ? "#4a9966" : "#6ca633"
+    );
+    const hillCrown = new THREE.Color(
+      theme.id === "sunset" ? "#d9a043" : theme.isNight ? "#1a5659" : theme.id === "alpine" ? "#6eb87f" : "#8dbd3e"
+    );
+    const sandDry = new THREE.Color(
+      theme.id === "sunset" ? "#d49b6a" : theme.isNight ? "#1e2e3d" : theme.id === "alpine" ? "#b8b099" : "#d9b77c"
+    );
+    const sandWet = new THREE.Color(
+      theme.id === "sunset" ? "#855e3d" : theme.isNight ? "#11202e" : theme.id === "alpine" ? "#68706e" : "#8d7850"
+    );
+    const seabed = new THREE.Color(
+      theme.isNight ? "#081c28" : "#1f4e59"
+    );
+    const tmpCol = new THREE.Color();
+
+    for (let i = 0; i < posAttr.count; i++) {
+      const vx = posAttr.getX(i);
+      const vz = posAttr.getZ(i);
+      const h = getTerrainHeight(vx, vz);
+      posAttr.setY(i, h);
+
+      const coast = getIslandCoastRatio(vx, vz);
+      const organicNoise = Math.sin(vx * 0.085) * Math.cos(vz * 0.085) * 0.5 + 0.5;
+      const fineNoise = Math.sin(vx * 0.23 + vz * 0.17) * 0.5 + 0.5;
+
+      if (h < -0.52) {
+        const t = THREE.MathUtils.clamp((-h - 0.52) / 1.2, 0, 1);
+        tmpCol.copy(sandWet).lerp(seabed, t);
+      } else if (h < -0.02 || coast > 0.915) {
+        const beachT = THREE.MathUtils.clamp(
+          Math.max(coast > 0.915 ? (coast - 0.915) / 0.08 : 0, h < -0.02 ? (-h - 0.02) / 0.5 : 0),
+          0,
+          1
+        );
+        const rimBlend = coast > 0.915 ? THREE.MathUtils.smoothstep(coast, 0.905, 0.935) : THREE.MathUtils.smoothstep(-h, -0.02, 0.08);
+        tmpCol.copy(meadowLow).lerp(sandDry, Math.max(0.55, rimBlend)).lerp(sandWet, beachT * 0.65);
+      } else {
+        tmpCol.copy(meadowLow).lerp(meadowHigh, organicNoise * 0.72 + fineNoise * 0.28);
+        if (h > 0.35) {
+          tmpCol.lerp(hillCrown, THREE.MathUtils.clamp((h - 0.35) / 3.2, 0, 0.85));
+        }
+      }
+
+      colors[i * 3] = tmpCol.r;
+      colors[i * 3 + 1] = tmpCol.g;
+      colors[i * 3 + 2] = tmpCol.b;
+    }
+
+    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }, [theme.id, theme.isNight]);
+
   const physics = useMemo(() => {
     const world = new RAPIER.World({ x: 0, y: -20, z: 0 });
     world.timestep = FIXED_DT;
 
+    // Real Rapier3D heightfield collider dipping smoothly into all 4 lakes & rising into natural hills + sloping island beach!
+    const subdiv = 144;
+    const rows = subdiv + 1;
+    const heights = new Float32Array(rows * rows);
+    for (let ix = 0; ix < rows; ix++) {
+      const wx = (ix / subdiv - 0.5) * 320;
+      for (let iz = 0; iz < rows; iz++) {
+        const wz = (iz / subdiv - 0.5) * 320;
+        heights[iz + ix * rows] = getTerrainHeight(wx, wz);
+      }
+    }
     world.createCollider(
-      RAPIER.ColliderDesc.cuboid(160, 2, 160)
-        .setTranslation(0, -2, 0)
+      RAPIER.ColliderDesc.heightfield(subdiv, subdiv, heights, { x: 320, y: 1, z: 320 })
         .setFriction(0.0)
         .setRestitution(0.05)
     );
 
-    const wallSpecs: { pos: [number, number, number]; size: [number, number, number] }[] = [
-      { pos: [0, 1.2, -WORLD_HALF], size: [WORLD_HALF, 1.2, 0.8] },
-      { pos: [0, 1.2, WORLD_HALF], size: [WORLD_HALF, 1.2, 0.8] },
-      { pos: [-WORLD_HALF, 1.2, 0], size: [0.8, 1.2, WORLD_HALF] },
-      { pos: [WORLD_HALF, 1.2, 0], size: [0.8, 1.2, WORLD_HALF] },
-    ];
-    wallSpecs.forEach((w) => {
-      world.createCollider(
-        RAPIER.ColliderDesc.cuboid(w.size[0], w.size[1], w.size[2]).setTranslation(...w.pos)
-      );
-    });
+    // NO hard border seawall boxes! Island slopes organically into endless ocean with surf drag & gentle return current.
 
     [
       [-9.5, -9.5],
@@ -548,22 +618,25 @@ function RapierPhysicsScene({
     });
 
     PARK_TREES.forEach((t) => {
+      const ty = getTerrainHeight(t.pos[0], t.pos[1]);
       world.createCollider(
-        RAPIER.ColliderDesc.cylinder(1.4, 0.4 * t.scale).setTranslation(t.pos[0], 1.4, t.pos[1])
+        RAPIER.ColliderDesc.cylinder(1.4, 0.4 * t.scale).setTranslation(t.pos[0], ty + 1.4, t.pos[1])
       );
     });
 
     STREET_LAMPS.forEach(([lx, lz]) => {
+      const ly = getTerrainHeight(lx, lz);
       world.createCollider(
-        RAPIER.ColliderDesc.cylinder(2.2, 0.3).setTranslation(lx, 2.2, lz)
+        RAPIER.ColliderDesc.cylinder(2.2, 0.3).setTranslation(lx, ly + 2.2, lz)
       );
     });
 
     BOULDERS.forEach((rock) => {
+      const ry = getTerrainHeight(rock.pos[0], rock.pos[1]);
       world.createCollider(
         RAPIER.ColliderDesc.ball(rock.radius).setTranslation(
           rock.pos[0],
-          rock.radius * 0.6,
+          ry + rock.radius * 0.6,
           rock.pos[1]
         )
       );
@@ -795,6 +868,9 @@ function RapierPhysicsScene({
   useEffect(() => {
     if (!teleportTarget) return;
     const { chassisBody } = physics;
+    // Clear any held/sticky driving inputs immediately on fast travel
+    controlsRef.current = { forward: false, backward: false, left: false, right: false, boost: false, brake: false };
+    pointerSteerRef.current.active = false;
     yawQuatTmp.setFromAxisAngle(Y_AXIS, teleportTarget.yaw ?? 0);
     chassisBody.setTranslation(
       { x: teleportTarget.pos[0], y: teleportTarget.pos[1], z: teleportTarget.pos[2] },
@@ -808,7 +884,7 @@ function RapierPhysicsScene({
     );
     prevVelRef.current.set(0, 0, 0);
     onTeleportHandled();
-  }, [teleportTarget, physics, onTeleportHandled, yawQuatTmp]);
+  }, [teleportTarget, physics, onTeleportHandled, yawQuatTmp, controlsRef, pointerSteerRef]);
 
   const cameraTargetPos = useMemo(() => new THREE.Vector3(), []);
   const cameraLookAt = useMemo(() => new THREE.Vector3(), []);
@@ -1207,13 +1283,58 @@ function RapierPhysicsScene({
         if (pinsDownCount === 10) {
           soundEngine.playStrike();
           soundEngine.playConfettiPop();
-          vfxRef.current?.triggerConfetti([18, 1.5, -26], 65);
+          vfxRef.current?.triggerConfetti([46, 1.5, -64], 65);
         } else {
           soundEngine.playWoodTap(pinsDownCount);
         }
       }
       lastPinsRef.current = pinsDownCount;
       onPinsDownChange(pinsDownCount);
+    }
+
+    // Update shared carPosRef for Bruno-style reactive grass flattening & island-wide weather field
+    carPosRef.current.set(finalPos.x, finalPos.y, finalPos.z);
+    vfxRef.current?.updateWeatherCenter(finalPos.x, finalPos.z);
+
+    // Real Water Physics: drag, gentle buoyancy & splashes in ALL 4 lakes + coastal ocean surf return current (no hard walls!)
+    const waterDepth = getWaterDepthAt(finalPos.x, finalPos.z);
+    const coastRatio = getIslandCoastRatio(finalPos.x, finalPos.z);
+    if (waterDepth > 0.08 && finalPos.y < 1.15) {
+      const lv = chassisBody.linvel();
+      const drag = Math.max(0.25, 1.0 - dt * (1.7 + waterDepth * 1.45));
+      chassisBody.setLinvel({ x: lv.x * drag, y: lv.y, z: lv.z * drag }, true);
+      if (finalPos.y < 0.25) {
+        chassisBody.applyImpulse(
+          { x: 0, y: chassisBody.mass() * 8.5 * dt * Math.min(1, waterDepth), z: 0 },
+          true
+        );
+      }
+      if (absSpeed > 1.6 && state.clock.elapsedTime - lastSplashTimeRef.current > 0.16) {
+        lastSplashTimeRef.current = state.clock.elapsedTime;
+        const surfY = coastRatio > 0.96 ? -0.45 : -0.02;
+        vfxRef.current?.triggerWaterSplash([finalPos.x, surfY, finalPos.z], Math.min(1.6, absSpeed / 8));
+        soundEngine.playWaterSplash();
+      }
+    }
+    // Natural ocean tide pushback keeps car safely near the sandy island shore without invisible brick walls
+    if (coastRatio > 1.035) {
+      const distC = Math.max(1, Math.hypot(finalPos.x, finalPos.z));
+      const strength = Math.min(34, (coastRatio - 1.035) * 280);
+      chassisBody.applyImpulse(
+        {
+          x: (-finalPos.x / distC) * chassisBody.mass() * strength * dt,
+          y: 0,
+          z: (-finalPos.z / distC) * chassisBody.mass() * strength * dt,
+        },
+        true
+      );
+      if (coastRatio > 1.14) {
+        const pull = 1.08 / coastRatio;
+        chassisBody.setTranslation(
+          { x: finalPos.x * pull, y: Math.max(0.8, finalPos.y), z: finalPos.z * pull },
+          true
+        );
+      }
     }
 
     const rDist = Math.hypot(finalPos.x, finalPos.z);
@@ -1473,15 +1594,15 @@ function RapierPhysicsScene({
         </>
       )}
 
-      {/* Island land terminates cleanly at +-160m so coastal animated ocean surrounds it */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
-        <planeGeometry args={[320, 320]} />
+      {/* Heightfield island terrain with lush green meadows, sunlit rolling hills & golden sandy beaches */}
+      <mesh geometry={terrainGeometry} position={[0, -0.015, 0]} receiveShadow>
         <meshStandardMaterial
           map={terrainTex}
           bumpMap={terrainTex}
-          bumpScale={0.04}
-          roughness={isRain ? 0.45 : 0.94}
-          metalness={isRain ? 0.18 : 0.0}
+          bumpScale={0.035}
+          vertexColors
+          roughness={isRain ? 0.82 : 0.96}
+          metalness={isRain ? 0.04 : 0.0}
         />
       </mesh>
 
@@ -1560,19 +1681,6 @@ function RapierPhysicsScene({
         </mesh>
       ))}
 
-      {/* Low coastal stone seawall lets ocean waves stay visible around the entire island */}
-      {[
-        { pos: [0, 0.24, -WORLD_HALF] as [number, number, number], args: [WORLD_HALF * 2, 0.48, 1.2] as [number, number, number] },
-        { pos: [0, 0.24, WORLD_HALF] as [number, number, number], args: [WORLD_HALF * 2, 0.48, 1.2] as [number, number, number] },
-        { pos: [-WORLD_HALF, 0.24, 0] as [number, number, number], args: [1.2, 0.48, WORLD_HALF * 2] as [number, number, number] },
-        { pos: [WORLD_HALF, 0.24, 0] as [number, number, number], args: [1.2, 0.48, WORLD_HALF * 2] as [number, number, number] },
-      ].map((wall, i) => (
-        <mesh key={i} position={wall.pos} receiveShadow castShadow>
-          <boxGeometry args={wall.args} />
-          <meshStandardMaterial color="#94a3b8" metalness={0.1} roughness={0.85} />
-        </mesh>
-      ))}
-
       {RAMPS.map((r, i) => (
         <mesh key={i} position={r.pos} rotation={r.rot} castShadow receiveShadow>
           <boxGeometry args={r.size} />
@@ -1581,14 +1689,21 @@ function RapierPhysicsScene({
       ))}
 
       {BOULDERS.map((rock, i) => (
-        <mesh key={`rock-${i}`} position={[rock.pos[0], rock.radius * 0.55, rock.pos[1]]} castShadow receiveShadow>
+        <mesh
+          key={`rock-${i}`}
+          position={[rock.pos[0], getTerrainHeight(rock.pos[0], rock.pos[1]) + rock.radius * 0.55, rock.pos[1]]}
+          castShadow
+          receiveShadow
+        >
           <dodecahedronGeometry args={[rock.radius, 0]} />
           <meshStandardMaterial color="#64748b" roughness={0.9} metalness={0.1} />
         </mesh>
       ))}
 
       {STREET_LAMPS.map((pos, i) => (
-        <StreetLamp key={i} position={pos} isNight={theme.isNight} />
+        <group key={i} position={[0, getTerrainHeight(pos[0], pos[1]), 0]}>
+          <StreetLamp position={pos} isNight={theme.isNight} />
+        </group>
       ))}
 
       {COLLECTIBLE_ORBS.map((orb) =>
@@ -1608,8 +1723,9 @@ function RapierPhysicsScene({
 
       <ZoneBuildings isNight={theme.isNight} />
       <WorldWater theme={theme} />
+      <WorldGrass theme={theme} carPosRef={carPosRef} />
       <WorldLandmarks theme={theme} />
-      <WorldScenery theme={theme} />
+      <WorldScenery theme={theme} isRain={isRain} />
       <WorldActivities
         isNight={theme.isNight}
         raceActive={raceActive}
@@ -2174,7 +2290,10 @@ export default function PortfolioWorld() {
           }}
         >
           <Canvas
-            shadows="soft"
+            shadows="percentage"
+            onCreated={({ gl }) => {
+              gl.shadowMap.type = THREE.PCFShadowMap;
+            }}
             dpr={[1, 1.75]}
             gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.04 }}
             camera={{ position: [9, 10, 17], fov: 38 }}

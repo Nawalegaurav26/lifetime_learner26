@@ -64,6 +64,35 @@ export function createWarmTerrainTexture(theme: WorldThemeConfig): THREE.CanvasT
   return tex;
 }
 
+/**
+ * Neutral near-white organic turf grain texture for multiplying cleanly with vertexColors
+ * (lush green meadows, sunlit olive hills, golden sandy lake/ocean beaches).
+ */
+export function createTerrainGrainTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+
+  ctx.fillStyle = "#f2f2ef";
+  ctx.fillRect(0, 0, 512, 512);
+
+  for (let i = 0; i < 24000; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const v = 224 + Math.floor(Math.random() * 31);
+    ctx.fillStyle = `rgb(${v}, ${v}, ${Math.max(200, v - 4)})`;
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(44, 44);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createPlazaTileTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;

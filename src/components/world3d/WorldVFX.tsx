@@ -10,12 +10,15 @@ export interface WorldVfxHandle {
   triggerConfetti: (pos: [number, number, number], count?: number) => void;
   triggerHornPulse: (pos: [number, number, number]) => void;
   triggerReveal: (pos: [number, number, number]) => void;
+  triggerWaterSplash: (pos: [number, number, number], speedFactor?: number) => void;
+  updateWeatherCenter: (x: number, z: number) => void;
   updateSpeedStreaks: (pos: [number, number, number], fwd: [number, number, number], intensity: number) => void;
   addSkidMark: (pos: [number, number, number], yaw: number, offRoad: boolean) => void;
 }
 
 const WEATHER_COUNT = 380;
 const SPARK_COUNT = 64;
+const SPLASH_COUNT = 56;
 const CONFETTI_COUNT = 90;
 const SKID_COUNT = 120;
 const SPEED_LINE_COUNT = 26;
@@ -35,18 +38,32 @@ export const WorldVFX = React.forwardRef<
 >(function WorldVFX({ theme, weather }, ref) {
   const weatherMeshRef = useRef<THREE.InstancedMesh>(null);
   const sparkMeshRef = useRef<THREE.InstancedMesh>(null);
+  const splashMeshRef = useRef<THREE.InstancedMesh>(null);
   const confettiMeshRef = useRef<THREE.InstancedMesh>(null);
   const skidMeshRef = useRef<THREE.InstancedMesh>(null);
   const speedLineMeshRef = useRef<THREE.InstancedMesh>(null);
   const shockRingRef = useRef<THREE.Mesh>(null);
   const hornRingRef = useRef<THREE.Mesh>(null);
   const revealRingRef = useRef<THREE.Mesh>(null);
-  const lakeRippleRef = useRef<THREE.Mesh>(null);
+  const splashRingRef = useRef<THREE.Mesh>(null);
 
-  const shockState = useRef({ active: false, time: 0, pos: new THREE.Vector3(25, 0.16, 22) });
+  const weatherCenterRef = useRef(new THREE.Vector2(0, 13));
+  const shockState = useRef({ active: false, time: 0, pos: new THREE.Vector3(74, 0.16, 44) });
   const hornState = useRef({ active: false, time: 0, pos: new THREE.Vector3(0, 0.6, 0) });
-  const revealState = useRef({ active: false, time: 0, pos: new THREE.Vector3(0, 0.04, 9.5) });
+  const revealState = useRef({ active: false, time: 0, pos: new THREE.Vector3(0, 0.04, 13) });
+  const splashRingState = useRef({ active: false, time: 0, pos: new THREE.Vector3(0, -0.02, 0) });
   const speedState = useRef({ pos: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), intensity: 0 });
+
+  const splashPool = useMemo(
+    () =>
+      Array.from({ length: SPLASH_COUNT }, () => ({
+        pos: new THREE.Vector3(0, -30, 0),
+        vel: new THREE.Vector3(),
+        life: 0,
+      })),
+    []
+  );
+  const splashIdx = useRef(0);
 
   const weatherPool = useMemo(
     () =>
@@ -139,6 +156,22 @@ export const WorldVFX = React.forwardRef<
     triggerReveal([x, y, z]) {
       revealState.current = { active: true, time: 0, pos: new THREE.Vector3(x, Math.max(0.05, y), z) };
     },
+    triggerWaterSplash([x, y, z], speedFactor = 1) {
+      splashRingState.current = { active: true, time: 0, pos: new THREE.Vector3(x, -0.02, z) };
+      const burst = Math.min(16, Math.max(4, Math.round(6 * speedFactor)));
+      for (let i = 0; i < burst; i++) {
+        const sp = splashPool[splashIdx.current % SPLASH_COUNT];
+        splashIdx.current++;
+        const a = Math.random() * Math.PI * 2;
+        const spd = 2.0 + Math.random() * 5.0 * speedFactor;
+        sp.pos.set(x + (Math.random() - 0.5) * 1.4, Math.max(0.0, y), z + (Math.random() - 0.5) * 1.4);
+        sp.vel.set(Math.cos(a) * spd, 3.8 + Math.random() * 5.2, Math.sin(a) * spd);
+        sp.life = 0.65 + Math.random() * 0.3;
+      }
+    },
+    updateWeatherCenter(x, z) {
+      weatherCenterRef.current.set(x, z);
+    },
     updateSpeedStreaks([px, py, pz], [fx, fy, fz], intensity) {
       speedState.current.pos.set(px, py, pz);
       speedState.current.fwd.set(fx, fy, fz);
@@ -219,7 +252,11 @@ export const WorldVFX = React.forwardRef<
             p.y = 24 + (i % 8);
             p.x = ((i * 73) % 130) - 65;
           }
-          dummy.position.set(p.x, p.y, p.z);
+          dummy.position.set(
+            p.x + weatherCenterRef.current.x,
+            p.y,
+            p.z + weatherCenterRef.current.y
+          );
           dummy.rotation.set(0, 0, -0.14);
           dummy.scale.set(0.035, 0.95, 0.035);
         } else if (isSnow) {
@@ -227,7 +264,11 @@ export const WorldVFX = React.forwardRef<
           p.y -= 2.6 * dt;
           p.z += Math.cos(t * 1.1 + p.phase) * 0.7 * dt;
           if (p.y < 0.2) p.y = 24 + (i % 6);
-          dummy.position.set(p.x, p.y, p.z);
+          dummy.position.set(
+            p.x + weatherCenterRef.current.x,
+            p.y,
+            p.z + weatherCenterRef.current.y
+          );
           dummy.rotation.set(t + p.rot, t * 0.7, 0);
           dummy.scale.set(0.16, 0.16, 0.16);
         } else {
@@ -237,7 +278,11 @@ export const WorldVFX = React.forwardRef<
           p.z += Math.cos(t * 0.9 + p.phase) * 0.85 * dt;
           if (p.x > 66) p.x = -66;
           if (p.y < 0.15 || p.y > 26) p.y = isClear ? 1 + (i % 10) : 20 + (i % 8);
-          dummy.position.set(p.x, p.y, p.z);
+          dummy.position.set(
+            p.x + weatherCenterRef.current.x,
+            p.y,
+            p.z + weatherCenterRef.current.y
+          );
           dummy.rotation.set(t * 2.2 + p.rot, t * 1.6, Math.sin(t * 2 + p.phase));
           if (isClear) {
             dummy.scale.set(0.08, 0.08, 0.08);
@@ -413,13 +458,43 @@ export const WorldVFX = React.forwardRef<
       skidMeshRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 6. NW Lake Expanding Surface Ripple
-    if (lakeRippleRef.current) {
-      const cycle = (t * 0.45) % 1;
-      const rs = 0.6 + cycle * 6.5;
-      lakeRippleRef.current.scale.set(rs, rs, 1);
-      const rmat = lakeRippleRef.current.material as THREE.MeshBasicMaterial;
-      rmat.opacity = (1 - cycle) * 0.42;
+    // 6. Dynamic Car-Water Splash Droplets & Expanding Ring
+    if (splashMeshRef.current) {
+      for (let i = 0; i < SPLASH_COUNT; i++) {
+        const sp = splashPool[i];
+        if (sp.life > 0) {
+          sp.life -= dt * 1.3;
+          sp.vel.y -= 18 * dt;
+          sp.pos.addScaledVector(sp.vel, dt);
+          const s = Math.max(0.01, sp.life * 0.28);
+          dummy.position.copy(sp.pos);
+          dummy.scale.set(s, s, s);
+        } else {
+          dummy.position.set(0, -40, 0);
+          dummy.scale.set(0.001, 0.001, 0.001);
+        }
+        dummy.updateMatrix();
+        splashMeshRef.current.setMatrixAt(i, dummy.matrix);
+      }
+      splashMeshRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (splashRingRef.current) {
+      if (splashRingState.current.active) {
+        splashRingState.current.time += dt;
+        const prog = splashRingState.current.time / 0.75;
+        if (prog >= 1) {
+          splashRingState.current.active = false;
+          splashRingRef.current.visible = false;
+        } else {
+          splashRingRef.current.visible = true;
+          splashRingRef.current.position.copy(splashRingState.current.pos);
+          const rs = 1.2 + prog * 5.8;
+          splashRingRef.current.scale.set(rs, rs, 1);
+          const mat = splashRingRef.current.material as THREE.MeshBasicMaterial;
+          mat.opacity = (1 - prog) * 0.72;
+        }
+      }
     }
   });
 
@@ -467,10 +542,14 @@ export const WorldVFX = React.forwardRef<
         <meshBasicMaterial color="#ffffff" transparent opacity={0.5} />
       </instancedMesh>
 
-      {/* Shimmering Lake Ripple */}
-      <mesh ref={lakeRippleRef} rotation={[-Math.PI / 2, 0, 0]} position={[-33, 0.032, -29]}>
-        <ringGeometry args={[0.85, 1.0, 32]} />
-        <meshBasicMaterial color="#7dd3fc" transparent opacity={0.4} />
+      {/* Water Splash Droplets & Dynamic Lake Ring */}
+      <instancedMesh ref={splashMeshRef} args={[undefined, undefined, SPLASH_COUNT]} frustumCulled={false}>
+        <dodecahedronGeometry args={[1, 0]} />
+        <meshBasicMaterial color="#e0f2fe" transparent opacity={0.82} />
+      </instancedMesh>
+      <mesh ref={splashRingRef} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+        <ringGeometry args={[0.8, 1.0, 32]} />
+        <meshBasicMaterial color="#bae6fd" transparent opacity={0.7} />
       </mesh>
     </>
   );

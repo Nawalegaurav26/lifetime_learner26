@@ -156,6 +156,21 @@ export const SportsCarChassis = React.forwardRef<
   }, [baseImage, paintHex]);
 
   const plateTex = useMemo(() => createLicensePlateTexture(), []);
+  const headlightPoolTex = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d")!;
+    const grad = ctx.createRadialGradient(128, 128, 10, 128, 128, 124);
+    grad.addColorStop(0, "rgba(254, 243, 199, 0.42)");
+    grad.addColorStop(0.5, "rgba(254, 240, 138, 0.14)");
+    grad.addColorStop(1, "rgba(254, 240, 138, 0.0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
 
   const bodyClone = useMemo(() => {
     const cloned = nodes["body"].clone();
@@ -223,21 +238,19 @@ export const SportsCarChassis = React.forwardRef<
         </mesh>
       ))}
 
-      {/* Night Headlights & Ground Cone Beams */}
+      {/* Night Headlights & Single Seamless Radial Glow Pool */}
       {isNight && (
         <>
           <pointLight
-            position={[0, 0.6, -3.2]}
-            intensity={32}
-            distance={36}
+            position={[0, 0.55, -3.5]}
+            intensity={14}
+            distance={26}
             color="#fef3c7"
           />
-          {[-0.56, 0.56].map((x, idx) => (
-            <mesh key={`beam-${idx}`} position={[x, 0.04, -3.8]} rotation={[-Math.PI / 2, 0, Math.PI]}>
-              <coneGeometry args={[1.05, 5.2, 12, 1, true]} />
-              <meshBasicMaterial color="#fef08a" transparent opacity={0.14} depthWrite={false} />
-            </mesh>
-          ))}
+          <mesh position={[0, 0.03, -4.4]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[5.4, 7.6]} />
+            <meshBasicMaterial map={headlightPoolTex} transparent depthWrite={false} />
+          </mesh>
         </>
       )}
 

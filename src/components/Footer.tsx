@@ -1,10 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { GithubIcon as Github, LinkedinIcon as Linkedin, MailIcon as Mail, InstagramIcon, BrandLogo } from "./Icons";
 
 export default function Footer() {
+  const pathname = usePathname();
   const currentYear = new Date().getFullYear();
+
+  if (pathname?.startsWith("/3dportfolio")) {
+    return null;
+  }
 
   const internalLinks = [
     { name: "Home", href: "/" },

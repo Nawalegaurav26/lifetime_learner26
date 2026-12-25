@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X, Palette, Moon, Sun, Zap, Check } from "lucide-react";
 import { useTheme, type Theme } from "@/contexts/ThemeContext";
 import { BrandLogo } from "./Icons";
@@ -15,6 +16,7 @@ const navLinks = [
   { name: "Experience", href: "/experience" },
   { name: "Posts", href: "/posts" },
   { name: "Contact", href: "/contact" },
+  { name: "3D World", href: "/3dportfolio" },
 ];
 
 const themes: { id: Theme; label: string; icon: React.ReactNode; desc: string }[] = [
@@ -45,6 +47,7 @@ const themes: { id: Theme; label: string; icon: React.ReactNode; desc: string }[
 ];
 
 export default function Navbar() {
+  const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isThemeOpen, setIsThemeOpen] = useState(false);
@@ -79,6 +82,10 @@ export default function Navbar() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  if (pathname?.startsWith("/3dportfolio")) {
+    return null;
+  }
 
   const navBgClass = isScrolled
     ? "glass rounded-full px-6 py-2.5 shadow-sm border"

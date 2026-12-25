@@ -19,96 +19,132 @@ interface ShippingContainerSpec {
   label: string;
 }
 
-// Guarantees zero trees/grass overlap any road, Race Track (R = 86..98m), ramps, pitch, demolition yard, or buildings
+// Guarantees zero trees/grass/flowers overlap any road, Inner Ring (R=36), Race Track (R=115..129m), lakes, ramps, pitch, yard, or buildings
 export function isClearParkSpot(x: number, z: number): boolean {
-  if (Math.abs(x) < 6.5 || Math.abs(z) < 6.5) return false;
+  if (Math.abs(x) < 6.8 || Math.abs(z) < 6.8) return false;
   const r = Math.hypot(x, z);
-  if (r < 16.0) return false;
-  if (r > 82 && r < 103) return false;
-  if (r > 14 && r < 76 && Math.abs(Math.abs(x) - Math.abs(z)) < 5.2) return false;
-  if (Math.abs(x - 20) < 5.5 && Math.abs(z + 46) < 7.5) return false;
-  if (Math.abs(x + 20) < 5.5 && Math.abs(z + 46) < 7.5) return false;
-  if (Math.abs(x - 22) < 7.5 && Math.abs(z - 20) < 5.0) return false;
-  if (Math.abs(x + 22) < 5.5 && Math.abs(z - 21) < 7.0) return false;
-  if (Math.hypot(x + 48, z + 45) < 15.0 || Math.hypot(x + 36, z + 36) < 8.5) return false;
-  if (x > 22 && x < 64 && z < -20 && z > -58) return false;
-  if (x < -26 && x > -64 && z > 22 && z < 60) return false;
-  if (x > 28 && x < 66 && z > 24 && z < 58) return false;
-  // Zone Buildings & Exhibition Slabs (East, West & SW Achievements Vault)
-  if (Math.abs(x) > 43 && Math.abs(x) < 68 && Math.abs(z) < 22) return false;
-  if (Math.abs(z) > 43 && Math.abs(z) < 68 && Math.abs(x) < 16) return false;
-  if (x > -35 && x < -17 && z > 54 && z < 73) return false;
-  if (Math.abs(x) > 114 || Math.abs(z) > 114) return false;
+  if (r < 17.5) return false;
+  if (r > 31.5 && r < 40.5) return false; // Inner Campus Ring Road (R=36)
+  if (r > 111 && r < 134) return false;  // Outer Pune GP Track (R=115..129)
+  if (r > 18 && r < 174 && Math.abs(Math.abs(x) - Math.abs(z)) < 5.8) return false; // 4 Diagonal Parkway Drives
+  // Stunt Ramps
+  if (Math.abs(x - 24) < 6 && Math.abs(z + 62) < 8) return false;
+  if (Math.abs(x + 24) < 6 && Math.abs(z + 62) < 8) return false;
+  if (Math.abs(x - 44) < 8 && Math.abs(z - 24) < 6) return false;
+  if (Math.abs(x + 24) < 6 && Math.abs(z - 52) < 8) return false;
+  // Lakes & Ponds + Bonfire
+  if (Math.hypot(x + 42, z + 78) < 17.5 || Math.hypot(x + 48, z + 56) < 9.5) return false;
+  if (Math.hypot(x - 44, z - 76) < 14.5) return false;
+  // NE Coding Lab & Bowling
+  if (x > 38 && x < 86 && z < -34 && z > -72) return false;
+  // SW Soccer Pitch & Chill Villa
+  if (x < -64 && x > -94 && z > 32 && z < 52) return false;
+  if (x < -44 && x > -64 && z > 64 && z < 84) return false;
+  // SE Demolition Yard & Containers
+  if (x > 56 && x < 94 && z > 32 && z < 66) return false;
+  // 5 Zone Buildings & Exhibition Slabs
+  if (Math.abs(x) > 58 && Math.abs(x) < 90 && Math.abs(z) < 28) return false;
+  if (Math.abs(z) > 58 && Math.abs(z) < 90 && Math.abs(x) < 18) return false;
+  if (x > -44 && x < -24 && z > 72 && z < 94) return false;
+  // Outer Corner Landmarks
+  if (Math.hypot(x + 132, z + 132) < 14) return false;
+  if (Math.hypot(x - 134, z + 130) < 18) return false;
+  if (Math.hypot(x + 132, z - 132) < 14) return false;
+  if (Math.hypot(x - 132, z - 132) < 14) return false;
+  if (Math.abs(x) > 152 || Math.abs(z) > 152) return false;
   return true;
 }
 
-export const PARK_TREES: { pos: [number, number]; scale: number; kind: "oak" | "pine" }[] = [
-  [-24, -22], [36, -18], [-28, -18], [-18, 36], [24, -68],
-  [-62, -26], [64, -26], [64, 26], [-64, 24],
-  [-24, -68], [28, -68], [-18, 68], [24, 68],
-  [-68, -64], [70, -34], [70, 34], [-68, 64],
-  [42, -70], [-42, -70], [42, 70], [-42, 70],
-  [-108, -32], [108, -32], [-108, 32], [108, 32],
-  [-44, -108], [48, -108], [-44, 108], [44, 108],
-  [-90, -90], [90, -90], [-90, 90], [90, 90],
-  [-104, -76], [104, -76], [-104, 76], [104, 76],
-  [-74, -104], [74, -104], [-74, 104], [74, 104],
+export const PARK_TREES: { pos: [number, number]; scale: number; kind: "oak" | "pine" | "birch" | "cherry" }[] = [
+  [-24, -46], [28, -44], [-58, -42], [24, 48], [32, -88],
+  [-86, -34], [90, -34], [90, 34], [-90, 26],
+  [-24, -92], [30, -96], [-22, 92], [26, 94],
+  [-92, -62], [96, -50], [96, 52], [-96, 62],
+  [58, -94], [-64, -92], [66, 94], [-66, 94],
+  [-142, -38], [142, -38], [-142, 38], [142, 38],
+  [-58, -142], [62, -142], [-58, 142], [58, 142],
+  [-116, -138], [-138, -116], [116, -138], [138, -112],
+  // SW Sakura Cherry Blossom Grove flanking the Shrine!
+  [-118, 122], [-144, 122], [-122, 144], [-146, 142], [-112, 138], [-138, 112],
+  // SE Lookout Park Trees
+  [116, 138], [142, 118], [144, 142],
+  // Scenic inner avenue birch accents
+  [-14, -28], [14, -28], [-24, 24],
 ]
   .filter((t) => isClearParkSpot(t[0], t[1]))
-  .map(([x, z], i) => ({
-    pos: [x, z] as [number, number],
-    scale: 0.96 + (i % 4) * 0.14,
-    kind: i % 3 === 1 ? "pine" : "oak",
-  }));
+  .map(([x, z], i) => {
+    const isSakura = x < -105 && z > 105;
+    const kinds: ("oak" | "pine" | "birch" | "cherry")[] = ["oak", "birch", "pine", "cherry"];
+    return {
+      pos: [x, z] as [number, number],
+      scale: isSakura ? 1.15 + (i % 3) * 0.14 : 0.98 + (i % 4) * 0.14,
+      kind: isSakura ? "cherry" : kinds[i % kinds.length],
+    };
+  });
 
 const CONTAINERS: ShippingContainerSpec[] = [
-  { pos: [50.0, 1.15, 48.0], rotY: 0, color: "#dc2626", label: "CERTIOWN.SYS" },
-  { pos: [56.0, 1.15, 48.0], rotY: 0, color: "#0284c7", label: "SDETM-2026" },
-  { pos: [53.0, 3.45, 48.0], rotY: 0, color: "#d97706", label: "GNR-026" },
-  { pos: [58.0, 1.15, 36.0], rotY: Math.PI / 2, color: "#0f766e", label: "UBA-ICEM" },
-  { pos: [62.0, 1.15, -36.0], rotY: 0, color: "#1d4ed8", label: "ICEM-PUNE" },
+  { pos: [78.0, 1.15, 56.0], rotY: 0, color: "#dc2626", label: "CERTIOWN.SYS" },
+  { pos: [84.0, 1.15, 56.0], rotY: 0, color: "#0284c7", label: "SDETM-2026" },
+  { pos: [81.0, 3.45, 56.0], rotY: 0, color: "#d97706", label: "GNR-026" },
+  { pos: [86.0, 1.15, 44.0], rotY: Math.PI / 2, color: "#0f766e", label: "UBA-ICEM" },
+  { pos: [82.0, 1.15, -40.0], rotY: 0, color: "#1d4ed8", label: "ICEM-PUNE" },
 ];
 
 const WAYFINDING_SIGNS: { pos: [number, number, number]; rotY: number; text: string; color: string }[] = [
-  { pos: [-7.5, 0, -26.0], rotY: 0.22, text: "ABOUT & TRACK ↑", color: "#0ea5e9" },
-  { pos: [26.0, 0, -7.5], rotY: -1.35, text: "PROJECTS →", color: "#6366f1" },
-  { pos: [-26.0, 0, 7.5], rotY: 1.8, text: "← EXPERIENCE", color: "#10b981" },
-  { pos: [7.5, 0, 26.0], rotY: 2.9, text: "CONTACT HUB ↓", color: "#f43f5e" },
-  { pos: [22.5, 0, -21.0], rotY: -0.78, text: "LAB & BOWLING", color: "#06b6d4" },
-  { pos: [-17.0, 0, -17.0], rotY: 0.78, text: "WHISPER LAKE", color: "#f97316" },
-  { pos: [-17.0, 0, 17.0], rotY: 2.35, text: "SOCCER & VILLA", color: "#f59e0b" },
+  { pos: [-7.8, 0, -45.0], rotY: 0.22, text: "ABOUT & TRACK ↑", color: "#0ea5e9" },
+  { pos: [45.0, 0, -7.8], rotY: -1.35, text: "PROJECTS →", color: "#6366f1" },
+  { pos: [-45.0, 0, 7.8], rotY: 1.8, text: "← EXPERIENCE", color: "#10b981" },
+  { pos: [7.8, 0, 45.0], rotY: 2.9, text: "CONTACT HUB ↓", color: "#f43f5e" },
+  { pos: [34.0, 0, -46.0], rotY: -0.78, text: "LAB & BOWLING", color: "#06b6d4" },
+  { pos: [-30.0, 0, -46.0], rotY: 0.78, text: "WHISPER LAKE", color: "#f97316" },
+  { pos: [-46.0, 0, 30.0], rotY: 2.35, text: "SOCCER & VILLA", color: "#f59e0b" },
 ];
 
 const HORIZON_HILLS: { pos: [number, number, number]; r: number; h: number }[] = [
-  { pos: [-135, 14, -155], r: 38, h: 30 },
-  { pos: [-48, 16, -166], r: 42, h: 34 },
-  { pos: [52, 15, -162], r: 40, h: 32 },
-  { pos: [142, 17, -145], r: 40, h: 35 },
-  { pos: [164, 15, -44], r: 40, h: 32 },
-  { pos: [164, 16, 56], r: 42, h: 34 },
-  { pos: [134, 14, 150], r: 38, h: 30 },
-  { pos: [22, 16, 166], r: 42, h: 33 },
-  { pos: [-88, 15, 160], r: 40, h: 32 },
-  { pos: [-160, 16, 72], r: 41, h: 33 },
-  { pos: [-164, 14, -38], r: 38, h: 30 },
-  { pos: [-150, 16, -124], r: 40, h: 33 },
+  { pos: [-220, 18, -245], r: 52, h: 40 },
+  { pos: [-75, 22, -260], r: 58, h: 46 },
+  { pos: [85, 20, -255], r: 54, h: 42 },
+  { pos: [230, 24, -230], r: 56, h: 46 },
+  { pos: [255, 20, -68], r: 56, h: 42 },
+  { pos: [255, 22, 86], r: 58, h: 44 },
+  { pos: [215, 18, 240], r: 54, h: 40 },
+  { pos: [34, 22, 265], r: 58, h: 44 },
+  { pos: [-135, 20, 250], r: 56, h: 42 },
+  { pos: [-255, 22, 115], r: 56, h: 44 },
+  { pos: [-260, 18, -60], r: 52, h: 40 },
+  { pos: [-235, 22, -195], r: 56, h: 44 },
 ];
 
 const PARK_BENCHES: { pos: [number, number, number]; rotY: number }[] = [
-  { pos: [-38.0, 0, -51.0], rotY: -0.9 },
-  { pos: [-42.5, 0, -55.0], rotY: -0.45 },
-  { pos: [-12.0, 0, -52.0], rotY: 0.4 },
-  { pos: [12.0, 0, -52.0], rotY: -0.4 },
+  { pos: [-38.0, 0, -61.5], rotY: -0.9 },
+  { pos: [-51.0, 0, -61.5], rotY: 0.45 },
+  { pos: [-15.0, 0, -68.0], rotY: 0.4 },
+  { pos: [15.0, 0, -68.0], rotY: -0.4 },
+  { pos: [31.0, 0, 72.0], rotY: 1.5 },
+  { pos: [-126.0, 0, 126.0], rotY: 0.78 },
 ];
 
 const BUSH_CLUSTERS: { pos: [number, number]; scale: number }[] = [
-  { pos: [-12.0, -12.0], scale: 1.0 },
-  { pos: [12.0, -20.0], scale: 0.95 },
-  { pos: [-44.0, 42.0], scale: 1.05 },
-  { pos: [-58.0, 42.0], scale: 0.95 },
-  { pos: [-13.0, 38.0], scale: 0.95 },
-  { pos: [24.0, -52.0], scale: 1.0 },
+  { pos: [-13.5, -13.5], scale: 1.05 },
+  { pos: [13.5, -24.0], scale: 1.0 },
+  { pos: [-62.0, 62.0], scale: 1.1 },
+  { pos: [-48.0, 62.0], scale: 1.0 },
+  { pos: [-18.0, 50.0], scale: 1.0 },
+  { pos: [32.0, -70.0], scale: 1.05 },
+  { pos: [36.0, 62.0], scale: 1.0 },
+  { pos: [-120.0, 134.0], scale: 1.15 },
 ];
+
+// Pole Lights with floating fireflies around Inner Ring (R=40m) and Lakeside (folio-2025 PoleLights.js inspired)
+const POLE_LIGHT_POSITIONS: [number, number][] = Array.from({ length: 8 }, (_, i) => {
+  const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+  return [Math.cos(a) * 40.5, Math.sin(a) * 40.5] as [number, number];
+}).concat([
+  [-42, -62.5],
+  [33.5, 72.0],
+  [-126, 136],
+  [-136, 126],
+]);
 
 export const SCENERY_COLLIDERS: SceneryBoxCollider[] = [
   ...CONTAINERS.map((c) => {
@@ -199,7 +235,7 @@ export function RealisticParkTree({
 }: {
   position: [number, number];
   scale: number;
-  kind: "oak" | "pine";
+  kind: "oak" | "pine" | "birch" | "cherry";
   theme: WorldThemeConfig;
 }) {
   const canopyRef = useRef<THREE.Group>(null);
@@ -212,8 +248,19 @@ export function RealisticParkTree({
     canopyRef.current.rotation.x = Math.cos(t * 1.2 + phase) * 0.024;
   });
 
-  const [c1, c2, c3, c4] = theme.canopyColors;
-  const leafPatch = theme.leafColors[Math.abs(Math.round(position[0])) % theme.leafColors.length];
+  const [c1, c2, c3, c4] =
+    kind === "cherry"
+      ? ["#ec4899", "#f472b6", "#f9a8d4", "#fbcfe8"]
+      : kind === "birch"
+      ? ["#ea580c", "#f97316", "#f59e0b", "#fbbf24"]
+      : theme.canopyColors;
+  const trunkColor = kind === "birch" ? "#e7e5e4" : kind === "cherry" ? "#451a03" : "#5c3a21";
+  const leafPatch =
+    kind === "cherry"
+      ? "#f9a8d4"
+      : kind === "birch"
+      ? "#fbbf24"
+      : theme.leafColors[Math.abs(Math.round(position[0])) % theme.leafColors.length];
 
   return (
     <group position={[position[0], 0, position[1]]} scale={[scale, scale, scale]}>
@@ -237,15 +284,15 @@ export function RealisticParkTree({
       {/* Organic Tapered Trunk + Forked Side Limbs */}
       <mesh position={[0, 1.1, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.2, 0.42, 2.2, 9]} />
-        <meshStandardMaterial color="#5c3a21" roughness={0.95} />
+        <meshStandardMaterial color={trunkColor} roughness={0.95} />
       </mesh>
       <mesh position={[0.42, 1.85, 0.12]} rotation={[0.15, 0, -0.58]} castShadow>
         <cylinderGeometry args={[0.08, 0.15, 1.05, 7]} />
-        <meshStandardMaterial color="#4a2e19" roughness={0.95} />
+        <meshStandardMaterial color={trunkColor} roughness={0.95} />
       </mesh>
       <mesh position={[-0.4, 1.75, -0.15]} rotation={[-0.2, 0, 0.55]} castShadow>
         <cylinderGeometry args={[0.08, 0.14, 0.95, 7]} />
-        <meshStandardMaterial color="#4a2e19" roughness={0.95} />
+        <meshStandardMaterial color={trunkColor} roughness={0.95} />
       </mesh>
 
       {/* Wind-Swaying Stylized Canopy */}
@@ -305,12 +352,12 @@ function SwayingGrassField({ theme }: { theme: WorldThemeConfig }) {
       return (seed - 1) / 2147483646;
     };
     let attempts = 0;
-    while (items.length < 2600 && attempts < 14000) {
+    while (items.length < 3200 && attempts < 18000) {
       attempts++;
-      const x = (rand() - 0.5) * 228;
-      const z = (rand() - 0.5) * 228;
+      const x = (rand() - 0.5) * 304;
+      const z = (rand() - 0.5) * 304;
       if (isClearParkSpot(x, z)) {
-        items.push({ x, z, s: 0.65 + rand() * 0.78, r: rand() * Math.PI });
+        items.push({ x, z, s: 0.65 + rand() * 0.85, r: rand() * Math.PI });
       }
     }
     return items;
@@ -340,6 +387,89 @@ function SwayingGrassField({ theme }: { theme: WorldThemeConfig }) {
     <instancedMesh ref={meshRef} args={[undefined, undefined, grassTransforms.length]}>
       <coneGeometry args={[0.14, 0.56, 4]} />
       <meshStandardMaterial color={theme.grassColor} roughness={0.9} />
+    </instancedMesh>
+  );
+}
+
+function MeadowFlowersField() {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const items = useMemo(() => {
+    const out: { x: number; z: number; s: number; color: THREE.Color }[] = [];
+    const palette = ["#f43f5e", "#fbbf24", "#f8fafc", "#f472b6", "#38bdf8", "#a855f7"];
+    let seed = 108;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    let tries = 0;
+    while (out.length < 950 && tries < 9000) {
+      tries++;
+      const x = (rand() - 0.5) * 296;
+      const z = (rand() - 0.5) * 296;
+      if (isClearParkSpot(x, z)) {
+        out.push({
+          x,
+          z,
+          s: 0.16 + rand() * 0.16,
+          color: new THREE.Color(palette[Math.floor(rand() * palette.length)]),
+        });
+      }
+    }
+    return out;
+  }, []);
+
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  useEffect(() => {
+    if (!meshRef.current) return;
+    items.forEach((f, i) => {
+      dummy.position.set(f.x, 0.24, f.z);
+      dummy.scale.setScalar(f.s);
+      dummy.updateMatrix();
+      meshRef.current!.setMatrixAt(i, dummy.matrix);
+      meshRef.current!.setColorAt(i, f.color);
+    });
+    meshRef.current.instanceMatrix.needsUpdate = true;
+    if (meshRef.current.instanceColor) meshRef.current.instanceColor.needsUpdate = true;
+  }, [items, dummy]);
+
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, items.length]}>
+      <dodecahedronGeometry args={[1.0, 0]} />
+      <meshStandardMaterial roughness={0.65} />
+    </instancedMesh>
+  );
+}
+
+function FirefliesAroundPoles({ visible }: { visible: boolean }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const count = POLE_LIGHT_POSITIONS.length * 5;
+
+  useFrame((state) => {
+    if (!ref.current) return;
+    const t = state.clock.elapsedTime;
+    let idx = 0;
+    for (let p = 0; p < POLE_LIGHT_POSITIONS.length; p++) {
+      const [px, pz] = POLE_LIGHT_POSITIONS[p];
+      for (let j = 0; j < 5; j++) {
+        const phase = p * 2.1 + j * 1.4;
+        dummy.position.set(
+          px + Math.sin(t * 0.8 + phase) * 1.4,
+          2.6 + Math.sin(t * 1.5 + phase * 1.3) * 0.7,
+          pz + Math.cos(t * 0.7 + phase) * 1.4
+        );
+        dummy.scale.setScalar(visible ? 0.08 + Math.sin(t * 3 + phase) * 0.03 : 0.001);
+        dummy.updateMatrix();
+        ref.current.setMatrixAt(idx++, dummy.matrix);
+      }
+    }
+    ref.current.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, count]}>
+      <sphereGeometry args={[1, 6, 6]} />
+      <meshBasicMaterial color="#fde047" />
     </instancedMesh>
   );
 }
@@ -378,10 +508,12 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
     <>
       <group ref={cloudsRef}>
         {[
-          [-75, 42, -82],
-          [72, 46, -62],
-          [82, 42, 74],
-          [-78, 44, 78],
+          [-105, 48, -110],
+          [100, 52, -88],
+          [110, 48, 102],
+          [-108, 50, 106],
+          [0, 54, -95],
+          [40, 49, 120],
         ].map(([cx, cy, cz], idx) => (
           <group key={`cloud-${idx}`} position={[cx, cy, cz]}>
             <mesh>
@@ -411,6 +543,36 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
       </mesh>
 
       <SwayingGrassField theme={theme} />
+      <MeadowFlowersField />
+      <FirefliesAroundPoles visible={theme.isNight || theme.id === "sunset"} />
+
+      {/* Curved Vintage Park Pole Lights (folio-2025 PoleLights.js inspired) */}
+      {POLE_LIGHT_POSITIONS.map(([px, pz], idx) => (
+        <group key={`pole-${idx}`} position={[px, 0, pz]}>
+          <mesh position={[0, 1.9, 0]} castShadow>
+            <cylinderGeometry args={[0.09, 0.14, 3.8, 8]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.4} />
+          </mesh>
+          <mesh position={[0, 3.9, 0]}>
+            <sphereGeometry args={[0.28, 10, 10]} />
+            <meshStandardMaterial
+              color="#fef08a"
+              emissive="#f59e0b"
+              emissiveIntensity={theme.isNight ? 2.0 : 0.4}
+            />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Inner Campus Ring Road (R = 36m, width 6m) connecting central plaza to all 4 districts */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]} receiveShadow>
+        <ringGeometry args={[33.0, 39.0, 96]} />
+        <meshStandardMaterial color="#374151" roughness={0.86} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.014, 0]}>
+        <ringGeometry args={[35.9, 36.1, 96]} />
+        <meshBasicMaterial color="#e2e8f0" transparent opacity={0.42} />
+      </mesh>
 
       {PARK_TREES.map((t, i) => (
         <RealisticParkTree
@@ -423,10 +585,10 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
       ))}
 
       {[
-        { pos: [34, 0.007, -34] as [number, number, number], rotY: -Math.PI / 4 },
-        { pos: [-34, 0.007, -34] as [number, number, number], rotY: Math.PI / 4 },
-        { pos: [-34, 0.007, 34] as [number, number, number], rotY: -Math.PI / 4 },
-        { pos: [34, 0.007, 34] as [number, number, number], rotY: Math.PI / 4 },
+        { pos: [72, 0.007, -72] as [number, number, number], rotY: -Math.PI / 4 },
+        { pos: [-72, 0.007, -72] as [number, number, number], rotY: Math.PI / 4 },
+        { pos: [-72, 0.007, 72] as [number, number, number], rotY: -Math.PI / 4 },
+        { pos: [72, 0.007, 72] as [number, number, number], rotY: Math.PI / 4 },
       ].map((path, idx) => (
         <mesh
           key={`diag-${idx}`}
@@ -434,7 +596,7 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
           rotation={[-Math.PI / 2, 0, path.rotY]}
           receiveShadow
         >
-          <planeGeometry args={[4.8, 72]} />
+          <planeGeometry args={[5.4, 138]} />
           <meshStandardMaterial color="#3b4252" roughness={0.88} />
         </mesh>
       ))}
@@ -447,10 +609,10 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
       ))}
 
       {[
-        { pos: [0, 0.018, -14.0] as [number, number, number], rotY: 0 },
-        { pos: [0, 0.018, 14.0] as [number, number, number], rotY: 0 },
-        { pos: [-14.0, 0.018, 0] as [number, number, number], rotY: Math.PI / 2 },
-        { pos: [14.0, 0.018, 0] as [number, number, number], rotY: Math.PI / 2 },
+        { pos: [0, 0.018, -15.5] as [number, number, number], rotY: 0 },
+        { pos: [0, 0.018, 15.5] as [number, number, number], rotY: 0 },
+        { pos: [-15.5, 0.018, 0] as [number, number, number], rotY: Math.PI / 2 },
+        { pos: [15.5, 0.018, 0] as [number, number, number], rotY: Math.PI / 2 },
       ].map((cw, idx) => (
         <group key={`cw-${idx}`} position={cw.pos} rotation={[0, cw.rotY, 0]}>
           {[-2.8, -1.8, -0.9, 0, 0.9, 1.8, 2.8].map((x) => (
@@ -503,8 +665,8 @@ export function WorldScenery({ theme }: { theme: WorldThemeConfig }) {
         </group>
       ))}
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[46, 0.01, 42]} receiveShadow>
-        <planeGeometry args={[30, 28]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[74, 0.01, 48]} receiveShadow>
+        <planeGeometry args={[34, 30]} />
         <meshStandardMaterial color="#334155" roughness={0.9} />
       </mesh>
       {CONTAINERS.map((c, i) => (

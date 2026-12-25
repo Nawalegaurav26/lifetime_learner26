@@ -38,17 +38,21 @@ export interface MapMarkerSpec {
   category: "zone" | "activity";
 }
 
-const WORLD_HALF = 120;
+const WORLD_HALF = 160;
 const toPct = (v: number) => Math.max(4, Math.min(96, ((v + WORLD_HALF) / (WORLD_HALF * 2)) * 100));
 
 const ACTIVITY_PINS: MapMarkerSpec[] = [
-  { id: "lab", label: "Coding Lab", x: 54, z: -48, spawnPos: [44, 1.3, -40], color: "#06b6d4", category: "activity" },
-  { id: "bowling", label: "10-Pin Bowling", x: 28, z: -30, spawnPos: [28, 1.3, -20], color: "#fbbf24", category: "activity" },
-  { id: "whisper", label: "Whisper Lake", x: -44, z: -42, spawnPos: [-30, 1.3, -30], color: "#f97316", category: "activity" },
-  { id: "soccer", label: "Soccer Pitch", x: -40, z: 32, spawnPos: [-28, 1.3, 32], color: "#22c55e", category: "activity" },
-  { id: "explode", label: "Explode Yard", x: 42, z: 36, spawnPos: [30, 1.3, 31], color: "#ef4444", category: "activity" },
-  { id: "startgrid", label: "Pune GP Grid", x: 0, z: -92, spawnPos: [-10, 1.3, -92], color: "#f59e0b", category: "activity" },
-  { id: "core", label: "BCI & AI Core", x: 16, z: -16, spawnPos: [16, 1.3, -8], color: "#22d3ee", category: "activity" },
+  { id: "lab", label: "Coding Lab", x: 74, z: -56, spawnPos: [62, 1.3, -46], color: "#06b6d4", category: "activity" },
+  { id: "bowling", label: "10-Pin Bowling", x: 46, z: -62, spawnPos: [41, 1.3, -52], color: "#fbbf24", category: "activity" },
+  { id: "whisper", label: "Whisper Lake", x: -42, z: -78, spawnPos: [-36, 1.3, -52], color: "#0ea5e9", category: "activity" },
+  { id: "pond", label: "Lotus Pond", x: 44, z: 76, spawnPos: [30, 1.3, 72], color: "#22d3ee", category: "activity" },
+  { id: "soccer", label: "Soccer Pitch", x: -78, z: 42, spawnPos: [-64, 1.3, 42], color: "#22c55e", category: "activity" },
+  { id: "explode", label: "Explode Yard", x: 74, z: 44, spawnPos: [60, 1.3, 40], color: "#ef4444", category: "activity" },
+  { id: "startgrid", label: "Pune GP Grid", x: 0, z: -122, spawnPos: [-12, 1.3, -122], color: "#f59e0b", category: "activity" },
+  { id: "lighthouse", label: "Lighthouse", x: -132, z: -132, spawnPos: [-116, 1.3, -116], color: "#f43f5e", category: "activity" },
+  { id: "wind", label: "Eco Turbines", x: 132, z: -130, spawnPos: [116, 1.3, -116], color: "#e2e8f0", category: "activity" },
+  { id: "sakura", label: "Sakura Shrine", x: -132, z: 132, spawnPos: [-116, 1.3, 116], color: "#f472b6", category: "activity" },
+  { id: "tower", label: "Lookout Tower", x: 132, z: 132, spawnPos: [116, 1.3, 116], color: "#fbbf24", category: "activity" },
 ];
 
 export function WorldMapModal({
@@ -75,7 +79,7 @@ export function WorldMapModal({
       >
         <div className="px-6 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2 text-amber-300 text-xs font-black uppercase tracking-widest">
-            <Compass size={16} /> Gaurav&apos;s Island Map (240m × 240m) — Click any pin to fast travel
+            <Compass size={16} /> Gaurav&apos;s Island Map (320m × 320m) — Click any pin to fast travel
           </div>
           <button type="button" onClick={onClose} className="p-1 text-slate-400 hover:text-white">
             <X size={18} />
@@ -88,24 +92,32 @@ export function WorldMapModal({
             <div className="absolute left-1/2 top-[11%] bottom-[11%] w-4 -translate-x-1/2 bg-slate-700/90" />
             <div className="absolute top-1/2 left-[11%] right-[11%] h-4 -translate-y-1/2 bg-slate-700/90" />
 
-            {/* Outer R=92m Race Circuit */}
+            {/* Outer R=122m Race Circuit & Inner R=36m Campus Ring */}
             <div
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[12px] border-slate-700/90 pointer-events-none"
-              style={{ width: "76.7%", height: "76.7%" }}
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[11px] border-slate-700/90 pointer-events-none"
+              style={{ width: "76.3%", height: "76.3%" }}
+            />
+            <div
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-slate-700/80 pointer-events-none"
+              style={{ width: "22.5%", height: "22.5%" }}
             />
             <div
               className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-amber-400/50 pointer-events-none"
-              style={{ width: "76.7%", height: "76.7%" }}
+              style={{ width: "76.3%", height: "76.3%" }}
             />
 
-            {/* SW Pitch & NW Lake */}
+            {/* NW Whisper Lake, SE Lotus Pond & SW Pitch */}
             <div
-              className="absolute rounded-full bg-sky-500/40 border border-sky-400/50 pointer-events-none"
-              style={{ left: "25.6%", top: "26.8%", width: "8.8%", height: "8.8%" }}
+              className="absolute rounded-full bg-sky-500/45 border border-sky-300/60 pointer-events-none"
+              style={{ left: "32.5%", top: "21.2%", width: "8.8%", height: "8.8%" }}
             />
             <div
-              className="absolute rounded bg-emerald-600/40 border border-emerald-400/50 pointer-events-none"
-              style={{ left: "29.5%", top: "60.8%", width: "7.5%", height: "5%" }}
+              className="absolute rounded-full bg-cyan-500/45 border border-cyan-300/60 pointer-events-none"
+              style={{ left: "60.2%", top: "70.1%", width: "7.2%", height: "7.2%" }}
+            />
+            <div
+              className="absolute rounded bg-emerald-600/45 border border-emerald-400/60 pointer-events-none"
+              style={{ left: "22.8%", top: "61.3%", width: "5.8%", height: "3.8%" }}
             />
 
             {/* Remaining Orbs */}
